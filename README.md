@@ -3,7 +3,7 @@
 > AI 프로덕트 개발자 과정 · Day 02 조사 활동 결과
 > 일상 속 작은 불편을 AI로 해결하는 앱/웹 서비스를 **개인 프로젝트**로 기획하고 있습니다.
 
-📊 **구글 시트 제출**: [화장품 기한 관리 앱 · 업무 흐름과 규칙 보기](https://docs.google.com/spreadsheets/d/1a5KrhG54aGNbcIGXLG8RBWlfTo1PzduFYsf8JtXqbuY/edit?pli=1&gid=1175893961#gid=1175893961)
+📊 **구글 시트 제출**: [문제 정의와 사용자·시장 조사](https://docs.google.com/spreadsheets/d/1a5KrhG54aGNbcIGXLG8RBWlfTo1PzduFYsf8JtXqbuY/edit?pli=1&gid=1175893961#gid=1175893961)
 
 | 항목 | 내용 |
 |---|---|
