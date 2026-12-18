@@ -1,7 +1,8 @@
 # 화장품 개봉일·사용기한 관리 AI 앱 — PRD·MVP 설계 요약
 
-> Day 03 팀별 PRD·MVP 설계 활동지(1~7번)의 요약입니다.
-> 작성일: 2026-12-17 · 서비스명은 임시입니다.
+> Day 03 PRD·MVP 설계 활동지
+> 작성일: 2026-12-17
+> [구글 시트 링크](https://docs.google.com/spreadsheets/d/1D0_jR3KRQ_M_iKKzINjnGS5FKSn214u8_yZrzdMW4Bc/edit?gid=30000#gid=30000)
 
 ## 목차
 1. [서비스 개요](#1-서비스-개요)
