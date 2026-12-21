@@ -9,9 +9,12 @@ MVP에 필요한 필드만 정의했으며, 예시 값은 실제 개인정보가
 | --- | --- | --- |
 | [`products`](#products) | 사용자가 등록한 내 화장품 (1개 = 1행) | 20 |
 | [`categories`](#categories) | 제품 카테고리와 카테고리별 기본 개봉 후 사용기간(PAO) | 4 |
-| [`pao_evidence`](#pao_evidence) | 카테고리 기본 PAO의 근거 자료 | 8 |
+| [`pao_evidence`](#pao_evidence) | 카테고리 기본 PAO의 근거 자료 | 9 |
 | [`category_pao_evidence`](#category_pao_evidence) | 카테고리와 근거 자료의 연결 (N:M) | 2 |
 | [`obf_products`](#obf_products) | Open Beauty Facts 기반 참고용 제품 데이터 | 11 |
+| [`push_subscriptions`](#push_subscriptions) | 사용자 기기의 웹 푸시 알림 구독 정보 | 6 |
+| [`recognition_logs`](#recognition_logs) | AI 사진 인식 요청 기록 | 8 |
+| [`category_pao_summary`](#category_pao_summary) (뷰) | 카테고리별 근거 요약과 기본 PAO 추천값 | 8 |
 
 ## 관계 (ERD)
 
@@ -23,6 +26,9 @@ erDiagram
     pao_evidence ||--o{ category_pao_evidence : "연결"
     categories ||--o{ obf_products : "분류"
     obf_products |o--o{ products : "참고"
+    auth_users ||--o{ push_subscriptions : "구독"
+    auth_users ||--o{ recognition_logs : "인식"
+    products |o--o{ recognition_logs : "기록"
 
     auth_users {
         uuid id PK
@@ -41,6 +47,7 @@ erDiagram
     }
     pao_evidence {
         bigint id PK
+        text evidence_type
     }
     category_pao_evidence {
         smallint category_id PK, FK
@@ -49,6 +56,16 @@ erDiagram
     obf_products {
         text barcode PK
         smallint category_id FK
+    }
+    push_subscriptions {
+        bigint id PK
+        uuid user_id FK
+        text endpoint
+    }
+    recognition_logs {
+        bigint id PK
+        uuid user_id FK
+        uuid product_id FK
     }
 ```
 
@@ -59,6 +76,9 @@ erDiagram
 | `categories` N : M `pao_evidence` | `category_pao_evidence.category_id` → `categories.id`<br>`category_pao_evidence.evidence_id` → `pao_evidence.id` | CASCADE (연결 행만 삭제) | 한 근거가 여러 카테고리에 해당할 수 있음. 연결 행이 없는 근거도 있음 |
 | `categories` 1 : N `obf_products` | `obf_products.category_id` → `categories.id` | RESTRICT | |
 | `obf_products` 0..1 : N `products` | `products.obf_barcode` → `obf_products.barcode` | SET NULL (참조만 비움) | 선택. OBF에서 찾은 제품으로 등록했을 때만 채움 |
+| `auth.users` 1 : N `push_subscriptions` | `push_subscriptions.user_id` → `auth.users.id` | CASCADE | 기기(브라우저)마다 1행 |
+| `auth.users` 1 : N `recognition_logs` | `recognition_logs.user_id` → `auth.users.id` | CASCADE | |
+| `products` 0..1 : N `recognition_logs` | `recognition_logs.product_id` → `products.id` | SET NULL (기록은 남김) | 선택. 등록하지 않은 인식은 비어 있음 |
 
 ---
 
@@ -85,7 +105,7 @@ erDiagram
 | `needs_check` | `text[]` | 필수 | 일반 | '확인 필요'로 표시할 필드 이름 목록, 기본값 빈 배열. 예: `{expiry_date}` |
 | `notified_d7` | `boolean` | 필수 | 일반 | 만료 7일 전 알림을 보냈는지 여부, 기본값 `false`. 예: `false` |
 | `notified_d0` | `boolean` | 필수 | 일반 | 만료 당일 알림을 보냈는지 여부, 기본값 `false`. 예: `true` |
-| `status` | `text` | 필수 | 일반 | 제품 상태, 기본값 `active`. 앱은 `active`인 제품만 불러옴. 예: `active` |
+| `status` | `text` | 필수 | 일반 | 제품 상태: `active`(사용 중) / `discarded`(버림), 기본값 `active`. 앱은 `active`인 제품만 불러옴. 예: `active` |
 | `created_at` | `timestamptz` | 필수 | 일반 | 등록 시각, 자동 입력. 예: `2026-12-18 15:00:00+09` |
 | `updated_at` | `timestamptz` | 필수 | 일반 | 마지막 수정 시각, 트리거가 자동 갱신. 예: `2026-12-19 09:30:00+09` |
 
@@ -97,8 +117,18 @@ erDiagram
 | --- | --- | --- | --- | --- |
 | `id` | `smallint` | 필수 | PK | 카테고리 ID. 예: `7` |
 | `name` | `text` | 필수 | 일반 | 카테고리 이름(중복 불가). 예: 마스카라 |
-| `default_pao_months` | `smallint` | 필수 | 일반 | 용기에 PAO가 없을 때 쓰는 기본 개봉 후 사용기간(1\~60개월). 앱(`js/remote.js`)이 불러와 만료일 계산에 쓰는 유일한 기준값. 예: `3` |
+| `default_pao_months` | `smallint` | 필수 | 일반 | 용기에 PAO가 없을 때 쓰는 기본 개봉 후 사용기간(1\~60개월). 앱(`js/remote.js`)이 불러와 만료일 계산에 쓰는 유일한 기준값. [기본값 정하는 규칙](#기본-pao-정하는-규칙)에 따라 정함. 예: `3` |
 | `sort_order` | `smallint` | 필수 | 일반 | 화면에 보여 줄 순서, 기본값 `0`. 예: `7` |
+
+### 기본 PAO 정하는 규칙
+
+1. 카테고리에 연결된 근거 중 개봉 후 사용기간 근거(`is_pao = true`)만 씁니다.
+2. 출처는 기관 단위로 묶습니다(주소의 마지막 두 단어, 예: `health.osu.edu`와 `wexnermedical.osu.edu`는 `osu.edu` 하나). 한 기관이 그 카테고리에 여러 값을 말했으면 가장 짧은 상한(`pao_max_months`, 없으면 `pao_min_months`) 하나를 씁니다.
+3. 기관별 값의 **중앙값**을 구해, 용기 PAO 단위(3·6·9·12·18·24·36개월) 중 바로 아래 값으로 내립니다.
+4. 규제기관·학회·논문 근거가 있으면 그 상한을 넘지 않게 합니다.
+5. 예외: `아이라이너`는 리퀴드(3개월)와 펜슬(1\~2년) 근거가 섞여 있어 3개월을 유지합니다. `기타`는 근거가 없어 12개월입니다.
+
+계산 결과는 [`category_pao_summary`](#category_pao_summary) 뷰에서 확인합니다.
 
 ## pao_evidence
 
@@ -115,17 +145,19 @@ erDiagram
 | `source_name` | `text` | 필수 | 일반 | 출처 이름. 예: AAD - When to toss your makeup and sunscreen |
 | `url` | `text` | 필수 | 일반 | 앱에서 근거 링크로 보여 줄 주소. 예: `https://www.aad.org/...` |
 | `is_pao` | `boolean` | 필수 | 일반 | 개봉 후 사용기간 근거인지 여부(`false`면 통계에서 제외), 기본값 `true`. 예: `true` |
+| `evidence_type` | `text` | 필수 | 일반 | 근거 유형: `regulator`(규제기관) / `society`(학회) / `paper`(논문) / `medical_institution`(의료기관이 직접 낸 글) / `media`(언론 인터뷰). 신뢰 순서는 규제기관·학회 > 논문 > 의료기관 > 언론. 예: `society` |
 
 ## category_pao_evidence
 
 카테고리와 근거 자료를 잇는 연결 테이블입니다. 한 근거가 여러 카테고리에 해당하면 행을 여러 개 둡니다.
+근거의 제품유형 원문에 나온 제품을 앱의 이름 분류(`js/categorize.js`) 기준으로 카테고리에 연결합니다. 단, `크림 블러셔`는 파우더와 성분·사용기간이 달라 `파운데이션·쿠션`(크림·리퀴드 얼굴 메이크업)에 연결합니다.
 
 | 필드명 | 자료형 | 필수 여부 | 키 구분 | 설명 / 예시 |
 | --- | --- | --- | --- | --- |
 | `category_id` | `smallint` | 필수 | PK, FK | 카테고리. `categories.id` 참조. 예: `8` (아이라이너) |
 | `evidence_id` | `bigint` | 필수 | PK, FK | 근거 자료. `pao_evidence.id` 참조. 예: `1` |
 
-> 예: 근거 `1`(마스카라·리퀴드 아이라이너)은 `(7, 1)`, `(8, 1)` 두 행으로 마스카라와 아이라이너에 모두 연결합니다.
+> 예: 근거 `4`(마스카라·리퀴드 아이라이너)는 `(7, 4)`, `(8, 4)` 두 행으로 마스카라와 아이라이너에 모두 연결합니다.
 
 ## obf_products
 
@@ -144,6 +176,49 @@ Open Beauty Facts 기반 참고용 제품 데이터입니다. 원본: [`data/ope
 | `brand_key` | `text` | 선택 | 일반 | 브랜드 비교용 소문자 키(`brand_en` 기준). 브랜드로 OBF 제품을 찾을 때 쓰며, 현재 앱 코드에서는 아직 쓰지 않음. 예: `the body shop` |
 | `category_id` | `smallint` | 필수 | FK | 영어 제품명 키워드로 분류한 앱 카테고리. `categories.id` 참조. 예: `11` (기타) |
 | `is_cosmetic` | `boolean` | 필수 | 일반 | 화장품 여부. 치약·가글 등 구강용품(국내 의약외품)은 `false`, 기본값 `true`. 예: `true` |
+
+## push_subscriptions
+
+사용자 기기(브라우저)의 웹 푸시 알림 구독 정보입니다. 앱(RLS)에서는 본인 구독만 조회·삭제할 수 있습니다.
+
+| 필드명 | 자료형 | 필수 여부 | 키 구분 | 설명 / 예시 |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint` | 필수 | PK | 구독 ID, 자동 증가. 예: `1` |
+| `user_id` | `uuid` | 필수 | FK | 구독한 사용자. `auth.users.id` 참조, 로그인한 사용자로 자동 입력. 예: `7c1d2e3f-0a1b-4c2d-9e3f-abcdef012345` |
+| `endpoint` | `text` | 필수 | 일반 | 푸시 서비스 주소(중복 불가). 예: `https://fcm.googleapis.com/fcm/send/...` |
+| `p256dh` | `text` | 필수 | 일반 | 푸시 메시지 암호화용 공개 키. 예: `BNc...` |
+| `auth` | `text` | 필수 | 일반 | 푸시 메시지 암호화용 인증 비밀값. 예: `tBH...` |
+| `created_at` | `timestamptz` | 필수 | 일반 | 구독 시각, 자동 입력. 예: `2026-12-21 13:40:00+09` |
+
+## recognition_logs
+
+AI 사진 인식 요청 기록입니다. 앱(RLS)에서는 본인 기록만 추가·조회할 수 있습니다.
+
+| 필드명 | 자료형 | 필수 여부 | 키 구분 | 설명 / 예시 |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint` | 필수 | PK | 기록 ID, 자동 증가. 예: `1` |
+| `user_id` | `uuid` | 필수 | FK | 인식을 요청한 사용자. `auth.users.id` 참조, 로그인한 사용자로 자동 입력. 예: `7c1d2e3f-0a1b-4c2d-9e3f-abcdef012345` |
+| `product_id` | `uuid` | 선택 | FK | 인식 결과로 등록한 제품. `products.id` 참조, 제품을 지우면 비움. 예: `3f2a9c1e-8b4d-4e2a-9c7f-1a2b3c4d5e6f` |
+| `ai_result` | `jsonb` | 필수 | 일반 | AI가 돌려준 인식 결과. 예: `{"product_name": "수분 크림", "pao_months": 12}` |
+| `succeeded` | `boolean` | 필수 | 일반 | 인식 성공 여부. 예: `true` |
+| `latency_ms` | `integer` | 선택 | 일반 | 인식에 걸린 시간(밀리초). 예: `3200` |
+| `fields_edited` | `text[]` | 필수 | 일반 | 사용자가 인식 결과에서 고친 필드 이름 목록, 기본값 빈 배열. 예: `{pao_months}` |
+| `created_at` | `timestamptz` | 필수 | 일반 | 기록 시각, 자동 입력. 예: `2026-12-21 13:45:00+09` |
+
+## category_pao_summary
+
+카테고리별 근거를 요약하고 기본 PAO 추천값을 계산하는 뷰입니다([규칙](#기본-pao-정하는-규칙)). 읽기 전용이며, 근거를 추가하면 바로 다시 계산됩니다.
+
+| 필드명 | 자료형 | 설명 / 예시 |
+| --- | --- | --- |
+| `category_id` | `smallint` | 카테고리 ID. 예: `7` |
+| `name` | `text` | 카테고리 이름. 예: 마스카라 |
+| `source_count` | `bigint` | 근거를 낸 기관 수. 예: `7` |
+| `median_months` | `double precision` | 기관별 상한의 중앙값(개월). 예: `3` |
+| `trusted_cap` | `smallint` | 규제기관·학회·논문 근거의 가장 짧은 상한, 없으면 비움. 예: `3` |
+| `recommended_months` | `smallint` | 규칙으로 계산한 추천 기본값. 근거가 없으면 비움. 예: `3` |
+| `current_months` | `smallint` | 지금 `categories.default_pao_months` 값. 예: `3` |
+| `weak_evidence` | `boolean` | 근거 부족 여부(기관 2곳 이하이거나 규제기관·학회·논문 근거가 없음). 예: `false` |
 
 ---
 
