@@ -1,0 +1,504 @@
+// 색 조합 미리보기: 주소 뒤에 ?c=a 처럼 붙이면 그 조합으로 보여 줘요
+{ const c = new URLSearchParams(location.search).get('c'); if (c && /^[a-w]$/.test(c)) document.documentElement.dataset.c = c; }
+import { guessCategory } from './categorize.js';
+import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS } from './config.js';
+import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD } from './expiry.js';
+import * as store from './storage.js';
+import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI, lookupPaoWithAI } from './recognize.js';
+import { DEFAULT_PAO } from './config.js';
+import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
+import { checkAndNotify, askPermission, permission, isDueDay } from './notify.js';
+import { connectSupabase } from './supabase.js';
+
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let products = store.loadProducts();
+let settings = store.loadSettings();
+let backend = { ok: false, hasKey: false };
+let draft = null;          // 확인·수정 화면에서 편집 중인 제품
+let editingId = null;      // 기존 제품 수정이면 id
+let recToken = 0;          // 진행 중인 인식 요청 구분용
+
+const addDays = (s, n) => { const d = parseYMD(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// 만료일 옆 사용 가능 여부: 만료일 당일까지는 사용가능, 다음 날부터 사용금지. 계산 대기(미개봉)도 사용가능.
+const useTag = (status) => status === 'expired' ? '<span class="use no">사용금지</span>' : '<span class="use ok">사용가능</span>';
+const today = () => (settings.testToday && isDate(settings.testToday) ? settings.testToday : localToday());
+const useDemo = () => settings.recognizeMode === 'demo' || (settings.recognizeMode === 'auto' && !(backend.ok && backend.hasKey));
+
+// ---------- 화면 전환 ----------
+function go(name) {
+  for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== name;
+  window.scrollTo(0, 0);
+  if (name === 'home') renderHome();
+}
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+
+// ---------- 화면 1. 홈 ----------
+function sortKey(p) {
+  if (p.computed_expiry) return p.computed_expiry;
+  return '9999-99-99';
+}
+// 카테고리 묶음별 색 (Royal Stranger 참고: 하늘·빨강·금색·회베이지)
+function catGroup(c) {
+  if (['스킨·토너', '로션·크림', '에센스·세럼', '클렌저'].includes(c)) return 'skin';
+  if (c === '선크림') return 'sun';
+  if (c === '립') return 'lip';
+  if (['파운데이션·쿠션', '파우더·섀도', '마스카라', '아이라이너'].includes(c)) return 'make';
+  return 'etc';
+}
+function renderHome(highlightId) {
+  const real = today();
+  const t = real;
+  const list = [...products].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.created_at.localeCompare(b.created_at));
+  const st = list.map((p) => statusOf(p.computed_expiry, t).status);
+  const soon = st.filter((s) => s === 'soon').length, exp = st.filter((s) => s === 'expired').length;
+  $('summary').innerHTML = products.length
+    ? `<span class="stat p-all"><b>${products.length}</b>관리 중</span><span class="stat p-soon"><b>${soon}</b>곧 만료</span><span class="stat p-exp"><b>${exp}</b>만료</span>`
+    : '<span class="hero-empty">아직 등록한 제품이 없어요</span>';
+  renderWeek(real);
+  $('testBanner').hidden = !settings.testToday;
+  $('testBanner').textContent = `테스트 날짜 사용 중: 오늘 = ${t}`;
+
+  if (!list.length) {
+    $('list').innerHTML = `<div class="empty">
+      <svg class="jar" viewBox="0 0 120 120" aria-hidden="true"><rect x="30" y="20" width="60" height="18" rx="5" class="j-lid"/><rect x="24" y="40" width="72" height="62" rx="14" class="j-body"/><text x="60" y="78" font-size="14" text-anchor="middle" font-weight="700" class="j-txt">12M</text></svg>
+      <p>화장품 용기를 찍어 첫 제품을 등록해 보세요</p>
+      <p class="fine">아래 "제품 등록하기" 버튼을 눌러 시작해요</p></div>`;
+    return;
+  }
+  $('list').innerHTML = list.map((p) => {
+    const s = statusOf(p.computed_expiry, t);
+    const chk = (p.needs_check?.length ? '<span class="chk">확인 필요</span>' : '') + (p.pao_source === 'default' || String(p.basis || '').includes('기본값') ? '<span class="est">추정값</span>' : '');
+    const date = p.computed_expiry ? `만료일 ${p.computed_expiry}` : (p.basis_state === 'need_input' ? '만료일 입력 필요' : '개봉 전 · 계산 대기');
+    const left = p.computed_expiry ? `<b>${esc(s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : '만료')}</b><small>${esc(p.computed_expiry.slice(5).replace('-', '.'))}</small>` : '<b>—</b><small>대기</small>';
+    return `<button class="card s-${s.status}" data-id="${esc(p.id)}">
+      <span class="stripe">${left}</span>
+      <span><span class="name">${esc(p.product_name || p.category)} ${chk}</span>
+      <span class="cat c-${catGroup(p.category)}">${esc(p.category)}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(s.label)}</span>` : ''}</span><br><span class="basis">${esc(p.basis || '')}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? ' · 검색으로 찾은 값' : p.pao_source === 'ai' ? ' · AI가 알려 준 값' : p.pao_source === 'default' ? ' · 종류별 기본값' : '') : ''}</span></span>
+      <span class="dday">${p.basis_state === 'need_input' ? '입력 필요' : s.status === 'expired' ? '사용금지' : '사용가능'}</span></button>`;
+  }).join('');
+  for (const c of document.querySelectorAll('.card')) c.onclick = () => openEdit(products.find((p) => p.id === c.dataset.id));
+  if (highlightId) highlight(highlightId);
+}
+// 맨 위 날짜 줄: 오늘을 가운데에 두고 앞뒤 3일
+// 위쪽 날짜: 오늘 날짜만 크게 보여 줘요
+function renderWeek(real) {
+  const [y, m, d] = real.split('-').map(Number);
+  const W = ['일', '월', '화', '수', '목', '금', '토'];
+  $('week').innerHTML = `<p class="today"><b>${d}</b><span>${W[new Date(y, m - 1, d).getDay()]}요일<br>${y}년 ${m}월</span></p>`;
+}
+function highlight(id) {
+  const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function focusProduct(id) { go('home'); renderHome(id); }
+
+function toast(msg, id) {
+  const b = document.createElement('button');
+  b.className = 'toast' + (msg.includes('오늘') ? ' d0' : '');
+  b.dataset.id = id;
+  b.innerHTML = `<span>${esc(msg)}</span><small>보기 ›</small>`;
+  b.onclick = () => { b.remove(); updateAlerts(); focusProduct(id); };
+  $('toasts').prepend(b);
+  while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
+  updateAlerts();
+}
+// 알림은 한 줄로 접어 두고, 누르면 펼쳐요 (제품 목록이 바로 보이도록)
+function updateAlerts() {
+  const items = [...$('toasts').children];
+  $('alerts').hidden = !items.length;
+  if (!items.length) { $('toasts').hidden = true; $('alertBtn').setAttribute('aria-expanded', 'false'); }
+  $('alertTxt').textContent = `새 알림 ${items.length}개`;
+  $('alertBtn').classList.toggle('d0', items.some((x) => x.classList.contains('d0')));
+  $('alertArrow').textContent = $('toasts').hidden ? '펼치기' : '접기';
+}
+$('alertBtn').onclick = () => {
+  $('toasts').hidden = !$('toasts').hidden;
+  $('alertBtn').setAttribute('aria-expanded', String(!$('toasts').hidden));
+  updateAlerts();
+};
+
+async function runChecks() {
+  const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct });
+  if (changed) store.saveProducts(products);
+  // 오늘이 7일 전·당일이 아닌 제품(지운 제품 포함)의 알림은 목록에서 치움
+  const t = today();
+  for (const b of [...$('toasts').children]) {
+    const p = products.find((x) => x.id === b.dataset.id);
+    if (!p || !isDueDay(p, t)) b.remove();
+  }
+  updateAlerts();
+}
+
+// ---------- 화면 2. 사진 등록 ----------
+function openCapture() {
+  recToken++;
+  $('previewBox').hidden = true;
+  $('fileCam').value = ''; $('fileAlbum').value = '';
+  $('modeBadge').textContent = useDemo()
+    ? '데모 모드: 사진을 실제로 읽지 않고 예시 결과를 채워요'
+    : 'AI가 사진에서 사용기한과 PAO를 읽어요';
+  go('capture');
+}
+$('btnAdd').onclick = openCapture;
+$('btnManual').onclick = () => openEdit(null, null);
+$('btnManualAfter').onclick = () => { recToken++; openEdit(null, null); };
+$('fileCam').onchange = (e) => onPhoto(e.target.files[0]);
+$('fileAlbum').onchange = (e) => onPhoto(e.target.files[0]);
+
+async function onPhoto(file) {
+  if (!file) return;
+  const my = ++recToken;
+  const url = URL.createObjectURL(file);
+  $('previewImg').src = url;
+  $('previewBox').hidden = false;
+  $('loading').hidden = false;
+  $('recErr').hidden = true;
+  $('btnManualAfter').hidden = true;
+  const soft = setTimeout(() => { if (my === recToken) $('btnManualAfter').hidden = false; }, RECOGNIZE_SOFT_TIMEOUT_MS);
+  const ctl = new AbortController();
+  const hard = setTimeout(() => ctl.abort(), RECOGNIZE_HARD_TIMEOUT_MS);
+  try {
+    const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(file, ctl.signal);
+    if (my !== recToken) return; // 사용자가 이미 직접 입력으로 넘어감
+    openEdit(null, result);
+  } catch (err) {
+    if (my !== recToken) return;
+    $('loading').hidden = true;
+    $('recErr').hidden = false;
+    $('recErr').textContent = `${err.message || '인식에 실패했어요'}. 다시 찍거나 직접 입력해 주세요.`;
+    $('btnManualAfter').hidden = false;
+  } finally {
+    clearTimeout(soft); clearTimeout(hard);
+    URL.revokeObjectURL(url); // 사진은 저장하지 않음
+  }
+}
+
+// ---------- 화면 3. 확인·수정 ----------
+$('fCat').innerHTML = '<option value="">선택해 주세요</option>' + CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join('');
+
+let catAuto = false;
+// ---- 개봉 후 사용기간 자동 검색 ----
+let paoManual = false;   // 사용자가 PAO를 직접 입력했는지
+let paoAsked = '';       // 마지막으로 검색한 이름
+let paoToken = 0;
+function setPaoNote(html, kind) {
+  $('paoNote').innerHTML = html; $('paoNote').hidden = !html;
+  $('paoNote').className = 'paonote' + (kind ? ' ' + kind : '');
+}
+function defaultNote() {
+  const cat = $('fCat').value || '기타';
+  return `공식 정보를 찾지 못했어요. 종류별 기본값(${esc(cat)} ${DEFAULT_PAO[cat] ?? 12}개월)으로 계산한 <b>추정값</b>이에요. 용기에 적힌 값이 있으면 고쳐 주세요.`;
+}
+async function autoPao() {
+  const name = $('fName').value.trim();
+  if (!name || paoManual || $('fPao').value !== '' && !['search', 'default', 'ai'].includes(draft.pao_source)) return;
+  if (useDemo() || name === paoAsked) return;
+  if (!(await isCosmeticName(name))) return;
+  paoAsked = name;
+  const my = ++paoToken;
+  setPaoNote('<span class="spin"></span> 상품정보제공고시에서 개봉 후 사용기간을 찾는 중…', 'busy');
+  const r = await lookupPaoWithAI(name);
+  if (my !== paoToken || paoManual || $('fName').value.trim() !== name) return;
+  if (r?.pao_months && r.via === 'knowledge') {
+    // 검색은 못 했고 AI가 알고 있는 값 → 확인 필요로 표시
+    $('fPao').value = r.pao_months;
+    draft.pao_source = 'ai';
+    if (!draft.needs_check.includes('pao_months')) draft.needs_check.push('pao_months');
+    setPaoNote(`AI가 알고 있는 정보로 채웠어요: 개봉 후 ${r.pao_months}개월. 지금은 구글 검색을 쓸 수 없어서 <b>확인이 필요해요</b>.`, 'est');
+  } else if (r?.pao_months) {
+    $('fPao').value = r.pao_months;
+    draft.pao_source = 'search';
+    draft.needs_check = draft.needs_check.filter((x) => x !== 'pao_months');
+    const src = r.sources?.[0];
+    setPaoNote(`검색으로 찾았어요: 개봉 후 ${r.pao_months}개월${r.evidence ? ` <span class="ev">“${esc(r.evidence)}”</span>` : ''}${src ? `<br><a href="${esc(src.uri)}" target="_blank" rel="noopener">출처: ${esc(src.title || '검색 결과')}</a>` : ''}`, 'ok');
+  } else if (r?.immediate) {
+    draft.pao_source = null;
+    setPaoNote('개봉 후 바로 쓰는 제품(1회용)으로 나와요. 기한 관리가 필요 없을 수 있어요.', '');
+  } else {
+    // 못 찾으면 종류별 기본값을 넣고 "추정값"으로 표시
+    $('fPao').value = DEFAULT_PAO[$('fCat').value || '기타'] ?? 12;
+    draft.pao_source = 'default';
+    setPaoNote(r ? defaultNote() : '검색에 실패했어요. 종류별 기본값을 넣었어요 (<b>추정값</b>). 용기에 적힌 값이 있으면 고쳐 주세요.', 'est');
+  }
+  readForm(); refreshEdit();
+}
+let photoNotCosmetic = null; // 사진에서 화장품 아님으로 나온 때의 제품명
+const nameVerdict = new Map(); // 이름별 AI 판단 결과 (같은 이름은 다시 안 물어봄)
+function setCosWarn(on) {
+  $('cosWarn').textContent = NOT_COSMETIC_MSG;
+  $('cosWarn').hidden = !on;
+  $('fName').closest('.field').classList.toggle('bad', on);
+}
+// 화장품인지 확인: true(화장품 또는 판단 불가 → 막지 않음) / false(화장품 아님)
+async function isCosmeticName(name) {
+  name = (name || '').trim();
+  if (photoNotCosmetic !== null && name === photoNotCosmetic) return false;
+  if (!name) return true; // 이름이 없으면 판단할 수 없으니 막지 않음
+  const local = localCosmeticCheck(name);
+  if (local !== 'unknown') return local === 'yes';
+  if (useDemo()) return true; // AI가 없으면 단어 목록으로만 판단
+  if (!nameVerdict.has(name)) {
+    const v = await checkNameWithAI(name);
+    if (!v) return true; // 네트워크 오류 등은 막지 않음
+    nameVerdict.set(name, v);
+  }
+  return nameVerdict.get(name).is_cosmetic;
+}
+async function refreshCosWarn() {
+  const name = $('fName').value;
+  const ok = await isCosmeticName(name);
+  if ($('fName').value === name) {
+    setCosWarn(!ok);
+    // 단어 목록으로 "기타"가 됐는데 AI가 카테고리를 알려 주면 그걸로 바꿈
+    const ai = nameVerdict.get(name.trim());
+    if (ok && catAuto && $('fCat').value === '기타' && ai?.category && ai.category !== '기타') {
+      $('fCat').value = ai.category; readForm(); refreshEdit();
+    }
+  }
+  return ok;
+}
+function openEdit(existing, recognized) {
+  editingId = existing?.id ?? null;
+  if (existing) draft = { ...existing, needs_check: [...(existing.needs_check || [])] };
+  else {
+    const r = recognized || {};
+    draft = {
+      product_name: r.product_name ?? '', category: r.category ?? '', expiry_date: r.expiry_date ?? '',
+      expiry_precision: r.expiry_precision ?? null, pao_months: r.pao_months ?? '',
+      opened_date: today(), manual_expiry: '', needs_check: [...(r.uncertain_fields || [])],
+    };
+    // AI가 카테고리를 못 정했으면(기타·확인 필요) 인식된 제품명으로 다시 추측
+    const g = guessCategory(draft.product_name);
+    if (g && (!draft.category || draft.category === '기타' || draft.needs_check.includes('category'))) {
+      if (g !== draft.category) draft.category = g;
+      draft.needs_check = draft.needs_check.filter((x) => x !== 'category');
+    }
+  }
+  // 사용자가 카테고리를 직접 고르기 전까지는 제품명을 고칠 때 카테고리도 따라 바뀜
+  // 사진 인식에서 화장품이 아니라고 나왔으면, 이름을 바꾸기 전까지 저장 막음
+  paoManual = !!existing && existing.pao_months != null && existing.pao_source !== 'search';
+  paoAsked = ''; paoToken++;
+  draft.pao_source = existing?.pao_source ?? (recognized?.pao_months ? 'label' : null);
+  setPaoNote(existing?.pao_source === 'search' ? '검색으로 찾은 값이에요.' : existing?.pao_source === 'default' ? defaultNote() : '', existing?.pao_source === 'default' ? 'est' : existing?.pao_source === 'search' ? 'ok' : '');
+  if (recognized?.pao_months) paoManual = true; // 용기에서 읽은 값이 있으면 검색 안 함
+  photoNotCosmetic = !existing && recognized?.is_cosmetic === false ? (draft.product_name || '') : null;
+  setCosWarn(photoNotCosmetic !== null);
+  catAuto = !existing && (!draft.category || draft.category === guessCategory(draft.product_name) || draft.category === '기타');
+  $('editTitle').textContent = existing ? '제품 수정' : recognized ? '인식 결과 확인' : '직접 입력';
+  $('aiNote').hidden = !recognized;
+  $('aiNote').textContent = useDemo() ? '데모 결과예요. 값을 확인하고 고쳐 주세요.' : 'AI가 읽은 값이에요. 맞는지 확인해 주세요.';
+  $('fName').value = draft.product_name || '';
+  $('fCat').value = draft.category || '';
+  $('fExp').value = draft.expiry_date || '';
+  $('fPao').value = draft.pao_months ?? '';
+  $('fUnopened').checked = !draft.opened_date;
+  $('fOpen').value = draft.opened_date || '';
+  $('fOpen').disabled = !draft.opened_date;
+  $('fManual').value = draft.manual_expiry || '';
+  $('btnDelete').hidden = !existing;
+  $('btnDelete').textContent = '삭제';
+  $('formErr').hidden = true;
+  go('edit');
+  refreshEdit();
+  if (!existing) setTimeout(autoPao, 0);
+}
+
+function readForm() {
+  draft.product_name = $('fName').value.trim();
+  draft.category = $('fCat').value;
+  draft.expiry_date = $('fExp').value;
+  draft.pao_months = $('fPao').value === '' ? '' : Number($('fPao').value);
+  draft.opened_date = $('fUnopened').checked ? null : ($('fOpen').value || null);
+  draft.manual_expiry = $('fManual').value;
+}
+
+function refreshEdit() {
+  $('fCat').classList.toggle('is-empty', !$('fCat').value);
+  for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
+  const r = computeExpiry({ ...draft, category: draft.category || '기타' });
+  $('manualBox').hidden = !(r.state === 'need_input' || (r.basis === '직접 입력한 만료일'));
+  const c = $('calc');
+  c.classList.toggle('pending', r.state !== 'ok');
+  if (r.state === 'ok') {
+    const s = statusOf(r.date, today());
+    c.innerHTML = `만료일 <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${esc(r.basis)} · 오늘 기준 ${esc(s.label)}</span>`;
+  } else c.innerHTML = `<b>${r.state === 'pending' ? '계산 대기' : '입력이 필요해요'}</b> ${r.state === 'pending' ? useTag('pending') : ''}<br><span class="basis">${esc(r.basis)}</span>`;
+}
+
+const fieldOf = { fName: 'product_name', fCat: 'category', fExp: 'expiry_date', fPao: 'pao_months', fOpen: 'opened_date', fManual: 'manual_expiry' };
+$('form').addEventListener('input', (e) => {
+  const f = fieldOf[e.target.id];
+  if (f) draft.needs_check = draft.needs_check.filter((x) => x !== f); // 직접 고친 값은 확인 완료로 봄
+  if (e.target.id === 'fExp') draft.expiry_precision = 'day';
+  if (e.target.id === 'fName') setCosWarn(false);
+  if (e.target.id === 'fPao') { paoManual = $('fPao').value !== ''; draft.pao_source = paoManual ? 'manual' : null; setPaoNote('', ''); }
+  if (e.target.id === 'fCat') catAuto = false; // 직접 고르면 자동 선택 멈춤
+  if ((e.target.id === 'fCat' || e.target.id === 'fName') && draft.pao_source === 'default' && !paoManual) {
+    queueMicrotask(() => { $('fPao').value = DEFAULT_PAO[$('fCat').value || '기타'] ?? 12; setPaoNote(defaultNote(), 'est'); readForm(); refreshEdit(); });
+  }
+  if (e.target.id === 'fName' && catAuto) {
+    // 이름으로 카테고리를 알 수 있으면 그걸로, 모르겠으면 "기타"로 바로 채움 (이름을 지우면 비움)
+    const name = $('fName').value.trim();
+    $('fCat').value = guessCategory(name) || (name ? '기타' : '');
+    draft.needs_check = draft.needs_check.filter((x) => x !== 'category');
+  }
+  if (e.target.id === 'fUnopened') {
+    $('fOpen').disabled = e.target.checked;
+    if (!e.target.checked && !$('fOpen').value) $('fOpen').value = today();
+  }
+  $('formErr').hidden = true;
+  readForm(); refreshEdit();
+});
+$('form').addEventListener('change', () => { readForm(); refreshEdit(); });
+$('fCat').addEventListener('change', () => $('fCat').blur());
+$('fName').addEventListener('blur', async () => { await refreshCosWarn(); autoPao(); });
+
+function formError(msg, fixCat) {
+  $('formErr').textContent = msg;
+  if (fixCat) { // 한 번에 고칠 수 있는 버튼
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fixcat'; b.textContent = `'${fixCat}'로 바꾸기`;
+    b.onclick = () => { $('fCat').value = fixCat; catAuto = false; $('formErr').hidden = true; readForm(); refreshEdit(); };
+    $('formErr').append(document.createElement('br'), b);
+  }
+  $('formErr').hidden = false; $('formErr').scrollIntoView({ block: 'center' });
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  readForm();
+  if (!draft.category) return formError('카테고리를 골라 주세요.');
+  if (!(await refreshCosWarn())) return formError(NOT_COSMETIC_MSG);
+  // 제품명과 카테고리가 안 맞으면 저장 막음 (예: 이름은 크림인데 토너를 고름)
+  const g = guessCategory(draft.product_name);
+  if (g && g !== '기타' && g !== draft.category) return formError(`제품명을 보면 '${g}' 같은데 '${draft.category}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
+  if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 1 && draft.pao_months <= 60)) return formError('PAO는 1~60 사이의 개월 수로 입력해 주세요.');
+  if (draft.opened_date && draft.opened_date > today()) return formError('개봉일이 오늘보다 뒤예요. 날짜를 확인해 주세요.');
+  const r = computeExpiry(draft);
+  if (r.state === 'need_input') return formError('사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.');
+
+  const prev = editingId ? products.find((p) => p.id === editingId) : null;
+  const item = {
+    id: prev?.id ?? store.newId(),
+    product_name: draft.product_name || null,
+    category: draft.category,
+    expiry_date: draft.expiry_date || null,
+    expiry_precision: draft.expiry_date ? (draft.expiry_precision || 'day') : null,
+    pao_months: draft.pao_months === '' ? null : draft.pao_months,
+    pao_source: draft.pao_months === '' ? null : (draft.pao_source || 'manual'),
+    opened_date: draft.opened_date,
+    manual_expiry: r.basis === '직접 입력한 만료일' ? draft.manual_expiry : null,
+    computed_expiry: r.date,
+    basis: r.basis,
+    basis_state: r.state,
+    needs_check: draft.needs_check,
+    notified_d7: prev && prev.computed_expiry === r.date ? prev.notified_d7 : false,
+    notified_d0: prev && prev.computed_expiry === r.date ? prev.notified_d0 : false,
+    created_at: prev?.created_at ?? new Date().toISOString(),
+  };
+  products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
+  store.saveProducts(products);
+
+  // 알림 권한은 지금 저장한 제품이 오늘 알림 날(7일 전·당일)일 때만 물어봐요. 그 외에는 설정에서 켤 수 있어요.
+  if (isDueDay(item, today()) && permission() === 'default') await askPermission();
+  go('home');
+  renderHome(item.id);
+  runChecks();
+});
+
+$('btnDelete').onclick = () => {
+  const b = $('btnDelete');
+  if (b.textContent === '삭제') { b.textContent = '한 번 더 누르면 삭제돼요'; return; }
+  products = products.filter((p) => p.id !== editingId);
+  store.saveProducts(products);
+  go('home');
+};
+
+// ---------- 설정 ----------
+function permText() {
+  const p = permission();
+  return p === 'granted' ? '알림: 허용됨' : p === 'denied' ? '알림: 거부됨 (앱 안 D-day와 알림 카드로만 알려 드려요)'
+    : p === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요. 앱 안 알림 카드로 알려 드려요. (아이폰은 홈 화면에 추가한 뒤 가능)'
+    : '알림: 아직 묻지 않음';
+}
+function openSettings() {
+  $('sToday').value = today();
+  $('sMode').value = settings.recognizeMode;
+  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : 'AI 서버 없음: 데모로 동작해요';
+  $('sPerm').textContent = permText();
+  $('sPermBtn').hidden = permission() !== 'default';
+  $('sWipe').textContent = '모든 데이터 지우기';
+  $('sheet').hidden = false;
+}
+$('btnSettings').onclick = openSettings;
+$('sClose').onclick = () => { $('sheet').hidden = true; renderHome(); runChecks(); };
+$('sheet').onclick = (e) => { if (e.target.id === 'sheet') $('sClose').onclick(); };
+$('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
+$('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings(settings); $('sToday').value = localToday(); };
+$('sMode').onchange = (e) => { settings.recognizeMode = e.target.value; store.saveSettings(settings); };
+$('sPermBtn').onclick = async () => { await askPermission(); $('sPerm').textContent = permText(); $('sPermBtn').hidden = permission() !== 'default'; };
+$('sResetNotif').onclick = () => {
+  for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
+  store.saveProducts(products); $('sResetNotif').textContent = '초기화했어요';
+  setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
+};
+$('sSample').onclick = () => {
+  const t = today();
+  const mk = (o) => { const r = computeExpiry(o); return { id: store.newId(), product_name: null, expiry_date: null, expiry_precision: null, pao_months: null, manual_expiry: null, needs_check: [], notified_d7: false, notified_d0: false, created_at: new Date().toISOString(), ...o, computed_expiry: r.date, basis: r.basis, basis_state: r.state }; };
+  products.push(
+    mk({ product_name: '수분 크림', category: '로션·크림', expiry_date: addMonths(t, 20), expiry_precision: 'day', pao_months: 12, opened_date: addMonths(t, -11) }),
+    mk({ product_name: '볼륨 마스카라', category: '마스카라', pao_months: 6, opened_date: addMonths(t, -7) }),
+    mk({ product_name: '데일리 선크림', category: '선크림', expiry_date: addDays(t, 9), expiry_precision: 'day', opened_date: addMonths(t, -2) }),
+    mk({ product_name: '톤업 쿠션', category: '파운데이션·쿠션', expiry_date: addMonths(t, 4).slice(0, 8) + '01', expiry_precision: 'month', opened_date: addMonths(t, -1), needs_check: ['expiry_date'] }),
+    mk({ product_name: '약산성 토너', category: '스킨·토너', expiry_date: addMonths(t, 18), expiry_precision: 'day', opened_date: addMonths(t, -3) }),
+    mk({ product_name: '새 쿠션 (미개봉)', category: '파운데이션·쿠션', pao_months: 12, opened_date: null }),
+  );
+  store.saveProducts(products); $('sClose').onclick();
+};
+$('sWipe').onclick = () => {
+  const b = $('sWipe');
+  if (b.textContent === '모든 데이터 지우기') { b.textContent = '한 번 더 누르면 모두 지워져요'; return; }
+  products = []; store.saveProducts(products); $('sClose').onclick();
+};
+
+// ---------- 알림 클릭 → 홈에서 해당 제품 강조 ----------
+navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'focus') focusProduct(e.data.id); });
+const focusParam = new URLSearchParams(location.search).get('focus');
+
+// ---------- 시작 ----------
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 미리보기 환경 등 */ }
+renderHome(focusParam);
+if (focusParam) history.replaceState(null, '', location.pathname);
+runChecks();
+setInterval(runChecks, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderHome(); runChecks(); } });
+detectBackend().then((b) => { backend = b; });
+
+// ---------- Supabase 익명 로그인 (앱을 열 때) ----------
+let authUser = null;
+async function startAuth() {
+  $('boot').hidden = false; $('boot').classList.remove('err');
+  $('bootMsg').textContent = '불러오는 중…'; $('bootRetry').hidden = true;
+  try {
+    const { session, isNew } = await connectSupabase();
+    authUser = session.user;
+    console.info('[Supabase] 익명 로그인', isNew ? '(새로 만듦)' : '(기존 세션)', authUser.id);
+    $('boot').hidden = true;
+  } catch (e) {
+    console.error('[Supabase]', e);
+    $('boot').classList.add('err');
+    $('bootMsg').textContent = e.message || '연결에 실패했어요';
+    $('bootRetry').hidden = false;
+  }
+}
+$('bootRetry').onclick = startAuth;
+const authText = () => authUser ? `계정: 익명 로그인됨 (ID ${authUser.id.slice(0, 8)}…)` : '계정: 로그인 안 됨';
+$('btnSettings').addEventListener('click', () => { $('sAuth').textContent = authText(); });
+startAuth();
+}
+
+
