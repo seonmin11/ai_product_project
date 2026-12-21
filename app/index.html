@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko" data-pal="m" data-c="w">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>화장품 기한 알리미</title>
+<meta name="claude:search" content="화장품 용기 사진으로 사용기한과 개봉 후 사용기간(PAO)을 읽어 만료일을 계산하고 D-day로 보여 주는 모바일 웹앱 프로토타입입니다. 제품을 추가하고, 확인·수정 화면에서 개봉일을 넣으면 남은 기간 순으로 색깔 카드가 정렬됩니다. 화장품 유통기한 관리, PAO 트래커, 뷰티 제품 만료 알림 앱과 비슷합니다.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="기한 알리미">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/ChironGoRoundTC.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <div class="bootbox"><span class="spin"></span><p id="bootMsg">불러오는 중…</p>
+    <button id="bootRetry" class="primary" type="button" hidden>다시 시도</button></div>
+</div>
+<div id="app">
+  <!-- 화면 1. 홈 -->
+  <section id="home" class="screen">
+    <header class="top">
+      <div class="bar">
+        <h1>화장품 기한 알리미</h1>
+        <button id="btnSettings" class="iconbtn i-set" aria-label="설정"><span class="chip"><i class="fi fi-rr-settings ic" aria-hidden="true"></i></span></button>
+      </div>
+      <div id="week" class="week" aria-hidden="true"></div>
+      <div id="summary" class="summary"></div>
+      <p id="testBanner" class="testbanner" hidden></p>
+    </header>
+    <div id="alerts" class="alerts" hidden>
+      <button id="alertBtn" class="alertbtn i-bell" aria-expanded="false"><span class="chip"><i class="fi fi-rr-bell ic" aria-hidden="true"></i></span><span class="dot"></span><span id="alertTxt"></span><span id="alertArrow">펼치기</span></button>
+      <div id="toasts" class="toasts" aria-live="polite" hidden></div>
+    </div>
+    <h2 class="sect">내 화장품</h2>
+    <main id="list" class="list"></main>
+    <div class="dock"><button id="btnAdd" class="primary big addbtn"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+  </section>
+
+  <!-- 화면 2. 사진 등록 -->
+  <section id="capture" class="screen" hidden>
+    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>사진으로 등록</h2></header>
+    <main class="pad">
+      <p id="modeBadge" class="badge"></p>
+      <p class="tip">사용기한과 뚜껑 열린 통 그림(12M)이 보이게 찍어 주세요</p>
+      <div class="two">
+        <label class="tile filebtn i-cam"><span class="chip"><i class="fi fi-rr-camera ic" aria-hidden="true"></i></span>카메라로 찍기<input id="fileCam" type="file" accept="image/*" capture="environment"></label>
+        <label class="tile filebtn i-img"><span class="chip"><i class="fi fi-rr-picture ic" aria-hidden="true"></i></span>앨범에서 선택<input id="fileAlbum" type="file" accept="image/*"></label>
+      </div>
+      <div id="previewBox" class="preview" hidden>
+        <img id="previewImg" alt="고른 사진 미리보기">
+        <p id="loading" class="loading"><span class="spin"></span>AI가 읽는 중…</p>
+        <p id="recErr" class="err" hidden></p>
+        <button id="btnManualAfter" class="secondary big" hidden>직접 입력하기</button>
+      </div>
+      <button id="btnManual" class="rowbtn i-pen"><span class="chip"><i class="fi fi-rr-pencil ic" aria-hidden="true"></i></span>사진 없이 직접 입력하기</button>
+      <p class="fine">사진은 인식에만 쓰고 저장하지 않아요.</p>
+    </main>
+  </section>
+
+  <!-- 화면 3. 확인·수정 -->
+  <section id="edit" class="screen" hidden>
+    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
+    <form id="form" class="pad form" novalidate>
+      <p id="aiNote" class="badge" hidden></p>
+      <div class="field" data-f="product_name"><label for="fName">제품명</label><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
+      <div class="field" data-f="category"><label for="fCat">카테고리 <em>필수</em></label><select id="fCat"></select></div>
+      <div class="field" data-f="expiry_date"><label for="fExp">사용기한 (용기에 적힌 날짜)</label><input id="fExp" type="date"></div>
+      <div class="field" data-f="pao_months"><label for="fPao">개봉 후 사용기간 (PAO, 개월)</label><input id="fPao" type="number" inputmode="numeric" min="1" max="60" placeholder="예: 12"><p id="paoNote" class="paonote" hidden></p></div>
+      <div class="field" data-f="opened_date"><label for="fOpen">개봉일 <em>등록한 날(구매일)로 자동 입력돼요</em></label><input id="fOpen" type="date">
+        <label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label></div>
+      <div class="field" id="manualBox" data-f="manual_expiry" hidden><label for="fManual">만료일 직접 입력</label><input id="fManual" type="date"></div>
+      <div id="calc" class="calc"></div>
+      <p class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요</p>
+      <p id="formErr" class="err" hidden></p>
+      <div class="actions">
+        <button type="submit" class="primary big">저장</button>
+        <button type="button" id="btnDelete" class="danger big" hidden>삭제</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 설정 -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheetbody" role="dialog" aria-labelledby="setTitle">
+      <h2 id="setTitle">설정</h2>
+      <div class="field"><label for="sToday">테스트용 "오늘 날짜"</label><input id="sToday" type="date">
+        <button id="sTodayReset" class="link" type="button">실제 오늘로 되돌리기</button></div>
+      <div class="field"><label for="sMode">사진 인식 방식</label>
+        <select id="sMode"><option value="auto">자동 (서버가 있으면 AI, 없으면 데모)</option><option value="demo">항상 데모</option><option value="ai">항상 AI</option></select>
+        <p id="sModeInfo" class="fine"></p></div>
+      <div class="field"><p class="fine" id="sAuth">계정: 확인 중…</p></div>
+      <div class="field"><p class="fine" id="sPerm"></p><button id="sPermBtn" class="secondary" type="button">알림 허용하기</button></div>
+      <div class="rows">
+        <button id="sResetNotif" class="secondary" type="button">알림 기록 초기화 (다시 받아보기)</button>
+        <button id="sSample" class="secondary" type="button">샘플 제품 채우기</button>
+        <button id="sWipe" class="danger" type="button">모든 데이터 지우기</button>
+      </div>
+      <p class="credit">아이콘: <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener">Uicons by Flaticon</a></p>
+      <button id="sClose" class="primary big" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

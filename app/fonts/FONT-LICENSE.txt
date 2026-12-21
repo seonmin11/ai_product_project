@@ -1,0 +1,12 @@
+Absans (Regular, Version 1.200) — 영문·숫자
+License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+
+Grandiflora One (Regular, Version 1.000) — 한글
+Copyright 2022 The Grandiflora Project Authors (https://github.com/JAMO-TYPEFACE/Grandiflora)
+License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+원본 TTF를 웹용 WOFF2로 형식만 바꿨습니다(글자 수정 없음).
+
+(라이선스 정보는 폰트 파일 안에 적힌 내용을 옮긴 것입니다. 웹 사용과 함께 배포가 허용되고, 폰트 파일만 따로 판매하는 것은 금지돼요.)
+Grandiflora One은 자주 쓰는 한글 2,787자를 담고 있어요. 이 밖의 드문 글자는 기기 기본 폰트로 보여요.
+
+GrandifloraOne-Emboldened.woff2 is a modified version of Grandiflora One (outlines thickened by 45 units so Korean matches the Latin font weight). Same SIL Open Font License 1.1.
