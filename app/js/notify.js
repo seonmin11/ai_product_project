@@ -39,11 +39,19 @@ export function dueAlert(p, today) {
 }
 
 // products를 직접 고쳐서 notified_d7 / notified_d0 를 표시하고, 바뀐 게 있으면 true
-export async function checkAndNotify(products, today, { inApp, onClick }) {
+// serverPush: 이 기기가 서버 웹 푸시(매일 오전 8시)를 받는 중이면, 기록(notified_*)은 서버가 남기므로
+//             여기서는 앱 안 알림 카드만 보여 주고 기록·시스템 알림은 하지 않아요 (중복 방지)
+const shownInApp = new Set();
+export async function checkAndNotify(products, today, { inApp, onClick, serverPush = false }) {
   let changed = false;
   for (const p of products) {
     const a = dueAlert(p, today);
     if (!a) continue;
+    if (serverPush) {
+      const k = `${p.id}:${a.key}:${today}`;
+      if (!shownInApp.has(k)) { shownInApp.add(k); inApp(a.msg, p.id); }
+      continue;
+    }
     p[a.key] = true;
     changed = true;
     await systemNotify(a.msg, p.id, onClick);

@@ -11,7 +11,9 @@ export default function handler(req, res) {
     return res.status(200).json({ ok: false, error: '비밀 키가 들어가 있어요. 공개 키(sb_publishable_...)로 바꿔 주세요' });
   }
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ ok: true, supabaseUrl: url, supabaseKey: key });
+  // 웹 푸시 공개 키 (공개해도 되는 값). 비밀 키 VAPID_PRIVATE_KEY는 여기서 절대 보내지 않아요
+  const vapidPublicKey = (env.VAPID_PUBLIC_KEY || '').trim() || null;
+  return res.status(200).json({ ok: true, supabaseUrl: url, supabaseKey: key, vapidPublicKey });
 }
 // 예전 형식(JWT) 키라면 역할을 읽어 봐요
 function safeRole(k) { try { return JSON.parse(Buffer.from(k.split('.')[1], 'base64url').toString()).role || ''; } catch { return ''; } }

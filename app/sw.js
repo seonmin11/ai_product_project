@@ -1,7 +1,7 @@
 // 오프라인 실행과 알림 클릭 처리
-const CACHE = 'pao-v52';
+const CACHE = 'pao-v54';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'fonts/ChironGoRoundTC.woff2', 'fonts/uicons-rr-subset.woff2',
-  'js/app.js', 'js/config.js', 'js/expiry.js', 'js/sanitize.js', 'js/storage.js', 'js/recognize.js', 'js/notify.js', 'js/categorize.js', 'js/cosmetic.js', 'js/supabase.js'];
+  'js/app.js', 'js/config.js', 'js/expiry.js', 'js/sanitize.js', 'js/storage.js', 'js/recognize.js', 'js/notify.js', 'js/categorize.js', 'js/cosmetic.js', 'js/supabase.js', 'js/remote.js', 'js/push.js'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -21,5 +21,18 @@ self.addEventListener('notificationclick', (e) => {
     const c = list[0];
     if (c) { c.postMessage({ type: 'focus', id }); return c.focus(); }
     return self.clients.openWindow('./?focus=' + encodeURIComponent(id || ''));
+  }));
+});
+// 서버(매일 오전 8시)에서 온 웹 푸시를 알림으로 보여 줘요
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
+  const title = d.title || '화장품 기한 알리미';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '사용기한을 확인해 주세요',
+    tag: 'expiry-' + (d.id || Date.now()),
+    data: { id: d.id || null },
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
   }));
 });

@@ -8,13 +8,20 @@ import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI, lookupP
 import { DEFAULT_PAO } from './config.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { checkAndNotify, askPermission, permission, isDueDay } from './notify.js';
-import { connectSupabase } from './supabase.js';
+import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
+import * as remote from './remote.js';
+import { pushSupport, enablePush, syncPush, disablePush } from './push.js';
 
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let products = store.loadProducts();
+// 제품은 Supabase에 저장해요. (기기 안에는 설정만 저장)
+let products = [];
+let session = null;        // 로그인 세션 (Google 또는 둘러보기)
+let pushOn = false;        // 이 기기가 서버 웹 푸시(매일 오전 8시)를 받는 중인지
+// 서버 저장을 기다리지 않아도 되는 곳(알림 표시 기록 등)에서 쓰는 저장
+const saveQuietly = (items) => { if (session && items.length) remote.saveProducts(items).catch((e) => console.error('[저장]', e.message)); };
 let settings = store.loadSettings();
 let backend = { ok: false, hasKey: false };
 let draft = null;          // 확인·수정 화면에서 편집 중인 제품
@@ -122,8 +129,8 @@ $('alertBtn').onclick = () => {
 };
 
 async function runChecks() {
-  const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct });
-  if (changed) store.saveProducts(products);
+  const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct, serverPush: pushOn });
+  if (changed) saveQuietly(products.filter((p) => p.notified_d7 || p.notified_d0));
   // 오늘이 7일 전·당일이 아닌 제품(지운 제품 포함)의 알림은 목록에서 치움
   const t = today();
   for (const b of [...$('toasts').children]) {
@@ -400,37 +407,67 @@ $('form').addEventListener('submit', async (e) => {
     notified_d0: prev && prev.computed_expiry === r.date ? prev.notified_d0 : false,
     created_at: prev?.created_at ?? new Date().toISOString(),
   };
+  const saveBtn = $('form').querySelector('[type=submit]');
+  saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
+  try { await remote.saveProduct(item); }
+  catch (err) { return formError(`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
+  finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
   products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
-  store.saveProducts(products);
 
   // 알림 권한은 지금 저장한 제품이 오늘 알림 날(7일 전·당일)일 때만 물어봐요. 그 외에는 설정에서 켤 수 있어요.
-  if (isDueDay(item, today()) && permission() === 'default') await askPermission();
+  if (!pushOn && isDueDay(item, today()) && permission() === 'default') { await askPermission(); await refreshPush(); }
   go('home');
   renderHome(item.id);
   runChecks();
+  showPushUI();
 });
 
-$('btnDelete').onclick = () => {
+$('btnDelete').onclick = async () => {
   const b = $('btnDelete');
   if (b.textContent === '삭제') { b.textContent = '한 번 더 누르면 삭제돼요'; return; }
+  b.disabled = true;
+  try { await remote.deleteProduct(editingId); }
+  catch (err) { $('formErr').textContent = err.message; $('formErr').hidden = false; b.textContent = '삭제'; return; }
+  finally { b.disabled = false; }
   products = products.filter((p) => p.id !== editingId);
-  store.saveProducts(products);
   go('home');
 };
 
 // ---------- 설정 ----------
 function permText() {
-  const p = permission();
-  return p === 'granted' ? '알림: 허용됨' : p === 'denied' ? '알림: 거부됨 (앱 안 D-day와 알림 카드로만 알려 드려요)'
-    : p === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요. 앱 안 알림 카드로 알려 드려요. (아이폰은 홈 화면에 추가한 뒤 가능)'
-    : '알림: 아직 묻지 않음';
+  if (pushOn) return '알림: 켜짐 — 만료 7일 전과 당일 오전 8시에 알려 드려요 (앱을 열지 않아도 와요)';
+  const s = pushSupport();
+  if (!s.ok) return `알림: 꺼짐 — ${s.reason}. 앱을 열면 앱 안 알림 카드로 알려 드려요`;
+  if (permission() === 'denied') return '알림: 차단됨 — 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 눌러 주세요';
+  return '알림: 꺼짐 — 켜면 만료 7일 전과 당일 오전 8시에 알려 드려요';
+}
+function showPushUI() {
+  $('sPerm').textContent = permText();
+  $('sPermBtn').hidden = pushOn || !pushSupport().ok;
+  $('sPushOff').hidden = !pushOn;
+  $('pushBanner').hidden = pushOn || !pushSupport().ok || settings.pushOff || permission() === 'denied' || !products.length;
+}
+async function refreshPush() {
+  pushOn = settings.pushOff ? false : await syncPush();
+  showPushUI();
+}
+async function turnOnPush(btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = '켜는 중…';
+  try {
+    await enablePush(); // 버튼을 누른 순간 바로 권한 창을 띄워야 해서 다른 작업보다 먼저 불러요
+    pushOn = true; settings.pushOff = false; store.saveSettings(settings);
+    showPushUI();
+  } catch (e) {
+    $('sPerm').textContent = e.message;
+    $('pushBannerText').textContent = e.message;
+  } finally { btn.disabled = false; btn.textContent = label; }
 }
 function openSettings() {
   $('sToday').value = today();
   $('sMode').value = settings.recognizeMode;
   $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : 'AI 서버 없음: 데모로 동작해요';
-  $('sPerm').textContent = permText();
-  $('sPermBtn').hidden = permission() !== 'default';
+  showPushUI();
   $('sWipe').textContent = '모든 데이터 지우기';
   $('sheet').hidden = false;
 }
@@ -440,29 +477,42 @@ $('sheet').onclick = (e) => { if (e.target.id === 'sheet') $('sClose').onclick()
 $('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
 $('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings(settings); $('sToday').value = localToday(); };
 $('sMode').onchange = (e) => { settings.recognizeMode = e.target.value; store.saveSettings(settings); };
-$('sPermBtn').onclick = async () => { await askPermission(); $('sPerm').textContent = permText(); $('sPermBtn').hidden = permission() !== 'default'; };
+$('sPermBtn').onclick = () => turnOnPush($('sPermBtn'));
+$('pushBannerBtn').onclick = () => turnOnPush($('pushBannerBtn'));
+$('sPushOff').onclick = async () => {
+  $('sPushOff').disabled = true;
+  await disablePush();
+  pushOn = false; settings.pushOff = true; store.saveSettings(settings);
+  $('sPushOff').disabled = false;
+  showPushUI();
+};
 $('sResetNotif').onclick = () => {
   for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
-  store.saveProducts(products); $('sResetNotif').textContent = '초기화했어요';
+  saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
   setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
 };
-$('sSample').onclick = () => {
+$('sSample').onclick = async () => {
   const t = today();
   const mk = (o) => { const r = computeExpiry(o); return { id: store.newId(), product_name: null, expiry_date: null, expiry_precision: null, pao_months: null, manual_expiry: null, needs_check: [], notified_d7: false, notified_d0: false, created_at: new Date().toISOString(), ...o, computed_expiry: r.date, basis: r.basis, basis_state: r.state }; };
-  products.push(
+  const samples = [
     mk({ product_name: '수분 크림', category: '로션·크림', expiry_date: addMonths(t, 20), expiry_precision: 'day', pao_months: 12, opened_date: addMonths(t, -11) }),
     mk({ product_name: '볼륨 마스카라', category: '마스카라', pao_months: 6, opened_date: addMonths(t, -7) }),
     mk({ product_name: '데일리 선크림', category: '선크림', expiry_date: addDays(t, 9), expiry_precision: 'day', opened_date: addMonths(t, -2) }),
     mk({ product_name: '톤업 쿠션', category: '파운데이션·쿠션', expiry_date: addMonths(t, 4).slice(0, 8) + '01', expiry_precision: 'month', opened_date: addMonths(t, -1), needs_check: ['expiry_date'] }),
     mk({ product_name: '약산성 토너', category: '스킨·토너', expiry_date: addMonths(t, 18), expiry_precision: 'day', opened_date: addMonths(t, -3) }),
     mk({ product_name: '새 쿠션 (미개봉)', category: '파운데이션·쿠션', pao_months: 12, opened_date: null }),
-  );
-  store.saveProducts(products); $('sClose').onclick();
+  ];
+  for (const s of samples) if (s.pao_months != null) s.pao_source = 'label';
+  try { await remote.saveProducts(samples); products.push(...samples); }
+  catch (err) { $('sSample').textContent = err.message; return; }
+  $('sClose').onclick();
 };
-$('sWipe').onclick = () => {
+$('sWipe').onclick = async () => {
   const b = $('sWipe');
   if (b.textContent === '모든 데이터 지우기') { b.textContent = '한 번 더 누르면 모두 지워져요'; return; }
-  products = []; store.saveProducts(products); $('sClose').onclick();
+  try { await remote.deleteAllProducts(); products = []; }
+  catch (err) { b.textContent = err.message; return; }
+  $('sClose').onclick();
 };
 
 // ---------- 알림 클릭 → 홈에서 해당 제품 강조 ----------
@@ -471,34 +521,89 @@ const focusParam = new URLSearchParams(location.search).get('focus');
 
 // ---------- 시작 ----------
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 미리보기 환경 등 */ }
-renderHome(focusParam);
-if (focusParam) history.replaceState(null, '', location.pathname);
-runChecks();
-setInterval(runChecks, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderHome(); runChecks(); } });
+setInterval(() => { if (session) runChecks(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && session) { renderHome(); runChecks(); } });
 detectBackend().then((b) => { backend = b; });
 
-// ---------- Supabase 익명 로그인 (앱을 열 때) ----------
-let authUser = null;
+// ---------- 로그인 (Google로 시작 / 로그인 없이 둘러보기) ----------
+// 개인정보 최소화: 이메일·이름·프로필 사진은 화면에 보여 주지 않고, 콘솔에도 남기지 않아요.
+function showLogin(msg) {
+  $('boot').hidden = true;
+  $('app').hidden = true;
+  $('login').hidden = false;
+  $('loginErr').hidden = !msg;
+  $('loginErr').textContent = msg || '';
+  $('btnGoogle').disabled = false; $('btnBrowse').disabled = false;
+}
+async function enterApp(s) {
+  session = s;
+  $('login').hidden = true;
+  $('boot').hidden = false; $('boot').classList.remove('err');
+  $('bootMsg').textContent = '내 화장품을 불러오는 중…'; $('bootRetry').hidden = true;
+  try {
+    products = await remote.loadProducts();
+  } catch (e) {
+    $('boot').classList.add('err');
+    $('bootMsg').textContent = e.message;
+    $('bootRetry').hidden = false;
+    return;
+  }
+  $('boot').hidden = true;
+  $('app').hidden = false;
+  $('guestBanner').hidden = !isGuest(session);
+  go('home');
+  renderHome(focusParam);
+  if (focusParam) history.replaceState(null, '', location.pathname);
+  await refreshPush();
+  runChecks();
+}
+let authWatching = false;
 async function startAuth() {
   $('boot').hidden = false; $('boot').classList.remove('err');
   $('bootMsg').textContent = '불러오는 중…'; $('bootRetry').hidden = true;
   try {
-    const { session, isNew } = await connectSupabase();
-    authUser = session.user;
-    console.info('[Supabase] 익명 로그인', isNew ? '(새로 만듦)' : '(기존 세션)', authUser.id);
-    $('boot').hidden = true;
+    const s = await connectSupabase();
+    if (!authWatching) {
+      authWatching = true;
+      supabase.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') { session = null; products = []; showLogin(); }
+      });
+    }
+    if (s) await enterApp(s); else showLogin();
   } catch (e) {
-    console.error('[Supabase]', e);
     $('boot').classList.add('err');
     $('bootMsg').textContent = e.message || '연결에 실패했어요';
     $('bootRetry').hidden = false;
   }
 }
-$('bootRetry').onclick = startAuth;
-const authText = () => authUser ? `계정: 익명 로그인됨 (ID ${authUser.id.slice(0, 8)}…)` : '계정: 로그인 안 됨';
-$('btnSettings').addEventListener('click', () => { $('sAuth').textContent = authText(); });
+$('bootRetry').onclick = () => (session ? enterApp(session) : startAuth());
+$('btnGoogle').onclick = async () => {
+  $('btnGoogle').disabled = true;
+  try { await signInWithGoogle(); } // Google 화면으로 이동해요
+  catch (e) { showLogin(e.message); }
+};
+$('btnBrowse').onclick = async () => {
+  $('btnBrowse').disabled = true;
+  try { await enterApp(await browseWithoutLogin()); }
+  catch (e) { showLogin(e.message); }
+};
+$('guestLogin').onclick = async () => {
+  const b = $('guestLogin');
+  if (b.textContent === 'Google로 시작하기') { b.textContent = '둘러보기 제품은 옮겨지지 않아요. 한 번 더 누르면 이동해요'; return; }
+  await disablePush(); pushOn = false;
+  await signOut(); // 로그아웃되면 첫 화면(Google로 시작하기)으로 돌아가요
+  b.textContent = 'Google로 시작하기';
+};
+$('sLogout').onclick = async () => {
+  const b = $('sLogout');
+  if (isGuest(session) && b.textContent === '로그아웃') { b.textContent = '둘러보기 기록은 다시 볼 수 없어요. 한 번 더 누르면 나가요'; return; }
+  $('sheet').hidden = true;
+  await disablePush(); pushOn = false; // 다른 사람이 이 기기로 로그인해도 내 알림이 가지 않게
+  await signOut();
+};
+const authText = () => !session ? '계정: 로그인 안 됨'
+  : isGuest(session) ? '계정: 둘러보기 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)'
+  : '계정: Google로 로그인됨';
+$('btnSettings').addEventListener('click', () => { $('sAuth').textContent = authText(); $('sLogout').textContent = '로그아웃'; });
 startAuth();
 }
-
-
