@@ -2,18 +2,20 @@
 // 행 단위 보안(RLS) 덕분에 로그인한 사람(또는 둘러보기 사용자)은 자기 제품만 읽고 쓸 수 있어요.
 // 앱 안의 모양(category 이름, 한글 basis 문장)과 DB 모양(category_id, basis 코드)을 여기서 서로 바꿔요.
 import { supabase } from './supabase.js';
-import { computeExpiry } from './expiry.js';
+import { computeExpiry, setDefaultPao } from './expiry.js';
 
 const COLS = 'id, product_name, category_id, expiry_date, expiry_precision, pao_months, pao_source, opened_date, manual_expiry, computed_expiry, basis, needs_check, notified_d7, notified_d0, created_at';
 
-// ---- 카테고리 이름 ↔ ID ----
+// ---- 카테고리 이름 ↔ ID, 카테고리 기본 PAO ----
+// 기본 PAO의 기준값은 DB categories.default_pao_months 한 곳이에요. 불러오면 expiry.js에 넘겨요.
 let catById = null, catByName = null;
 async function categories() {
   if (catById) return;
-  const { data, error } = await supabase.from('categories').select('id, name');
+  const { data, error } = await supabase.from('categories').select('id, name, default_pao_months');
   if (error) throw new Error('카테고리를 불러오지 못했어요: ' + error.message);
   catById = new Map(data.map((c) => [c.id, c.name]));
   catByName = new Map(data.map((c) => [c.name, c.id]));
+  setDefaultPao(Object.fromEntries(data.map((c) => [c.name, c.default_pao_months])));
 }
 
 // ---- basis(만료일 근거) 한글 문장 → DB 코드 ----

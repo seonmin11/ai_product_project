@@ -1,6 +1,13 @@
 // 만료일 계산 (화장품법 제10조, 시행규칙 별표4 기준)
 // 날짜는 모두 'YYYY-MM-DD' 문자열로 다룹니다.
-import { DEFAULT_PAO, ALERT_DAYS_BEFORE } from './config.js';
+import { ALERT_DAYS_BEFORE } from './config.js';
+
+// 카테고리 기본 PAO(개월). 기준값은 DB categories.default_pao_months 한 곳이에요.
+// remote.js가 카테고리를 불러올 때 setDefaultPao()로 채워요. 불러오기 전에는 비어 있어요.
+let defaultPao = {};
+export function setDefaultPao(map) { defaultPao = { ...map }; }
+// 카테고리의 기본 PAO. 그 카테고리가 없으면 '기타' 값, 그것도 없으면 null
+export function getDefaultPao(category) { return defaultPao[category] ?? defaultPao['기타'] ?? null; }
 
 export function parseYMD(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
@@ -35,9 +42,10 @@ export function localToday(now = new Date()) {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
+// PAO는 0~60개월 (0 = 개봉 당일 만료, DB 제약과 같음). 범위를 벗어나면 없는 값으로 봐요.
 function validPao(v) {
   const n = Number(v);
-  return v !== null && v !== '' && Number.isInteger(n) && n > 0 && n <= 120 ? n : null;
+  return v !== null && v !== '' && Number.isInteger(n) && n >= 0 && n <= 60 ? n : null;
 }
 
 /**
@@ -46,17 +54,18 @@ function validPao(v) {
  *  - pending: 사용기한 없음 + PAO 있음 + 미개봉 → 개봉일 입력 전까지 계산 대기
  *  - need_input: 사용기한·PAO 모두 없음 → 사용자에게 직접 입력 요청
  */
-export function computeExpiry(p, defaults = DEFAULT_PAO) {
+export function computeExpiry(p, defaults = defaultPao) {
   const exp = isDate(p.expiry_date) ? p.expiry_date : null;
   const opened = isDate(p.opened_date) ? p.opened_date : null;
   const pao = validPao(p.pao_months);
 
   // 1·2. 사용기한 O + 개봉함 → 사용기한과 (개봉일 + PAO 또는 기본 PAO) 중 빠른 날
   if (exp && opened) {
-    const usedPao = pao ?? defaults[p.category] ?? defaults['기타'];
-    const fromOpen = addMonths(opened, usedPao);
-    if (fromOpen < exp) {
-      const basis = pao
+    const usedPao = pao ?? defaults[p.category] ?? defaults['기타'] ?? null;
+    // 기본값을 아직 못 불러왔으면 용기 사용기한만으로 계산해요
+    const fromOpen = usedPao !== null ? addMonths(opened, usedPao) : null;
+    if (fromOpen && fromOpen < exp) {
+      const basis = pao !== null
         ? `개봉일 + PAO ${pao}개월`
         : `개봉일 + 기본값(${p.category || '기타'} ${usedPao}개월)`;
       return { state: 'ok', date: fromOpen, basis };
@@ -66,9 +75,9 @@ export function computeExpiry(p, defaults = DEFAULT_PAO) {
   // 3. 사용기한 O + 미개봉 → 사용기한
   if (exp) return { state: 'ok', date: exp, basis: '용기 사용기한 (미개봉)' };
   // 4. 사용기한 X + PAO O + 개봉함 → 개봉일 + PAO
-  if (pao && opened) return { state: 'ok', date: addMonths(opened, pao), basis: `개봉일 + PAO ${pao}개월` };
+  if (pao !== null && opened) return { state: 'ok', date: addMonths(opened, pao), basis: `개봉일 + PAO ${pao}개월` };
   // 5. 사용기한 X + PAO O + 미개봉 → 계산 대기
-  if (pao) return { state: 'pending', date: null, basis: '개봉하면 개봉일을 입력해 주세요. 그때부터 계산해요' };
+  if (pao !== null) return { state: 'pending', date: null, basis: '개봉하면 개봉일을 입력해 주세요. 그때부터 계산해요' };
   // 6. 사용기한 X + PAO X → 직접 입력 요청 (입력했으면 그 날짜 사용)
   if (isDate(p.manual_expiry)) return { state: 'ok', date: p.manual_expiry, basis: '직접 입력한 만료일' };
   return { state: 'need_input', date: null, basis: '사용기한이나 PAO를 입력하거나, 만료일을 직접 입력해 주세요' };

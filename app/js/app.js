@@ -2,10 +2,9 @@
 { const c = new URLSearchParams(location.search).get('c'); if (c && /^[a-w]$/.test(c)) document.documentElement.dataset.c = c; }
 import { guessCategory } from './categorize.js';
 import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS } from './config.js';
-import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD } from './expiry.js';
+import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDefaultPao } from './expiry.js';
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI, lookupPaoWithAI } from './recognize.js';
-import { DEFAULT_PAO } from './config.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { checkAndNotify, askPermission, permission, isDueDay } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
@@ -198,7 +197,7 @@ function setPaoNote(html, kind) {
 }
 function defaultNote() {
   const cat = $('fCat').value || '기타';
-  return `공식 정보를 찾지 못했어요. 종류별 기본값(${esc(cat)} ${DEFAULT_PAO[cat] ?? 12}개월)으로 계산한 <b>추정값</b>이에요. 용기에 적힌 값이 있으면 고쳐 주세요.`;
+  return `공식 정보를 찾지 못했어요. 종류별 기본값(${esc(cat)} ${getDefaultPao(cat) ?? '-'}개월)으로 계산한 <b>추정값</b>이에요. 용기에 적힌 값이 있으면 고쳐 주세요.`;
 }
 async function autoPao() {
   const name = $('fName').value.trim();
@@ -227,7 +226,7 @@ async function autoPao() {
     setPaoNote('개봉 후 바로 쓰는 제품(1회용)으로 나와요. 기한 관리가 필요 없을 수 있어요.', '');
   } else {
     // 못 찾으면 종류별 기본값을 넣고 "추정값"으로 표시
-    $('fPao').value = DEFAULT_PAO[$('fCat').value || '기타'] ?? 12;
+    $('fPao').value = getDefaultPao($('fCat').value || '기타') ?? '';
     draft.pao_source = 'default';
     setPaoNote(r ? defaultNote() : '검색에 실패했어요. 종류별 기본값을 넣었어요 (<b>추정값</b>). 용기에 적힌 값이 있으면 고쳐 주세요.', 'est');
   }
@@ -345,7 +344,7 @@ $('form').addEventListener('input', (e) => {
   if (e.target.id === 'fPao') { paoManual = $('fPao').value !== ''; draft.pao_source = paoManual ? 'manual' : null; setPaoNote('', ''); }
   if (e.target.id === 'fCat') catAuto = false; // 직접 고르면 자동 선택 멈춤
   if ((e.target.id === 'fCat' || e.target.id === 'fName') && draft.pao_source === 'default' && !paoManual) {
-    queueMicrotask(() => { $('fPao').value = DEFAULT_PAO[$('fCat').value || '기타'] ?? 12; setPaoNote(defaultNote(), 'est'); readForm(); refreshEdit(); });
+    queueMicrotask(() => { $('fPao').value = getDefaultPao($('fCat').value || '기타') ?? ''; setPaoNote(defaultNote(), 'est'); readForm(); refreshEdit(); });
   }
   if (e.target.id === 'fName' && catAuto) {
     // 이름으로 카테고리를 알 수 있으면 그걸로, 모르겠으면 "기타"로 바로 채움 (이름을 지우면 비움)
@@ -383,7 +382,7 @@ $('form').addEventListener('submit', async (e) => {
   // 제품명과 카테고리가 안 맞으면 저장 막음 (예: 이름은 크림인데 토너를 고름)
   const g = guessCategory(draft.product_name);
   if (g && g !== '기타' && g !== draft.category) return formError(`제품명을 보면 '${g}' 같은데 '${draft.category}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
-  if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 1 && draft.pao_months <= 60)) return formError('PAO는 1~60 사이의 개월 수로 입력해 주세요.');
+  if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 0 && draft.pao_months <= 60)) return formError('PAO는 0~60 사이의 개월 수로 입력해 주세요. (0 = 개봉 당일 만료)');
   if (draft.opened_date && draft.opened_date > today()) return formError('개봉일이 오늘보다 뒤예요. 날짜를 확인해 주세요.');
   const r = computeExpiry(draft);
   if (r.state === 'need_input') return formError('사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.');
