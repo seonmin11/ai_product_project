@@ -104,12 +104,12 @@
   <div id="sheet" class="sheet" hidden>
     <div class="sheetbody" role="dialog" aria-labelledby="setTitle">
       <h2 id="setTitle">설정</h2>
+      <div class="field"><p class="fine" id="sAuth">계정: 확인 중…</p><button id="sLogout" class="secondary" type="button">로그아웃</button></div>
       <div class="field"><label for="sToday">테스트용 "오늘 날짜"</label><input id="sToday" type="date">
         <button id="sTodayReset" class="link" type="button">실제 오늘로 되돌리기</button></div>
       <div class="field"><label for="sMode">사진 인식 방식</label>
         <select id="sMode"><option value="auto">자동 (서버가 있으면 AI, 없으면 데모)</option><option value="demo">항상 데모</option><option value="ai">항상 AI</option></select>
         <p id="sModeInfo" class="fine"></p></div>
-      <div class="field"><p class="fine" id="sAuth">계정: 확인 중…</p><button id="sLogout" class="secondary" type="button">로그아웃</button></div>
       <div class="field"><p class="fine" id="sPerm"></p><button id="sPermBtn" class="secondary" type="button">알림 허용하기</button></div>
       <div class="rows">
         <button id="sResetNotif" class="secondary" type="button">알림 기록 초기화 (다시 받아보기)</button>
