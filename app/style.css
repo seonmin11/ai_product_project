@@ -587,3 +587,18 @@ html[data-pal=m]:is([data-c=u],[data-c=v]) .addbtn .fi{color:#1d1d1f!important}
 html[data-pal=m][data-c=w] .primary{color:#fff}
 /* 노랑은 흰 바탕에서 글씨로 안 보여서 날짜·숫자 테두리를 살짝 */
 html[data-pal=m][data-c=v] .week .today b,html[data-pal=m][data-c=v] .stat b{-webkit-text-stroke:1px #c9cc3a}
+
+/* ---------- 첫 화면(로그인) ---------- */
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 20px;background:#fff}
+.loginbox{width:100%;max-width:380px;display:grid;gap:12px;text-align:center}
+.loginbox .jar{width:96px;height:96px;margin:0 auto}
+.loginbox h1{margin:4px 0 0;font-size:26px}
+.loginbox .lead{margin:0 0 8px;color:var(--muted);line-height:1.6}
+.loginnote{margin-top:8px;text-align:left;background:var(--soft,#f6f4f2);border:1px solid var(--line,#e6e1dc);border-radius:14px;padding:12px 14px}
+.loginnote p{margin:6px 0;font-size:14px;line-height:1.55;color:var(--ink)}
+.guestbanner{margin:10px 0 0;background:var(--soft,#f6f4f2);border:1px solid var(--line,#e6e1dc);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}
+.guestbanner .link{font-weight:700}
+#sLogout{margin-top:6px}
+html[data-pal=m] .loginbox .jar .j-lid{fill:var(--c5)}
+html[data-pal=m] .loginbox .jar .j-body{fill:var(--c2);stroke:var(--c1);stroke-width:3}
+html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
