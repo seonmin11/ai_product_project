@@ -24,3 +24,7 @@ export const RECOGNIZE_ENDPOINT = '/api/recognize';
 
 // 사진을 보내기 전에 줄이는 최대 크기(px). 작을수록 빠르고, 너무 작으면 글씨를 못 읽어요.
 export const IMAGE_MAX_SIDE = 1600;
+// 여러 장일 때는 전체 용량이 커지지 않게 조금 더 줄여요.
+export const IMAGE_MAX_SIDE_MULTI = 1280;
+// 한 제품에 함께 올릴 수 있는 사진 수 (앱과 서버가 같이 씀)
+export const MAX_PHOTOS = 3;

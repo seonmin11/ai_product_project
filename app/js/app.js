@@ -1,10 +1,10 @@
 // 색 조합 미리보기: 주소 뒤에 ?c=a 처럼 붙이면 그 조합으로 보여 줘요
 { const c = new URLSearchParams(location.search).get('c'); if (c && /^[a-w]$/.test(c)) document.documentElement.dataset.c = c; }
 import { guessCategory } from './categorize.js';
-import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS } from './config.js';
+import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS, MAX_PHOTOS } from './config.js';
 import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDefaultPao } from './expiry.js';
 import * as store from './storage.js';
-import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI, lookupPaoWithAI } from './recognize.js';
+import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { checkAndNotify, askPermission, permission, isDueDay } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
@@ -142,8 +142,7 @@ async function runChecks() {
 // ---------- 화면 2. 사진 등록 ----------
 function openCapture() {
   recToken++;
-  $('previewBox').hidden = true;
-  $('fileCam').value = ''; $('fileAlbum').value = '';
+  clearPhotos();
   $('modeBadge').textContent = useDemo()
     ? '데모 모드: 사진을 실제로 읽지 않고 예시 결과를 채워요'
     : 'AI가 사진에서 사용기한과 PAO를 읽어요';
@@ -152,34 +151,79 @@ function openCapture() {
 $('btnAdd').onclick = openCapture;
 $('btnManual').onclick = () => openEdit(null, null);
 $('btnManualAfter').onclick = () => { recToken++; openEdit(null, null); };
-$('fileCam').onchange = (e) => onPhoto(e.target.files[0]);
-$('fileAlbum').onchange = (e) => onPhoto(e.target.files[0]);
+$('fileCam').onchange = (e) => addPhotos(e.target);
+$('fileAlbum').onchange = (e) => addPhotos(e.target);
+$('btnRecognize').onclick = recognizePhotos;
 
-async function onPhoto(file) {
-  if (!file) return;
-  const my = ++recToken;
-  const url = URL.createObjectURL(file);
-  $('previewImg').src = url;
-  $('previewBox').hidden = false;
-  $('loading').hidden = false;
+// 고른 사진 (같은 제품을 찍은 1~3장). 기기 화면에만 보여 주고 저장하지 않아요
+let photos = []; // { file, url }
+function clearPhotos() {
+  for (const p of photos) URL.revokeObjectURL(p.url);
+  photos = [];
+  setBusy(false);
+  renderPhotos();
+}
+function addPhotos(input) {
+  const files = [...input.files];
+  input.value = ''; // 같은 사진을 다시 골라도 동작하게
+  if (!files.length) return;
+  const room = MAX_PHOTOS - photos.length;
+  for (const file of files.slice(0, room)) photos.push({ file, url: URL.createObjectURL(file) });
+  renderPhotos(files.length > room ? `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어서 ${files.length - room}장은 뺐어요.` : '');
+}
+function renderPhotos(msg = '') {
+  const n = photos.length;
+  $('previewBox').hidden = !n;
   $('recErr').hidden = true;
   $('btnManualAfter').hidden = true;
+  $('thumbs').replaceChildren(...photos.map((p, i) => {
+    const d = document.createElement('div'); d.className = 'thumb';
+    const img = document.createElement('img'); img.src = p.url; img.alt = `고른 사진 ${i + 1}`;
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `사진 ${i + 1} 빼기`);
+    b.innerHTML = '<span aria-hidden="true">×</span>';
+    b.onclick = () => { URL.revokeObjectURL(p.url); photos = photos.filter((x) => x !== p); renderPhotos(); };
+    d.append(img, b);
+    return d;
+  }));
+  $('photoMsg').textContent = msg || (n === 1 ? '바닥면이나 뒷면 사진을 더하면 기한을 더 잘 읽어요.' : '');
+  $('photoMsg').hidden = !$('photoMsg').textContent;
+  $('btnRecognize').textContent = n > 1 ? `사진 ${n}장 인식하기` : '인식하기';
+  setAddable(n < MAX_PHOTOS);
+}
+function setAddable(on) {
+  for (const id of ['fileCam', 'fileAlbum']) { $(id).disabled = !on; $(id).closest('.filebtn').classList.toggle('off', !on); }
+}
+// 인식하는 동안에는 사진을 더하거나 빼지 못하게 해요
+function setBusy(on) {
+  $('loading').hidden = !on;
+  $('btnRecognize').hidden = on;
+  for (const b of $('thumbs').querySelectorAll('button')) b.hidden = on;
+  setAddable(!on && photos.length < MAX_PHOTOS);
+}
+
+async function recognizePhotos() {
+  if (!photos.length) return;
+  const my = ++recToken;
+  $('recErr').hidden = true;
+  $('photoMsg').hidden = true;
+  $('btnManualAfter').hidden = true;
+  setBusy(true);
   const soft = setTimeout(() => { if (my === recToken) $('btnManualAfter').hidden = false; }, RECOGNIZE_SOFT_TIMEOUT_MS);
   const ctl = new AbortController();
   const hard = setTimeout(() => ctl.abort(), RECOGNIZE_HARD_TIMEOUT_MS);
   try {
-    const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(file, ctl.signal);
+    const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(photos.map((p) => p.file), ctl.signal);
     if (my !== recToken) return; // 사용자가 이미 직접 입력으로 넘어감
+    clearPhotos(); // 사진은 저장하지 않음
     openEdit(null, result);
   } catch (err) {
     if (my !== recToken) return;
-    $('loading').hidden = true;
+    setBusy(false); // 고른 사진은 남겨 둬서 바로 다시 시도할 수 있어요
     $('recErr').hidden = false;
-    $('recErr').textContent = `${err.message || '인식에 실패했어요'}. 다시 찍거나 직접 입력해 주세요.`;
+    $('recErr').textContent = `${err.message || '인식에 실패했어요'}. 다시 시도하거나 직접 입력해 주세요.`;
     $('btnManualAfter').hidden = false;
   } finally {
     clearTimeout(soft); clearTimeout(hard);
-    URL.revokeObjectURL(url); // 사진은 저장하지 않음
   }
 }
 
@@ -187,49 +231,25 @@ async function onPhoto(file) {
 $('fCat').innerHTML = '<option value="">선택해 주세요</option>' + CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join('');
 
 let catAuto = false;
-// ---- 개봉 후 사용기간 자동 검색 ----
-let paoManual = false;   // 사용자가 PAO를 직접 입력했는지
-let paoAsked = '';       // 마지막으로 검색한 이름
-let paoToken = 0;
+// ---- 개봉 후 사용기간: 용기에서 못 읽으면 종류별 기본값 ----
+let paoManual = false;   // 용기에서 읽었거나 사용자가 직접 입력했는지
 function setPaoNote(html, kind) {
   $('paoNote').innerHTML = html; $('paoNote').hidden = !html;
   $('paoNote').className = 'paonote' + (kind ? ' ' + kind : '');
 }
 function defaultNote() {
   const cat = $('fCat').value || '기타';
-  return `공식 정보를 찾지 못했어요. 종류별 기본값(${esc(cat)} ${getDefaultPao(cat) ?? '-'}개월)으로 계산한 <b>추정값</b>이에요. 용기에 적힌 값이 있으면 고쳐 주세요.`;
+  return `<span>${esc(cat)} 종류의 기본값(${getDefaultPao(cat) ?? '-'}개월)이에요. 용기에 적힌 숫자(예: 12M)를 <b>확인해 주세요</b>.</span>`;
 }
-async function autoPao() {
-  const name = $('fName').value.trim();
-  if (!name || paoManual || $('fPao').value !== '' && !['search', 'default', 'ai'].includes(draft.pao_source)) return;
-  if (useDemo() || name === paoAsked) return;
-  if (!(await isCosmeticName(name))) return;
-  paoAsked = name;
-  const my = ++paoToken;
-  setPaoNote('<span class="spin"></span> 상품정보제공고시에서 개봉 후 사용기간을 찾는 중…', 'busy');
-  const r = await lookupPaoWithAI(name);
-  if (my !== paoToken || paoManual || $('fName').value.trim() !== name) return;
-  if (r?.pao_months && r.via === 'knowledge') {
-    // 검색은 못 했고 AI가 알고 있는 값 → 확인 필요로 표시
-    $('fPao').value = r.pao_months;
-    draft.pao_source = 'ai';
-    if (!draft.needs_check.includes('pao_months')) draft.needs_check.push('pao_months');
-    setPaoNote(`AI가 알고 있는 정보로 채웠어요: 개봉 후 ${r.pao_months}개월. 지금은 구글 검색을 쓸 수 없어서 <b>확인이 필요해요</b>.`, 'est');
-  } else if (r?.pao_months) {
-    $('fPao').value = r.pao_months;
-    draft.pao_source = 'search';
-    draft.needs_check = draft.needs_check.filter((x) => x !== 'pao_months');
-    const src = r.sources?.[0];
-    setPaoNote(`검색으로 찾았어요: 개봉 후 ${r.pao_months}개월${r.evidence ? ` <span class="ev">“${esc(r.evidence)}”</span>` : ''}${src ? `<br><a href="${esc(src.uri)}" target="_blank" rel="noopener">출처: ${esc(src.title || '검색 결과')}</a>` : ''}`, 'ok');
-  } else if (r?.immediate) {
-    draft.pao_source = null;
-    setPaoNote('개봉 후 바로 쓰는 제품(1회용)으로 나와요. 기한 관리가 필요 없을 수 있어요.', '');
-  } else {
-    // 못 찾으면 종류별 기본값을 넣고 "추정값"으로 표시
-    $('fPao').value = getDefaultPao($('fCat').value || '기타') ?? '';
-    draft.pao_source = 'default';
-    setPaoNote(r ? defaultNote() : '검색에 실패했어요. 종류별 기본값을 넣었어요 (<b>추정값</b>). 용기에 적힌 값이 있으면 고쳐 주세요.', 'est');
-  }
+// 비어 있거나 기본값이 들어 있을 때만 채워요. 읽은 값이나 직접 입력한 값은 바꾸지 않아요
+function fillDefaultPao() {
+  const cat = $('fCat').value;
+  if (paoManual || !cat || ($('fPao').value !== '' && draft.pao_source !== 'default')) return;
+  const months = getDefaultPao(cat);
+  if (months == null) return;
+  $('fPao').value = months;
+  draft.pao_source = 'default';
+  setPaoNote(defaultNote(), 'est');
   readForm(); refreshEdit();
 }
 let photoNotCosmetic = null; // 사진에서 화장품 아님으로 나온 때의 제품명
@@ -287,10 +307,9 @@ function openEdit(existing, recognized) {
   // 사용자가 카테고리를 직접 고르기 전까지는 제품명을 고칠 때 카테고리도 따라 바뀜
   // 사진 인식에서 화장품이 아니라고 나왔으면, 이름을 바꾸기 전까지 저장 막음
   paoManual = !!existing && existing.pao_months != null && existing.pao_source !== 'search';
-  paoAsked = ''; paoToken++;
   draft.pao_source = existing?.pao_source ?? (recognized?.pao_months ? 'label' : null);
   setPaoNote(existing?.pao_source === 'search' ? '검색으로 찾은 값이에요.' : existing?.pao_source === 'default' ? defaultNote() : '', existing?.pao_source === 'default' ? 'est' : existing?.pao_source === 'search' ? 'ok' : '');
-  if (recognized?.pao_months) paoManual = true; // 용기에서 읽은 값이 있으면 검색 안 함
+  if (recognized?.pao_months) paoManual = true; // 용기에서 읽은 값이 있으면 기본값을 안 씀
   photoNotCosmetic = !existing && recognized?.is_cosmetic === false ? (draft.product_name || '') : null;
   setCosWarn(photoNotCosmetic !== null);
   catAuto = !existing && (!draft.category || draft.category === guessCategory(draft.product_name) || draft.category === '기타');
@@ -310,7 +329,7 @@ function openEdit(existing, recognized) {
   $('formErr').hidden = true;
   go('edit');
   refreshEdit();
-  if (!existing) setTimeout(autoPao, 0);
+  if (!existing && photoNotCosmetic === null) fillDefaultPao();
 }
 
 function readForm() {
@@ -343,9 +362,7 @@ $('form').addEventListener('input', (e) => {
   if (e.target.id === 'fName') setCosWarn(false);
   if (e.target.id === 'fPao') { paoManual = $('fPao').value !== ''; draft.pao_source = paoManual ? 'manual' : null; setPaoNote('', ''); }
   if (e.target.id === 'fCat') catAuto = false; // 직접 고르면 자동 선택 멈춤
-  if ((e.target.id === 'fCat' || e.target.id === 'fName') && draft.pao_source === 'default' && !paoManual) {
-    queueMicrotask(() => { $('fPao').value = getDefaultPao($('fCat').value || '기타') ?? ''; setPaoNote(defaultNote(), 'est'); readForm(); refreshEdit(); });
-  }
+  if (e.target.id === 'fCat' || e.target.id === 'fName') queueMicrotask(fillDefaultPao); // 종류가 바뀌면 기본값도 바꿈
   if (e.target.id === 'fName' && catAuto) {
     // 이름으로 카테고리를 알 수 있으면 그걸로, 모르겠으면 "기타"로 바로 채움 (이름을 지우면 비움)
     const name = $('fName').value.trim();
@@ -361,7 +378,7 @@ $('form').addEventListener('input', (e) => {
 });
 $('form').addEventListener('change', () => { readForm(); refreshEdit(); });
 $('fCat').addEventListener('change', () => $('fCat').blur());
-$('fName').addEventListener('blur', async () => { await refreshCosWarn(); autoPao(); });
+$('fName').addEventListener('blur', async () => { await refreshCosWarn(); fillDefaultPao(); });
 
 function formError(msg, fixCat) {
   $('formErr').textContent = msg;

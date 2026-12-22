@@ -1,5 +1,5 @@
 // 사진 → AI 인식. 서버(api/recognize.js)가 없거나 API 키가 없으면 데모 모드로 동작해요.
-import { RECOGNIZE_ENDPOINT, IMAGE_MAX_SIDE } from './config.js';
+import { RECOGNIZE_ENDPOINT, IMAGE_MAX_SIDE, IMAGE_MAX_SIDE_MULTI } from './config.js';
 import { sanitizeRecognition } from './sanitize.js';
 
 export async function detectBackend() {
@@ -15,14 +15,14 @@ export async function detectBackend() {
 }
 
 // 사진을 줄여서 JPEG base64로 (원본은 어디에도 저장하지 않음)
-async function toJpegBase64(file) {
+async function toJpegBase64(file, maxSide) {
   const bmp = await createImageBitmap(file).catch(() => null);
   let w, h, src = bmp;
   if (!bmp) {
     src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
   }
   w = src.width; h = src.height;
-  const s = Math.min(1, IMAGE_MAX_SIDE / Math.max(w, h));
+  const s = Math.min(1, maxSide / Math.max(w, h));
   const c = document.createElement('canvas');
   c.width = Math.round(w * s); c.height = Math.round(h * s);
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
@@ -30,13 +30,17 @@ async function toJpegBase64(file) {
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
 }
 
-export async function recognizeWithAI(file, signal) {
-  const image = await toJpegBase64(file);
+// files: 같은 제품을 찍은 사진 1~3장. 한 번에 보내서 결과 하나로 받아요
+export async function recognizeWithAI(files, signal) {
+  const side = files.length > 1 ? IMAGE_MAX_SIDE_MULTI : IMAGE_MAX_SIDE;
+  const images = [];
+  try { for (const f of files) images.push(await toJpegBase64(f, side)); }
+  catch { throw new Error('사진을 열 수 없어요'); }
   let r;
   try {
     r = await fetch(RECOGNIZE_ENDPOINT, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image, media_type: 'image/jpeg' }), signal,
+      body: JSON.stringify({ images, media_type: 'image/jpeg' }), signal,
     });
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('시간이 너무 오래 걸려요');
@@ -56,17 +60,6 @@ export async function checkNameWithAI(name) {
     if (!r.ok) return null;
     const j = await r.json();
     return { is_cosmetic: j.is_cosmetic !== false, category: j.category || null };
-  } catch { return null; } finally { clearTimeout(t); }
-}
-
-// 상품명으로 개봉 후 사용기간을 검색해요 (Gemini 구글 검색). 실패하면 null
-export async function lookupPaoWithAI(name) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 27000);
-  try {
-    const r = await fetch(RECOGNIZE_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pao_lookup: name }), signal: ctl.signal });
-    if (!r.ok) return null;
-    return await r.json();
   } catch { return null; } finally { clearTimeout(t); }
 }
 

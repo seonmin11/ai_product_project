@@ -1,7 +1,7 @@
 // AI 사진 인식 API (Vercel 서버리스 함수 / 로컬 dev-server.js 에서 같이 씀)
 // Google Gemini API를 씁니다. 키는 환경변수 GEMINI_API_KEY 에서만 읽어요. 코드에 키를 쓰지 마세요.
 import { GoogleGenAI, ApiError } from '@google/genai';
-import { CATEGORIES } from '../js/config.js';
+import { CATEGORIES, MAX_PHOTOS } from '../js/config.js';
 import { sanitizeRecognition } from '../js/sanitize.js';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
@@ -39,7 +39,9 @@ const SYSTEM = `당신은 화장품 용기 사진에서 표시 정보를 읽는 
 반드시 지킬 규칙
 1. 제조번호(로트 번호, 예: "L2304A", "B123", "LOT 23A01")와 제조일자("MFG", "제조일", "제조연월일")는 사용기한이 아닙니다. expiry_date나 pao_months에 절대 넣지 마세요.
 2. 흐리거나 잘려서 확실하지 않은 값은 null로 두거나, 읽은 값을 넣되 uncertain_fields에 그 항목 이름을 넣으세요.
-3. 화장품이 아니면 is_cosmetic을 false로 두세요. 화장품인데 표시 글자만 안 보이면 모든 값을 null(category는 "기타")로 두고 uncertain_fields에 모든 항목을 넣으세요.`;
+3. 화장품이 아니면 is_cosmetic을 false로 두세요. 화장품인데 표시 글자만 안 보이면 모든 값을 null(category는 "기타")로 두고 uncertain_fields에 모든 항목을 넣으세요.
+4. 사진이 여러 장이면 같은 제품을 다른 면에서 찍은 것입니다. 모든 사진을 보고 항목마다 값을 찾아 결과 하나로 합치세요. 한 사진에만 보이는 값도 쓰고, 그 값이 다른 사진에 안 보인다는 이유로 uncertain_fields에 넣지 마세요.
+5. 사진끼리 값이 서로 다르면 더 또렷한 쪽을 쓰고 uncertain_fields에 그 항목을 넣으세요. 서로 다른 제품으로 보이면 첫 번째 사진의 제품만 읽고 uncertain_fields에 모든 항목을 넣으세요.`;
 
 
 const NAME_SCHEMA = {
@@ -75,13 +77,10 @@ const PAO_NOSEARCH = `화장품 제품명을 받아, 당신이 이미 알고 있
 - 그 제품의 실제 표시 값을 알고 있을 때만 숫자를 쓰고, 모르거나 확실하지 않으면 null로 답하세요. 비슷한 제품으로 짐작하지 마세요.
 반드시 JSON 한 줄로만 답하세요: {"pao_months": 정수 또는 null, "immediate": true/false, "matched_name": "제품명 또는 null", "evidence": null}`;
 
-// 구글 검색에만 쓰는 모델. gemini-3.5-flash는 무료 키로 구글 검색을 못 써서, 무료 검색 한도가 있는 모델을 따로 써요.
-const SEARCH_MODEL = process.env.PAO_SEARCH_MODEL || 'gemini-2.5-flash';
-
 async function lookupPao(name, res) {
   // 검색은 최대 15초, 검색 없이 묻기는 최대 8초
   const ask = (search) => gen({
-    model: search ? SEARCH_MODEL : MODEL,
+    model: MODEL,
     contents: [{ role: 'user', parts: [{ text: `제품명: ${name}` }] }],
     config: search
       ? { systemInstruction: PAO_SYSTEM, tools: [{ googleSearch: {} }], temperature: 0 }
@@ -89,7 +88,7 @@ async function lookupPao(name, res) {
     ...(search ? { noFallback: true } : {}),
   }, search ? 15000 : 8000);
   let r, via = 'search';
-  // 환경변수 PAO_SEARCH=on 으로 켜면 구글 검색부터 해요. (무료 한도를 넘으면 429로 거절돼요)
+  // 무료 키는 구글 검색이 막혀 있어요. 결제를 등록한 뒤 환경변수 PAO_SEARCH=on 으로 켜면 검색부터 해요.
   // 검색이 한 번 한도(429)에 걸리면 6시간 동안은 검색을 건너뛰어 무료 사용량을 아껴요
   const useSearch = process.env.PAO_SEARCH === 'on' && (blockedUntil.get('search') || 0) <= Date.now();
   if (!useSearch) { r = await ask(false); via = 'knowledge'; }
@@ -201,15 +200,19 @@ export default async function handler(req, res) {
       console.error('name check failed:', err?.status, err?.message); return res.status(502).json({ error: '확인에 실패했어요' });
     }
   }
+  // images: base64 사진 1~3장. 예전 앱이 보내는 image(한 장)도 받아요
   const { image, media_type = 'image/jpeg' } = body || {};
-  if (typeof image !== 'string' || !image || image.length > 7_000_000 || !MEDIA.includes(media_type)) {
+  const images = body?.images ?? [image];
+  if (!Array.isArray(images) || !images.length || images.some((d) => typeof d !== 'string' || !d) || !MEDIA.includes(media_type)
+    || images.reduce((n, d) => n + d.length, 0) > 7_000_000) {
     return res.status(400).json({ error: '사진 형식이 올바르지 않아요' });
   }
+  if (images.length > MAX_PHOTOS) return res.status(400).json({ error: `사진은 ${MAX_PHOTOS}장까지 보낼 수 있어요` });
 
   ai ??= new GoogleGenAI({ apiKey: key });
   const contents = [{ role: 'user', parts: [
-    { inlineData: { mimeType: media_type, data: image } },
-    { text: '이 화장품 용기 사진에서 값을 읽어 JSON으로 답해 주세요.' },
+    ...images.map((data) => ({ inlineData: { mimeType: media_type, data } })),
+    { text: images.length > 1 ? `같은 화장품을 찍은 사진 ${images.length}장입니다. 모두 보고 값을 하나로 합쳐 JSON으로 답해 주세요.` : '이 화장품 용기 사진에서 값을 읽어 JSON으로 답해 주세요.' },
   ] }];
   // 사진 인식은 최대 18초, 형식 없이 다시 묻기는 최대 8초
   const ask = (withSchema) => gen({

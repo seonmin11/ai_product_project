@@ -64,14 +64,16 @@
     <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>사진으로 등록</h2></header>
     <main class="pad">
       <p id="modeBadge" class="badge"></p>
-      <p class="tip">사용기한과 뚜껑 열린 통 그림(12M)이 보이게 찍어 주세요</p>
+      <p class="tip">제품명이 보이는 면과, 날짜나 뚜껑 열린 통 그림(12M)이 있는 바닥면을 함께 올려 주세요 (최대 3장)</p>
       <div class="two">
         <label class="tile filebtn i-cam"><span class="chip"><i class="fi fi-rr-camera ic" aria-hidden="true"></i></span>카메라로 찍기<input id="fileCam" type="file" accept="image/*" capture="environment"></label>
-        <label class="tile filebtn i-img"><span class="chip"><i class="fi fi-rr-picture ic" aria-hidden="true"></i></span>앨범에서 선택<input id="fileAlbum" type="file" accept="image/*"></label>
+        <label class="tile filebtn i-img"><span class="chip"><i class="fi fi-rr-picture ic" aria-hidden="true"></i></span>앨범에서 선택<input id="fileAlbum" type="file" accept="image/*" multiple></label>
       </div>
       <div id="previewBox" class="preview" hidden>
-        <img id="previewImg" alt="고른 사진 미리보기">
-        <p id="loading" class="loading"><span class="spin"></span>AI가 읽는 중…</p>
+        <div id="thumbs" class="thumbs"></div>
+        <p id="photoMsg" class="fine" aria-live="polite" hidden></p>
+        <button id="btnRecognize" class="primary big" type="button">인식하기</button>
+        <p id="loading" class="loading" hidden><span class="spin"></span>AI가 읽는 중…</p>
         <p id="recErr" class="err" hidden></p>
         <button id="btnManualAfter" class="secondary big" hidden>직접 입력하기</button>
       </div>
