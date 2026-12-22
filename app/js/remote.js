@@ -79,18 +79,22 @@ export async function loadProducts() {
   return data.map((r) => fromRow(r, catById.get(r.category_id)));
 }
 
-export async function saveProducts(items) {
+// keepNotified: 만료일이 그대로인 수정이면 푸시 기록(notified_*)은 DB 값을 그대로 둬요.
+//               서버가 방금 남긴 기록을 옛 값으로 덮어쓰면 같은 푸시가 두 번 갈 수 있어요
+export async function saveProducts(items, { keepNotified = false } = {}) {
   if (!items.length) return;
   await categories();
   const rows = items.map((it) => {
     const id = catByName.get(it.category) ?? catByName.get('기타');
     if (id == null) throw new Error(`'${it.category}' 카테고리가 DB에 없어요`);
-    return toRow(it, id);
+    const row = toRow(it, id);
+    if (keepNotified) { delete row.notified_d7; delete row.notified_d0; }
+    return row;
   });
   const { error } = await supabase.from('products').upsert(rows, { onConflict: 'id' });
   if (error) throw new Error('저장하지 못했어요: ' + error.message);
 }
-export const saveProduct = (item) => saveProducts([item]);
+export const saveProduct = (item, opts) => saveProducts([item], opts);
 
 export async function deleteProduct(id) {
   const { error } = await supabase.from('products').delete().eq('id', id);

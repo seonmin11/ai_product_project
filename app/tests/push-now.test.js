@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import handler from '../api/push-now.js';
 import daily from '../api/send-push.js';
+import { checkAndNotify, pushText } from '../js/notify.js';
 
 const k = () => { const e = crypto.createECDH('prime256v1'); e.generateKeys(); return e; };
 const vapid = k();
@@ -84,4 +85,14 @@ test('보내지 못하면 표시를 되돌려 다시 시도할 수 있어요', a
   assert.equal(product.notified_d7, false);
   pushStatus = 201;
   assert.equal((await now()).result, 'sent');
+});
+test('알림 제목은 내용으로 시작하고 제품명과 날짜를 알려 줘요', () => {
+  assert.deepEqual(pushText('수분 크림', false, '2026-12-29'), { title: '사용기한이 7일 남았어요', body: '수분 크림 · 12월 29일까지 쓸 수 있어요' });
+  assert.deepEqual(pushText('수분 크림', true, '2026-12-29'), { title: '오늘 사용기한이 끝나요', body: '수분 크림 · 교체해 주세요' });
+});
+test('앱 안 알림을 보여 줘도 푸시 기록은 바꾸지 않아요', async () => {
+  const shown = [], opt = { inApp: (m) => shown.push(m), onClick() {} };
+  await checkAndNotify([product], '2026-12-22', opt);
+  await checkAndNotify([product], '2026-12-22', opt);
+  assert.equal(shown.length, 1); assert.equal(product.notified_d7, false);
 });

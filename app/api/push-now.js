@@ -6,9 +6,10 @@
 // 권한: 사용자의 로그인 토큰만 써요. RLS 덕분에 자기 제품과 자기 기기만 보여요.
 //
 // 응답 result: sent(보냄) · already(이미 보냄) · not_due(오늘 알림 날이 아님) · early(오전 8시 발송 전) · no_device(알림 켠 기기 없음)
-import { APP_NAME, ALERT_DAYS_BEFORE } from '../js/config.js';
+import { ALERT_DAYS_BEFORE } from '../js/config.js';
 import { sendPush, isPushEndpoint } from '../lib/webpush.js';
-import { kstDate, dailyRunDone, expiryBody } from '../lib/expiry-push.js';
+import { kstDate, dailyRunDone } from '../lib/expiry-push.js';
+import { pushText } from '../js/notify.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST만 허용돼요' });
@@ -51,8 +52,8 @@ export default async function handler(req, res) {
     });
     if (!(await mark(false, true)).length) return res.status(200).json({ ok: true, result: 'already' });
 
-    const body = expiryBody(p.product_name || p.categories?.name || '화장품', isToday);
-    const done = await Promise.all(subs.map((s) => sendPush(s, { title: APP_NAME, body, id: p.id }, vapid).then((st) => st >= 200 && st < 300, () => false)));
+    const text = pushText(p.product_name || p.categories?.name || '화장품', isToday, p.computed_expiry);
+    const done = await Promise.all(subs.map((s) => sendPush(s, { ...text, id: p.id }, vapid).then((st) => st >= 200 && st < 300, () => false)));
     if (done.some(Boolean)) return res.status(200).json({ ok: true, result: 'sent' });
 
     await mark(true, false); // 한 대에도 못 보냈으면 표시를 되돌려서 다시 시도할 수 있게 해요
