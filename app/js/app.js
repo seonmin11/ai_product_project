@@ -10,7 +10,7 @@ import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from '.
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
-import { initGuide, openGuide, typeChips } from './guide.js';
+import { initGuide, openGuide, typeChips, shelfNote } from './guide.js';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -399,6 +399,7 @@ function refreshEdit() {
   $('fExp').max = maxExpiryFrom(capBase); $('fManual').max = maxExpiryFrom(capBase);
   $('fExp').min = '2000-01-01'; $('fManual').min = '2000-01-01'; $('fOpen').max = today(); $('fOpen').min = '2000-01-01';
   $('fCat').classList.toggle('is-empty', !$('fCat').value);
+  $('shelfNote').textContent = shelfNote(draft.category);
   for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
   const r = computeExpiry({ ...draft, category: draft.category || '기타' });
   $('manualBox').hidden = !(r.state === 'need_input' || (r.basis === '직접 입력한 만료일'));

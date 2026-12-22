@@ -74,6 +74,7 @@
           <p id="gName" class="gname"></p>
           <p id="gPeriodText" class="gbig"></p>
           <p id="gNote"></p>
+          <p id="gShelf" class="shelfnote"></p>
           <details><summary id="gEvCount"></summary><ul id="gEvidence" class="gev"></ul></details>
         </section>
         <section class="gbox">
@@ -154,7 +155,7 @@
       <div class="field" data-f="product_name"><label for="fName">제품명</label><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
       <div class="field" data-f="category"><label for="fCat">카테고리 <em>필수</em></label><select id="fCat"></select></div>
       <div class="field" data-f="expiry_date"><label for="fExp">사용기한 (용기에 적힌 날짜)</label><input id="fExp" type="date"></div>
-      <div class="field" data-f="pao_months"><label for="fPao">개봉 후 사용기간 (PAO, 개월)</label><input id="fPao" type="number" inputmode="numeric" min="0" max="60" placeholder="예: 12"><p id="paoNote" class="paonote" hidden></p></div>
+      <div class="field" data-f="pao_months"><label for="fPao">개봉 후 사용기간 (PAO, 개월)</label><input id="fPao" type="number" inputmode="numeric" min="0" max="60" placeholder="예: 12"><p id="paoNote" class="paonote" hidden></p><p id="shelfNote" class="shelfnote"></p></div>
       <div class="field" data-f="opened_date"><label for="fOpen">개봉일 <em>등록한 날(구매일)로 자동 입력돼요</em></label><input id="fOpen" type="date">
         <label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label></div>
       <div class="field" id="manualBox" data-f="manual_expiry" hidden><label for="fManual">만료일 직접 입력</label><input id="fManual" type="date"></div>

@@ -248,6 +248,7 @@ html[data-pal=l] .chip{background:color-mix(in srgb,var(--c) 16%,#f7ffe0)}
 html[data-pal=l] .palpick button[aria-checked=true]{background:#c6f432;color:#2a4000;border-color:#9ccc1a}
 .paonote{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .paonote.ok{color:#3d6b00}.paonote.est{color:#7a5c00}
+.shelfnote,.guide p.shelfnote{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted);word-break:keep-all}
 .paonote .ev{color:var(--muted)}
 .paonote a{color:var(--muted);text-decoration:underline;word-break:break-all;flex-basis:100%}
 .paonote .spin{width:14px;height:14px;border-width:2px}
