@@ -23,7 +23,7 @@ let pushOn = false;        // 이 기기가 서버 웹 푸시(매일 오전 8시
 // 서버 저장을 기다리지 않아도 되는 곳(알림 표시 기록 등)에서 쓰는 저장
 const saveQuietly = (items) => { if (session && items.length) remote.saveProducts(items).catch((e) => console.error('[저장]', e.message)); };
 let settings = store.loadSettings();
-let backend = { ok: false, hasKey: false };
+let backend = { ok: false, hasKey: false, unreachable: true }; // 확인 전에는 '아직 모름'으로 둬요
 let draft = null;          // 확인·수정 화면에서 편집 중인 제품
 let editingId = null;      // 기존 제품 수정이면 id
 let recToken = 0;          // 진행 중인 인식 요청 구분용
@@ -32,7 +32,13 @@ const addDays = (s, n) => { const d = parseYMD(s); d.setUTCDate(d.getUTCDate() +
 // 만료일 옆 사용 가능 여부: 만료일 당일까지는 사용가능, 다음 날부터 사용금지. 계산 대기(미개봉)도 사용가능.
 const useTag = (status) => status === 'expired' ? '<span class="use no">사용금지</span>' : '<span class="use ok">사용가능</span>';
 const today = () => (settings.testToday && isDate(settings.testToday) ? settings.testToday : localToday());
-const useDemo = () => settings.recognizeMode === 'demo' || (settings.recognizeMode === 'auto' && !(backend.ok && backend.hasKey));
+// 데모는 직접 고른 때, 또는 서버가 '없다/키가 없다'고 확실히 답한 때만 써요.
+// 서버가 늦게 답하거나 연결이 안 된 것(unreachable)은 데모로 바꾸지 않아요 → 아무 사진에나 예시 값이 채워지던 버그 방지
+const useDemo = () => settings.recognizeMode === 'demo' || (settings.recognizeMode === 'auto' && !backend.unreachable && !(backend.ok && backend.hasKey));
+async function ensureBackend() {
+  if (settings.recognizeMode === 'auto' && backend.unreachable) backend = await detectBackend(8000);
+  if (settings.recognizeMode === 'auto' && backend.unreachable) throw new Error('인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요');
+}
 
 // ---------- 화면 전환 ----------
 function go(name) {
@@ -148,9 +154,11 @@ async function runChecks() {
 function openCapture() {
   recToken++;
   clearPhotos();
-  $('modeBadge').textContent = useDemo()
+  const badge = () => { $('modeBadge').textContent = useDemo()
     ? '데모 모드: 사진을 실제로 읽지 않고 예시 결과를 채워요'
-    : 'AI가 사진에서 사용기한과 PAO를 읽어요';
+    : 'AI가 사진에서 사용기한과 PAO를 읽어요'; };
+  badge();
+  if (backend.unreachable) detectBackend(8000).then((b) => { if (backend.unreachable) { backend = b; badge(); } });
   go('capture');
 }
 // 제품을 저장하려면 계정이 필요해서, 로그인 전이면 로그인 화면을 먼저 보여 줘요.
@@ -247,6 +255,8 @@ async function recognizePhotos() {
   const ctl = new AbortController();
   const hard = setTimeout(() => ctl.abort(), RECOGNIZE_HARD_TIMEOUT_MS);
   try {
+    await ensureBackend();
+    if (my !== recToken) return;
     const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(photos.map((p) => p.file), ctl.signal);
     if (my !== recToken) return; // 사용자가 이미 직접 입력으로 넘어감
     clearPhotos(); // 사진은 저장하지 않음
@@ -551,7 +561,7 @@ async function turnOnPush(btn) {
 function openSettings() {
   $('sToday').value = today();
   $('sMode').value = settings.recognizeMode;
-  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : 'AI 서버 없음: 데모로 동작해요';
+  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : backend.unreachable ? 'AI 서버에 아직 연결하지 못했어요 (사진을 인식할 때 다시 연결해요)' : 'AI 서버 없음: 데모로 동작해요';
   showPushUI();
   $('sWipe').textContent = '모든 데이터 지우기';
   $('sheet').hidden = false;
@@ -619,7 +629,7 @@ const focusParam = new URLSearchParams(location.search).get('focus');
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 미리보기 환경 등 */ }
 setInterval(() => { if (session) runChecks(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && session) { renderHome(); runChecks(); } });
-detectBackend().then((b) => { backend = b; });
+detectBackend().then((b) => { if (backend.unreachable) backend = b; });
 
 // ---------- 로그인 (Google로 시작 / 로그인 없이 둘러보기) ----------
 // 개인정보 최소화: 이메일·이름·프로필 사진은 화면에 보여 주지 않고, 콘솔에도 남기지 않아요.

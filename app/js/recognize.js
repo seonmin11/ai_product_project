@@ -2,16 +2,18 @@
 import { RECOGNIZE_ENDPOINT, IMAGE_MAX_SIDE, IMAGE_MAX_SIDE_MULTI } from './config.js';
 import { sanitizeRecognition } from './sanitize.js';
 
-export async function detectBackend() {
+// unreachable: 서버가 늦거나 인터넷이 끊겨서 확인하지 못함 (서버가 없는 것과 달라요 → 데모로 바꾸지 않음)
+export async function detectBackend(ms = 3000) {
   try {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 3000);
+    const t = setTimeout(() => ctl.abort(), ms);
     const r = await fetch(RECOGNIZE_ENDPOINT, { signal: ctl.signal });
     clearTimeout(t);
-    if (!r.ok) return { ok: false, hasKey: false };
+    if (r.status === 404) return { ok: false, hasKey: false }; // 서버 자체가 없음 (미리보기 등)
+    if (!r.ok) return { ok: false, hasKey: false, unreachable: true };
     const j = await r.json();
     return { ok: !!j.ok, hasKey: !!j.hasKey };
-  } catch { return { ok: false, hasKey: false }; }
+  } catch { return { ok: false, hasKey: false, unreachable: true }; }
 }
 
 // 사진을 줄여서 JPEG base64로 (원본은 어디에도 저장하지 않음)
