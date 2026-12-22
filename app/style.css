@@ -602,3 +602,50 @@ html[data-pal=m][data-c=v] .week .today b,html[data-pal=m][data-c=v] .stat b{-we
 html[data-pal=m] .loginbox .jar .j-lid{fill:var(--c5)}
 html[data-pal=m] .loginbox .jar .j-body{fill:var(--c2);stroke:var(--c1);stroke-width:3}
 html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
+
+/* ---------- 로그인 없이 보는 가이드 · 등록 전 첫 화면 · 예시 ---------- */
+.loginback{justify-self:start;padding:0}
+.top #btnLogin{padding:0 4px;color:var(--ink);font-weight:700;white-space:nowrap}
+.starter,.guide,#sample,.loginbox{word-break:keep-all;overflow-wrap:anywhere}
+.starter{display:grid;gap:12px}
+.starter .fine{margin:0 4px}
+.starter .rowbtn{margin:0;padding:12px 16px}
+.starter .rowbtn:first-of-type{margin-top:8px}
+.starter .rowbtn small{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.gchips{display:flex;flex-wrap:wrap;gap:8px}
+.gchip,.gago button{background:#fff;border:1px solid var(--line2);border-radius:999px;padding:8px 14px;min-height:44px;color:var(--ink)}
+.gchip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.guide{padding-bottom:48px;line-height:1.6}
+.guide h3{font-size:18px;font-weight:800;margin:0 0 6px}
+.guide p{margin:0 0 8px}
+.guide a{color:inherit;text-underline-offset:2px}
+.gtabs{display:grid;grid-template-columns:1fr 1fr;margin-bottom:18px;border-bottom:1px solid var(--line2)}
+.gtabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:48px;color:var(--muted)}
+.gtabs button[aria-pressed=true]{border-bottom-color:var(--p);color:var(--ink);font-weight:800}
+.gbox{border:1px solid var(--line2);border-radius:18px;padding:16px;margin-top:16px}
+.guide .gname{margin:0;font-weight:700}
+.guide .gbig{font-size:34px;font-weight:800;line-height:1.25;color:var(--p)}
+.gbox summary{min-height:44px;display:flex;align-items:center;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.gev{list-style:none;margin:0;padding:0;font-size:14px}
+.gev li{padding:10px 0;border-top:1px solid var(--line2)}
+.gev span{color:var(--muted)}
+.gbox label{display:block;font-weight:700;margin-bottom:4px}
+.gago{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:var(--muted)}
+.gago button{padding:8px 11px}
+.gresult{margin:14px 0}
+.gresult b{font-size:18px}
+.gsec{margin-top:28px}
+.gsec ul{margin:0;padding-left:20px}
+.gsec li{margin-bottom:6px}
+.signs{display:grid;gap:8px;margin:10px 0 12px}
+.sign{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;cursor:pointer}
+.sign input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--p)}
+.sign small{display:block;font-size:14px;color:var(--muted)}
+.guide .verdict{border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
+.guide .verdict.stop{border-color:#c25462}
+.verdict.stop b{color:#c25462}
+#gSpoil>.secondary{margin-top:24px}
+.samplehead{padding-bottom:0}
+.samplealert{border:1px solid var(--line2);border-radius:14px;padding:10px 14px;margin-top:12px}
+.samplealert small{display:block;color:var(--muted)}
+#sampleList .card{cursor:default}

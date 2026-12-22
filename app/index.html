@@ -19,18 +19,19 @@
   <div class="bootbox"><span class="spin"></span><p id="bootMsg">불러오는 중…</p>
     <button id="bootRetry" class="primary" type="button" hidden>다시 시도</button></div>
 </div>
-<!-- 첫 화면: 로그인 -->
+<!-- 로그인: 제품을 등록할 때만 보여 줘요 -->
 <section id="login" class="login" hidden>
   <div class="loginbox">
+    <button id="loginBack" class="link loginback" type="button">로그인하지 않고 돌아가기</button>
     <svg class="jar" viewBox="0 0 120 120" aria-hidden="true"><rect x="30" y="20" width="60" height="18" rx="5" class="j-lid"/><rect x="24" y="40" width="72" height="62" rx="14" class="j-body"/><text x="60" y="78" font-size="14" text-anchor="middle" font-weight="700" class="j-txt">12M</text></svg>
     <h1>화장품 기한 알리미</h1>
-    <p class="lead">화장품 사진으로 사용기한을 읽고,<br>만료 전에 알려 드려요</p>
+    <p class="lead">제품을 저장하고 만료 전에 알려 드려요.<br>어떻게 시작할까요?</p>
     <button id="btnGoogle" class="primary big" type="button">Google로 시작하기</button>
-    <button id="btnBrowse" class="secondary big" type="button">로그인 없이 둘러보기</button>
+    <button id="btnBrowse" class="secondary big" type="button">로그인 없이 등록하기</button>
     <p id="loginErr" class="err" hidden></p>
     <div class="loginnote">
       <p><b>Google로 시작하면</b> 어느 기기에서 로그인해도 내 화장품 목록을 볼 수 있어요. 로그인 확인용 정보만 보관하고, 이름·이메일은 앱 화면과 제품 데이터에 쓰지 않아요.</p>
-      <p><b>둘러보기로 등록한 제품</b>은 이 기기에서만 보이고, <b>30일 후 자동 삭제</b>돼요.</p>
+      <p><b>로그인 없이 등록한 제품</b>은 이 기기에서만 보이고, <b>30일 후 자동 삭제</b>돼요.</p>
       <p>제품 인식을 위해 사진이 Google Gemini로 전송되며, 사진은 저장하지 않아요.</p>
       <p>알림을 켜면 알림 발송용 기기 정보만 저장하고, 알림을 끄거나 로그아웃하면 지워요.</p>
     </div>
@@ -43,20 +44,82 @@
       <div class="bar">
         <h1>화장품 기한 알리미</h1>
         <button id="btnSettings" class="iconbtn i-set" aria-label="설정"><span class="chip"><i class="fi fi-rr-settings ic" aria-hidden="true"></i></span></button>
+        <button id="btnLogin" class="link" type="button" hidden>로그인</button>
       </div>
       <div id="week" class="week" aria-hidden="true"></div>
       <div id="summary" class="summary"></div>
       <p id="testBanner" class="testbanner" hidden></p>
-      <p id="guestBanner" class="guestbanner" hidden>둘러보기 중이에요. 등록한 제품은 이 기기에서만 보이고 30일 후 자동 삭제돼요. <button id="guestLogin" class="link" type="button">Google로 시작하기</button></p>
+      <p id="guestBanner" class="guestbanner" hidden>로그인 없이 쓰는 중이에요. 등록한 제품은 이 기기에서만 보이고 30일 후 자동 삭제돼요. <button id="guestLogin" class="link" type="button">Google로 시작하기</button></p>
       <p id="pushBanner" class="guestbanner" hidden><span id="pushBannerText">만료 7일 전과 당일 오전 8시에 알림을 받아 보세요.</span> <button id="pushBannerBtn" class="link" type="button">알림 켜기</button></p>
     </header>
     <div id="alerts" class="alerts" hidden>
       <button id="alertBtn" class="alertbtn i-bell" aria-expanded="false"><span class="chip"><i class="fi fi-rr-bell ic" aria-hidden="true"></i></span><span class="dot"></span><span id="alertTxt"></span><span id="alertArrow">펼치기</span></button>
       <div id="toasts" class="toasts" aria-live="polite" hidden></div>
     </div>
-    <h2 class="sect">내 화장품</h2>
+    <h2 id="listTitle" class="sect">내 화장품</h2>
     <main id="list" class="list"></main>
     <div class="dock"><button id="btnAdd" class="primary big addbtn"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+  </section>
+
+  <!-- 사용기한 가이드 (로그인·등록 없이 볼 수 있어요) -->
+  <section id="guide" class="screen" hidden>
+    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>화장품 사용기한 가이드</h2></header>
+    <main class="pad guide">
+      <div class="gtabs"><button type="button" data-gtab="period" aria-pressed="true">종류별 사용기간</button><button type="button" data-gtab="spoil" aria-pressed="false">변질 확인법</button></div>
+      <div id="gPeriod">
+        <div id="guideTypes" class="gchips"></div>
+        <section class="gbox" aria-live="polite">
+          <p id="gName" class="gname"></p>
+          <p id="gPeriodText" class="gbig"></p>
+          <p id="gNote"></p>
+          <details><summary id="gEvCount"></summary><ul id="gEvidence" class="gev"></ul></details>
+        </section>
+        <section class="gbox">
+          <h3>내 제품은 언제까지 쓸 수 있을까요?</h3>
+          <label for="gOpened">개봉한 날</label>
+          <input id="gOpened" type="date" min="2000-01-01">
+          <div id="gAgo" class="gago"><button type="button" data-ago="1">1개월 전</button><button type="button" data-ago="3">3개월 전</button><button type="button" data-ago="6">6개월 전</button><button type="button" data-ago="12">1년 전</button></div>
+          <div id="gResult" class="gresult" aria-live="polite"></div>
+          <button id="gRegister" type="button" class="primary big">이 제품 등록하고 알림 받기</button>
+        </section>
+        <section class="gsec">
+          <h3>용기에 적힌 표시가 먼저예요</h3>
+          <p>뚜껑 열린 통 그림 안의 12M은 개봉 후 12개월을 뜻해요. 용기에 사용기한이나 이 그림이 있으면 위 기간보다 용기 표시를 따르세요.</p>
+          <p id="labelStat" class="fine"></p>
+        </section>
+      </div>
+      <div id="gSpoil" hidden>
+        <h3>지금 쓰는 화장품을 확인해 보세요</h3>
+        <p class="fine">해당하는 것을 모두 눌러 보세요.</p>
+        <div id="signs" class="signs"></div>
+        <p id="verdict" class="verdict" aria-live="polite"></p>
+        <p id="spoilSrc" class="fine"></p>
+        <section class="gsec">
+          <h3>겉으로 멀쩡해도 안심할 수 없어요</h3>
+          <p>쓰던 마스카라, 립스틱, 스펀지 등 467개를 검사한 영국 연구에서 종류에 따라 72~92%에서 세균이 나왔어요. 변화가 보이지 않아도 기한이 지났다면 버리세요.</p>
+          <p id="studySrc" class="fine"></p>
+        </section>
+        <section class="gsec">
+          <h3>오래 안전하게 쓰려면</h3>
+          <ul id="keepTips"></ul>
+        </section>
+        <button type="button" class="secondary big" data-gtab="period">종류별 사용기간 보기</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- 예시로 둘러보기 (저장하지 않아요) -->
+  <section id="sample" class="screen" hidden>
+    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>예시로 둘러보기</h2></header>
+    <main>
+      <div class="pad samplehead">
+        <p class="tip">제품을 등록하면 이렇게 보여요. 예시라서 저장되지 않아요.</p>
+        <div id="sampleSummary" class="summary"></div>
+        <div class="samplealert"><small>만료 7일 전과 당일에 이런 알림이 와요</small><b id="sampleAlert"></b></div>
+      </div>
+      <div id="sampleList" class="list"></div>
+    </main>
+    <div class="dock"><button id="btnSampleAdd" class="primary big" type="button">내 화장품 등록하기</button></div>
   </section>
 
   <!-- 화면 2. 사진 등록 -->
