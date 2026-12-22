@@ -51,6 +51,8 @@ npm test                  # 만료일 계산 단위 테스트 22개
 | `js/recognize.js` | 사진 줄이기 → AI 서버 호출, 데모 모드 |
 | `js/notify.js` | 만료 정확히 7일 전·당일 알림 (그날 하루, 1번씩) |
 | `js/storage.js` | 기기 안 저장 |
+| `js/guide-data.js` | 사용기한 가이드 자료와 출처 (종류별 사용기간, 변질 확인법) |
+| `js/guide.js` | 로그인 없이 보는 가이드 화면 |
 | `api/recognize.js` | AI 인식 서버 (Google Gemini, JSON 형식으로 응답 받음) |
 | `dev-server.js` | 내 컴퓨터에서 실행할 때 쓰는 작은 서버 |
 | `sw.js`, `manifest.webmanifest` | 오프라인 실행, 홈 화면 추가, 알림 클릭 처리 |
@@ -104,3 +106,9 @@ npm test                  # 만료일 계산 단위 테스트 22개
 - Vercel 환경변수: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (또는 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`). 공개 키만 넣고, 비밀 키(sb_secret_)는 넣지 마세요.
 - Supabase 대시보드에서 Authentication → Sign In / Providers → Anonymous sign-ins 를 켜야 해요.
 - 로컬 실행: `.env`에 위 두 값을 넣고 `npm start`.
+
+## 로그인 없이 보는 가이드
+- 로그인하지 않아도 첫 화면에서 종류별 사용기간, 변질 확인법, 예시 화면을 볼 수 있어요. 로그인은 제품을 등록할 때만 요청해요.
+- 등록한 제품이 없는 사용자에게도 같은 내용을 보여 줘요. 제품이 하나라도 있으면 기존 목록이 나와요.
+- 종류별 근거는 `data/cosmetics_pao_evidence.csv`에서 옮겼어요. CSV를 고치면 `js/guide-data.js`도 함께 고쳐 주세요.
+- 계산에 쓰는 개월 수는 로그인 전에는 `js/guide-data.js`의 `months`, 로그인 후에는 DB `categories.default_pao_months`예요.

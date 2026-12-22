@@ -6,10 +6,11 @@ import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDe
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
-import { checkAndNotify, askPermission, permission, isDueDay } from './notify.js';
+import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, enablePush, syncPush, disablePush } from './push.js';
+import { initGuide, openGuide, typeChips } from './guide.js';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -54,38 +55,42 @@ function catGroup(c) {
   if (['파운데이션·쿠션', '파우더·섀도', '마스카라', '아이라이너'].includes(c)) return 'make';
   return 'etc';
 }
+const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>관리 중</span><span class="stat p-soon"><b>${soon}</b>곧 만료</span><span class="stat p-exp"><b>${exp}</b>만료</span>`;
+// 등록한 제품이 없을 때(로그인 전 포함): 등록하지 않아도 볼 수 있는 가이드와 예시를 보여 줘요
+const starterHTML = () => `<div class="starter">
+  <p class="fine">종류를 누르면 개봉 후 사용기간을 바로 알려 드려요.${session ? '' : ' 로그인하지 않아도 돼요.'}</p>
+  <div class="gchips">${typeChips()}</div>
+  <button type="button" class="rowbtn" data-start="spoil"><span>변질됐는지 확인하는 법<small>냄새, 색, 질감으로 확인해요</small></span></button>
+  <button type="button" class="rowbtn" data-start="sample"><span>예시로 둘러보기<small>등록하면 어떻게 보이는지 미리 봐요</small></span></button></div>`;
+// 제품 카드 한 장 (tag: 목록에서는 누를 수 있는 button, 예시 화면에서는 div)
+function cardHTML(p, t, tag = 'button') {
+  const s = statusOf(p.computed_expiry, t);
+  const chk = (p.needs_check?.length ? '<span class="chk">확인 필요</span>' : '') + (p.pao_source === 'default' || String(p.basis || '').includes('기본값') ? '<span class="est">추정값</span>' : '');
+  const date = p.computed_expiry ? `만료일 ${p.computed_expiry}` : (p.basis_state === 'need_input' ? '만료일 입력 필요' : '개봉 전 · 계산 대기');
+  const left = p.computed_expiry ? `<b>${esc(s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : '만료')}</b><small>${esc(p.computed_expiry.slice(5).replace('-', '.'))}</small>` : '<b>—</b><small>대기</small>';
+  return `<${tag} class="card s-${s.status}" data-id="${esc(p.id)}">
+      <span class="stripe">${left}</span>
+      <span><span class="name">${esc(p.product_name || p.category)} ${chk}</span>
+      <span class="cat c-${catGroup(p.category)}">${esc(p.category)}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(s.label)}</span>` : ''}</span><br><span class="basis">${esc(p.basis || '')}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? ' · 검색으로 찾은 값' : p.pao_source === 'ai' ? ' · AI가 알려 준 값' : p.pao_source === 'default' ? ' · 종류별 기본값' : '') : ''}</span></span>
+      <span class="dday">${p.basis_state === 'need_input' ? '입력 필요' : s.status === 'expired' ? '사용금지' : '사용가능'}</span></${tag}>`;
+}
 function renderHome(highlightId) {
   const real = today();
   const t = real;
   const list = [...products].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.created_at.localeCompare(b.created_at));
   const st = list.map((p) => statusOf(p.computed_expiry, t).status);
   const soon = st.filter((s) => s === 'soon').length, exp = st.filter((s) => s === 'expired').length;
-  $('summary').innerHTML = products.length
-    ? `<span class="stat p-all"><b>${products.length}</b>관리 중</span><span class="stat p-soon"><b>${soon}</b>곧 만료</span><span class="stat p-exp"><b>${exp}</b>만료</span>`
-    : '<span class="hero-empty">아직 등록한 제품이 없어요</span>';
+  $('summary').hidden = !products.length;
+  $('summary').innerHTML = summaryHTML(products.length, soon, exp);
+  $('week').hidden = !session;
   renderWeek(real);
   $('testBanner').hidden = !settings.testToday;
   $('testBanner').textContent = `테스트 날짜 사용 중: 오늘 = ${t}`;
 
-  if (!list.length) {
-    $('list').innerHTML = `<div class="empty">
-      <svg class="jar" viewBox="0 0 120 120" aria-hidden="true"><rect x="30" y="20" width="60" height="18" rx="5" class="j-lid"/><rect x="24" y="40" width="72" height="62" rx="14" class="j-body"/><text x="60" y="78" font-size="14" text-anchor="middle" font-weight="700" class="j-txt">12M</text></svg>
-      <p>화장품 용기를 찍어 첫 제품을 등록해 보세요</p>
-      <p class="fine">아래 "제품 등록하기" 버튼을 눌러 시작해요</p></div>`;
-    return;
-  }
-  $('list').innerHTML = list.map((p) => {
-    const s = statusOf(p.computed_expiry, t);
-    const chk = (p.needs_check?.length ? '<span class="chk">확인 필요</span>' : '') + (p.pao_source === 'default' || String(p.basis || '').includes('기본값') ? '<span class="est">추정값</span>' : '');
-    const date = p.computed_expiry ? `만료일 ${p.computed_expiry}` : (p.basis_state === 'need_input' ? '만료일 입력 필요' : '개봉 전 · 계산 대기');
-    const left = p.computed_expiry ? `<b>${esc(s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : '만료')}</b><small>${esc(p.computed_expiry.slice(5).replace('-', '.'))}</small>` : '<b>—</b><small>대기</small>';
-    return `<button class="card s-${s.status}" data-id="${esc(p.id)}">
-      <span class="stripe">${left}</span>
-      <span><span class="name">${esc(p.product_name || p.category)} ${chk}</span>
-      <span class="cat c-${catGroup(p.category)}">${esc(p.category)}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(s.label)}</span>` : ''}</span><br><span class="basis">${esc(p.basis || '')}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? ' · 검색으로 찾은 값' : p.pao_source === 'ai' ? ' · AI가 알려 준 값' : p.pao_source === 'default' ? ' · 종류별 기본값' : '') : ''}</span></span>
-      <span class="dday">${p.basis_state === 'need_input' ? '입력 필요' : s.status === 'expired' ? '사용금지' : '사용가능'}</span></button>`;
-  }).join('');
-  for (const c of document.querySelectorAll('.card')) c.onclick = () => openEdit(products.find((p) => p.id === c.dataset.id));
+  $('listTitle').textContent = list.length ? '내 화장품' : '화장품, 언제까지 써도 될까요?';
+  if (!list.length) { $('list').innerHTML = starterHTML(); return; }
+  $('list').innerHTML = list.map((p) => cardHTML(p, t)).join('');
+  for (const c of $('list').querySelectorAll('.card')) c.onclick = () => openEdit(products.find((p) => p.id === c.dataset.id));
   if (highlightId) highlight(highlightId);
 }
 // 맨 위 날짜 줄: 오늘을 가운데에 두고 앞뒤 3일
@@ -148,7 +153,37 @@ function openCapture() {
     : 'AI가 사진에서 사용기한과 PAO를 읽어요';
   go('capture');
 }
-$('btnAdd').onclick = openCapture;
+// 제품을 저장하려면 계정이 필요해서, 로그인 전이면 로그인 화면을 먼저 보여 줘요.
+// Google 화면에 다녀와도 하던 일을 이어 가도록 무엇을 등록하려 했는지 잠깐 기억해요.
+const INTENT = 'pao.intent';
+const setIntent = (v) => { try { if (v) sessionStorage.setItem(INTENT, JSON.stringify(v)); else sessionStorage.removeItem(INTENT); } catch { /* 저장소가 막힌 환경 */ } };
+const takeIntent = () => { try { const v = JSON.parse(sessionStorage.getItem(INTENT)); setIntent(null); return v; } catch { return null; } };
+function startRegister(prefill) {
+  if (!session) { setIntent({ prefill: prefill || null }); showLogin(); }
+  else if (prefill) openPrefilled(prefill);
+  else openCapture();
+}
+$('btnAdd').onclick = () => startRegister();
+$('btnSampleAdd').onclick = () => startRegister();
+$('btnLogin').onclick = () => showLogin();
+
+// ---------- 가이드 · 예시 (로그인 없이) ----------
+initGuide({ today, onRegister: startRegister });
+$('list').addEventListener('click', (e) => {
+  const type = e.target.closest('[data-type]'), start = e.target.closest('[data-start]');
+  if (type) { go('guide'); openGuide({ type: type.dataset.type }); }
+  else if (start?.dataset.start === 'spoil') { go('guide'); openGuide({ tab: 'spoil' }); }
+  else if (start?.dataset.start === 'sample') openSample();
+});
+function openSample() {
+  const t = today();
+  const items = sampleProducts(t, 7).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  const st = items.map((p) => statusOf(p.computed_expiry, t).status);
+  $('sampleSummary').innerHTML = summaryHTML(items.length, st.filter((s) => s === 'soon').length, st.filter((s) => s === 'expired').length);
+  $('sampleAlert').textContent = items.map((p) => dueAlert(p, t)?.msg).find(Boolean) || '';
+  $('sampleList').innerHTML = items.map((p) => cardHTML(p, t, 'div')).join('');
+  go('sample');
+}
 $('btnManual').onclick = () => openEdit(null, null);
 $('btnManualAfter').onclick = () => { recToken++; openEdit(null, null); };
 $('fileCam').onchange = (e) => addPhotos(e.target);
@@ -335,6 +370,18 @@ function openEdit(existing, recognized) {
   go('edit');
   refreshEdit();
   if (!existing && photoNotCosmetic === null) fillDefaultPao();
+}
+
+// 가이드에서 고른 종류·개봉일을 채운 채로 직접 입력 화면을 열어요
+function openPrefilled({ category, opened_date, pao_months }) {
+  openEdit(null, null);
+  catAuto = false; // 사용자가 고른 종류를 그대로 둬요
+  $('fCat').value = category;
+  $('fPao').value = getDefaultPao(category) ?? pao_months;
+  if (opened_date) $('fOpen').value = opened_date;
+  draft.pao_source = 'default';
+  setPaoNote(defaultNote(), 'est');
+  readForm(); refreshEdit();
 }
 
 function readForm() {
@@ -524,18 +571,22 @@ $('sResetNotif').onclick = () => {
   saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
   setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
 };
-$('sSample').onclick = async () => {
-  const t = today();
+// 예시 제품. sunDays: 선크림이 며칠 뒤 만료되는지
+function sampleProducts(t, sunDays = 9) {
   const mk = (o) => { const r = computeExpiry(o); return { id: store.newId(), product_name: null, expiry_date: null, expiry_precision: null, pao_months: null, manual_expiry: null, needs_check: [], notified_d7: false, notified_d0: false, created_at: new Date().toISOString(), ...o, computed_expiry: r.date, basis: r.basis, basis_state: r.state }; };
   const samples = [
     mk({ product_name: '수분 크림', category: '로션·크림', expiry_date: addMonths(t, 20), expiry_precision: 'day', pao_months: 12, opened_date: addMonths(t, -11) }),
     mk({ product_name: '볼륨 마스카라', category: '마스카라', pao_months: 6, opened_date: addMonths(t, -7) }),
-    mk({ product_name: '데일리 선크림', category: '선크림', expiry_date: addDays(t, 9), expiry_precision: 'day', opened_date: addMonths(t, -2) }),
+    mk({ product_name: '데일리 선크림', category: '선크림', expiry_date: addDays(t, sunDays), expiry_precision: 'day', opened_date: addMonths(t, -2) }),
     mk({ product_name: '톤업 쿠션', category: '파운데이션·쿠션', expiry_date: addMonths(t, 4).slice(0, 8) + '01', expiry_precision: 'month', opened_date: addMonths(t, -1), needs_check: ['expiry_date'] }),
     mk({ product_name: '약산성 토너', category: '스킨·토너', expiry_date: addMonths(t, 18), expiry_precision: 'day', opened_date: addMonths(t, -3) }),
     mk({ product_name: '새 쿠션 (미개봉)', category: '파운데이션·쿠션', pao_months: 12, opened_date: null }),
   ];
   for (const s of samples) if (s.pao_months != null) s.pao_source = 'label';
+  return samples;
+}
+$('sSample').onclick = async () => {
+  const samples = sampleProducts(today());
   try { await remote.saveProducts(samples); products.push(...samples); }
   catch (err) { $('sSample').textContent = err.message; return; }
   $('sClose').onclick();
@@ -568,6 +619,21 @@ function showLogin(msg) {
   $('loginErr').textContent = msg || '';
   $('btnGoogle').disabled = false; $('btnBrowse').disabled = false;
 }
+$('loginBack').onclick = () => { setIntent(null); $('login').hidden = true; $('app').hidden = false; };
+// 계정에 따라 달라지는 위쪽 표시
+function showAccountUI() {
+  $('btnSettings').hidden = !session;
+  $('btnLogin').hidden = !!session;
+  $('guestBanner').hidden = !isGuest(session);
+}
+// 로그인 전: 가이드와 예시를 바로 볼 수 있는 첫 화면
+function enterVisitor() {
+  session = null; products = [];
+  $('boot').hidden = true; $('login').hidden = true; $('sheet').hidden = true; $('app').hidden = false;
+  $('toasts').innerHTML = ''; updateAlerts();
+  showAccountUI(); showPushUI();
+  go('home');
+}
 async function enterApp(s) {
   session = s;
   $('login').hidden = true;
@@ -583,27 +649,35 @@ async function enterApp(s) {
   }
   $('boot').hidden = true;
   $('app').hidden = false;
-  $('guestBanner').hidden = !isGuest(session);
+  showAccountUI();
   go('home');
   renderHome(focusParam);
+  const intent = takeIntent();
+  if (intent) startRegister(intent.prefill);
   if (focusParam) history.replaceState(null, '', location.pathname);
   await refreshPush();
   runChecks();
 }
 let authWatching = false;
+async function connect() {
+  const s = await connectSupabase();
+  if (!authWatching) {
+    authWatching = true;
+    supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') enterVisitor(); });
+  }
+  return s;
+}
+// 이 기기에 로그인 기록이 있는지 (supabase-js가 'sb-...-auth-token' 이름으로 저장해요)
+const hasSavedLogin = () => { try { return Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch { return false; } };
 async function startAuth() {
   $('boot').hidden = false; $('boot').classList.remove('err');
   $('bootMsg').textContent = '불러오는 중…'; $('bootRetry').hidden = true;
   try {
-    const s = await connectSupabase();
-    if (!authWatching) {
-      authWatching = true;
-      supabase.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') { session = null; products = []; showLogin(); }
-      });
-    }
-    if (s) await enterApp(s); else showLogin();
+    const s = await connect();
+    if (s) await enterApp(s); else enterVisitor();
   } catch (e) {
+    // 로그인한 적이 없으면 서버에 연결하지 못해도 가이드는 볼 수 있어요
+    if (!hasSavedLogin()) return enterVisitor();
     $('boot').classList.add('err');
     $('bootMsg').textContent = e.message || '연결에 실패했어요';
     $('bootRetry').hidden = false;
@@ -612,30 +686,31 @@ async function startAuth() {
 $('bootRetry').onclick = () => (session ? enterApp(session) : startAuth());
 $('btnGoogle').onclick = async () => {
   $('btnGoogle').disabled = true;
-  try { await signInWithGoogle(); } // Google 화면으로 이동해요
+  try { if (!supabase) await connect(); await signInWithGoogle(); } // Google 화면으로 이동해요
   catch (e) { showLogin(e.message); }
 };
 $('btnBrowse').onclick = async () => {
   $('btnBrowse').disabled = true;
-  try { await enterApp(await browseWithoutLogin()); }
+  try { if (!supabase) await connect(); await enterApp(await browseWithoutLogin()); }
   catch (e) { showLogin(e.message); }
 };
 $('guestLogin').onclick = async () => {
   const b = $('guestLogin');
-  if (b.textContent === 'Google로 시작하기') { b.textContent = '둘러보기 제품은 옮겨지지 않아요. 한 번 더 누르면 이동해요'; return; }
+  if (b.textContent === 'Google로 시작하기') { b.textContent = '지금 등록한 제품은 옮겨지지 않아요. 한 번 더 누르면 이동해요'; return; }
   await disablePush(); pushOn = false;
-  await signOut(); // 로그아웃되면 첫 화면(Google로 시작하기)으로 돌아가요
+  await signOut();
+  showLogin();
   b.textContent = 'Google로 시작하기';
 };
 $('sLogout').onclick = async () => {
   const b = $('sLogout');
-  if (isGuest(session) && b.textContent === '로그아웃') { b.textContent = '둘러보기 기록은 다시 볼 수 없어요. 한 번 더 누르면 나가요'; return; }
+  if (isGuest(session) && b.textContent === '로그아웃') { b.textContent = '등록한 제품은 다시 볼 수 없어요. 한 번 더 누르면 나가요'; return; }
   $('sheet').hidden = true;
   await disablePush(); pushOn = false; // 다른 사람이 이 기기로 로그인해도 내 알림이 가지 않게
   await signOut();
 };
 const authText = () => !session ? '계정: 로그인 안 됨'
-  : isGuest(session) ? '계정: 둘러보기 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)'
+  : isGuest(session) ? '계정: 로그인 없이 쓰는 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)'
   : '계정: Google로 로그인됨';
 $('btnSettings').addEventListener('click', () => { $('sAuth').textContent = authText(); $('sLogout').textContent = '로그아웃'; });
 startAuth();
