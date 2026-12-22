@@ -6,9 +6,12 @@ import { supabase, appConfig } from './supabase.js';
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 
+// 아이폰 사파리: 홈 화면에 추가하기 전이라 알림을 켤 수 없는 상태
+export const needsInstall = () => isIOS() && !isStandalone();
+
 export function pushSupport() {
   if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) {
-    if (isIOS() && !isStandalone()) return { ok: false, reason: '아이폰은 Safari 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서만 알림을 받을 수 있어요' };
+    if (needsInstall()) return { ok: false, reason: '아이폰은 Safari 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서만 알림을 받을 수 있어요' };
     return { ok: false, reason: '이 브라우저는 알림을 지원하지 않아요' };
   }
   if (!appConfig.vapidPublicKey) return { ok: false, reason: '서버 알림 설정(VAPID_PUBLIC_KEY)이 아직 없어요' };
@@ -22,10 +25,8 @@ const toBytes = (b64u) => {
 const sameKey = (a, b) => a && b && a.byteLength === b.byteLength && new Uint8Array(a).every((v, i) => v === b[i]);
 
 async function registration() {
-  const reg = await navigator.serviceWorker.getRegistration();
-  if (reg) return reg;
-  await navigator.serviceWorker.register('sw.js');
-  return navigator.serviceWorker.ready;
+  if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('sw.js');
+  return navigator.serviceWorker.ready; // 설치가 끝난 뒤에만 알림을 등록할 수 있어요
 }
 
 async function subscribe(reg) {
@@ -63,6 +64,23 @@ export async function disablePush() {
     await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
     await sub.unsubscribe();
   } catch (e) { console.warn('[알림 끄기]', e.message); }
+}
+
+// "테스트 알림 보내기": 서버가 이 기기로 확인용 알림을 바로 보내요
+export async function sendTestPush() {
+  const sub = await (await registration()).pushManager.getSubscription();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!sub || !session) throw new Error('알림을 껐다가 다시 켜 주세요');
+  let r;
+  try {
+    r = await fetch('/api/test-push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    });
+  } catch { throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) throw new Error(j.error || '테스트 알림을 보내지 못했어요');
 }
 
 // 이 기기가 지금 서버 알림을 받는 중인지
