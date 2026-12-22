@@ -9,7 +9,7 @@ import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
-import { pushSupport, enablePush, syncPush, disablePush } from './push.js';
+import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { initGuide, openGuide, typeChips } from './guide.js';
 
 {
@@ -525,7 +525,12 @@ function showPushUI() {
   $('sPerm').textContent = permText();
   $('sPermBtn').hidden = pushOn || !pushSupport().ok;
   $('sPushOff').hidden = !pushOn;
-  $('pushBanner').hidden = pushOn || !pushSupport().ok || settings.pushOff || permission() === 'denied' || !products.length;
+  $('sPushTest').hidden = !pushOn;
+  // 아이폰 사파리에서는 알림을 켤 수 없어서, 버튼 대신 홈 화면에 추가하는 방법을 알려 줘요
+  const install = needsInstall();
+  $('pushBanner').hidden = pushOn || !(install || pushSupport().ok) || settings.pushOff || (!install && permission() === 'denied') || !products.length;
+  $('pushBannerBtn').hidden = install;
+  if (install) $('pushBannerText').textContent = `만료 알림을 받으려면 공유 버튼 → "홈 화면에 추가"를 누르고, 추가된 앱에서 알림을 켜 주세요. ${isGuest(session) ? '지금 등록한 제품은 홈 화면 앱으로 옮겨지지 않아요. Google로 시작하면 같은 목록을 볼 수 있어요.' : '같은 Google 계정으로 로그인하면 목록이 그대로 보여요.'}`;
 }
 async function refreshPush() {
   pushOn = settings.pushOff ? false : await syncPush();
@@ -559,6 +564,13 @@ $('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings
 $('sMode').onchange = (e) => { settings.recognizeMode = e.target.value; store.saveSettings(settings); };
 $('sPermBtn').onclick = () => turnOnPush($('sPermBtn'));
 $('pushBannerBtn').onclick = () => turnOnPush($('pushBannerBtn'));
+$('sPushTest').onclick = async () => {
+  const b = $('sPushTest');
+  b.disabled = true; b.textContent = '보내는 중…';
+  try { await sendTestPush(); $('sPerm').textContent = '테스트 알림을 보냈어요. 몇 초 안에 도착해요'; }
+  catch (e) { $('sPerm').textContent = e.message; }
+  finally { b.disabled = false; b.textContent = '테스트 알림 보내기'; }
+};
 $('sPushOff').onclick = async () => {
   $('sPushOff').disabled = true;
   await disablePush();

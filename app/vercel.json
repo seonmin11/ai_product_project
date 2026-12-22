@@ -1,6 +1,8 @@
 {
   "functions": {
     "api/recognize.js": { "maxDuration": 30 },
-    "api/config.js": { "maxDuration": 10 }
+    "api/config.js": { "maxDuration": 10 },
+    "api/send-push.js": { "maxDuration": 30 },
+    "api/test-push.js": { "maxDuration": 15 }
   }
 }
