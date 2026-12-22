@@ -75,10 +75,13 @@ const PAO_NOSEARCH = `화장품 제품명을 받아, 당신이 이미 알고 있
 - 그 제품의 실제 표시 값을 알고 있을 때만 숫자를 쓰고, 모르거나 확실하지 않으면 null로 답하세요. 비슷한 제품으로 짐작하지 마세요.
 반드시 JSON 한 줄로만 답하세요: {"pao_months": 정수 또는 null, "immediate": true/false, "matched_name": "제품명 또는 null", "evidence": null}`;
 
+// 구글 검색에만 쓰는 모델. gemini-3.5-flash는 무료 키로 구글 검색을 못 써서, 무료 검색 한도가 있는 모델을 따로 써요.
+const SEARCH_MODEL = process.env.PAO_SEARCH_MODEL || 'gemini-2.5-flash';
+
 async function lookupPao(name, res) {
   // 검색은 최대 15초, 검색 없이 묻기는 최대 8초
   const ask = (search) => gen({
-    model: MODEL,
+    model: search ? SEARCH_MODEL : MODEL,
     contents: [{ role: 'user', parts: [{ text: `제품명: ${name}` }] }],
     config: search
       ? { systemInstruction: PAO_SYSTEM, tools: [{ googleSearch: {} }], temperature: 0 }
@@ -86,7 +89,7 @@ async function lookupPao(name, res) {
     ...(search ? { noFallback: true } : {}),
   }, search ? 15000 : 8000);
   let r, via = 'search';
-  // 무료 키는 구글 검색이 막혀 있어요. 결제를 등록한 뒤 환경변수 PAO_SEARCH=on 으로 켜면 검색부터 해요.
+  // 환경변수 PAO_SEARCH=on 으로 켜면 구글 검색부터 해요. (무료 한도를 넘으면 429로 거절돼요)
   // 검색이 한 번 한도(429)에 걸리면 6시간 동안은 검색을 건너뛰어 무료 사용량을 아껴요
   const useSearch = process.env.PAO_SEARCH === 'on' && (blockedUntil.get('search') || 0) <= Date.now();
   if (!useSearch) { r = await ask(false); via = 'knowledge'; }
@@ -95,7 +98,7 @@ async function lookupPao(name, res) {
     // 구글 검색 사용량이 없거나(무료 등급) 막히거나 너무 오래 걸리면, 검색 없이 AI가 아는 정보로 한 번 더
     const timedOut = e instanceof TimeoutError;
     if (e instanceof ApiError && e.status === 429) blockedUntil.set('search', Date.now() + 6 * 60 * 60 * 1000);
-    if (!timedOut && (!(e instanceof ApiError) || ![429, 400, 403].includes(e.status))) throw e;
+    if (!timedOut && (!(e instanceof ApiError) || (![429, 400, 403, 404].includes(e.status) && e.status < 500))) throw e;
     console.error('pao search unavailable, falling back:', timedOut ? 'timeout' : e.status, timedOut ? '' : String(e.message || '').slice(0, 200));
     r = await ask(false); via = 'knowledge';
   }
