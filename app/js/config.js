@@ -11,6 +11,9 @@ export const CATEGORIES = [
 
 // 카테고리 기본 PAO(개월)는 DB categories.default_pao_months에서 관리해요. (js/remote.js가 불러와요)
 
+// 화장품 최대 사용기간(년). 사용기한·만료일은 개봉일(또는 오늘)에서 이 기간보다 뒤일 수 없어요. (선민 2026-12-21)
+export const MAX_SHELF_YEARS = 4;
+
 // 만료 며칠 전에 미리 알릴지 (그날 하루만 알림, 이 기간 안이면 "곧 만료"로 표시)
 export const ALERT_DAYS_BEFORE = 7;
 

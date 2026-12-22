@@ -1,8 +1,8 @@
 // 색 조합 미리보기: 주소 뒤에 ?c=a 처럼 붙이면 그 조합으로 보여 줘요
 { const c = new URLSearchParams(location.search).get('c'); if (c && /^[a-w]$/.test(c)) document.documentElement.dataset.c = c; }
 import { guessCategory } from './categorize.js';
-import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS, MAX_PHOTOS } from './config.js';
-import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDefaultPao } from './expiry.js';
+import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS, MAX_PHOTOS, MAX_SHELF_YEARS } from './config.js';
+import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDefaultPao, maxExpiryFrom } from './expiry.js';
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
@@ -297,6 +297,11 @@ function openEdit(existing, recognized) {
       expiry_precision: r.expiry_precision ?? null, pao_months: r.pao_months ?? '',
       opened_date: today(), manual_expiry: '', needs_check: [...(r.uncertain_fields || [])],
     };
+    // 사진에서 읽은 사용기한이 개봉일(등록일)보다 4년 넘게 뒤면 잘못 읽은 것으로 보고 비워요
+    if (draft.expiry_date && draft.expiry_date > maxExpiryFrom(draft.opened_date)) {
+      draft.expiry_date = ''; draft.expiry_precision = null;
+      if (!draft.needs_check.includes('expiry_date')) draft.needs_check.push('expiry_date');
+    }
     // AI가 카테고리를 못 정했으면(기타·확인 필요) 인식된 제품명으로 다시 추측
     const g = guessCategory(draft.product_name);
     if (g && (!draft.category || draft.category === '기타' || draft.needs_check.includes('category'))) {
@@ -342,6 +347,10 @@ function readForm() {
 }
 
 function refreshEdit() {
+  // 날짜 칸에 고를 수 있는 가장 늦은 날: 개봉일(없으면 오늘) + 4년
+  const capBase = draft.opened_date || today();
+  $('fExp').max = maxExpiryFrom(capBase); $('fManual').max = maxExpiryFrom(capBase);
+  $('fExp').min = '2000-01-01'; $('fManual').min = '2000-01-01'; $('fOpen').max = today(); $('fOpen').min = '2000-01-01';
   $('fCat').classList.toggle('is-empty', !$('fCat').value);
   for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
   const r = computeExpiry({ ...draft, category: draft.category || '기타' });
@@ -401,6 +410,14 @@ $('form').addEventListener('submit', async (e) => {
   if (g && g !== '기타' && g !== draft.category) return formError(`제품명을 보면 '${g}' 같은데 '${draft.category}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
   if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 0 && draft.pao_months <= 60)) return formError('PAO는 0~60 사이의 개월 수로 입력해 주세요. (0 = 개봉 당일 만료)');
   if (draft.opened_date && draft.opened_date > today()) return formError('개봉일이 오늘보다 뒤예요. 날짜를 확인해 주세요.');
+  // 화장품 최대 사용기간: 개봉일(없으면 오늘)에서 4년까지만
+  const capBase = draft.opened_date || today(), cap = maxExpiryFrom(capBase);
+  for (const [k, label] of [['expiry_date', '사용기한'], ['manual_expiry', '만료일']]) {
+    const v = draft[k];
+    if (v && !isDate(v)) return formError(`${label} 날짜 형식이 이상해요. 다시 골라 주세요.`);
+    if (v && v > cap) return formError(`${label}이 ${draft.opened_date ? '개봉일' : '오늘'}보다 ${MAX_SHELF_YEARS}년 넘게 뒤예요. 화장품은 최대 ${MAX_SHELF_YEARS}년까지만 쓸 수 있어요. 날짜를 확인해 주세요. (최대 ${cap})`);
+    if (v && v < '2000-01-01') return formError(`${label}이 너무 옛날이에요. 날짜를 확인해 주세요.`);
+  }
   const r = computeExpiry(draft);
   if (r.state === 'need_input') return formError('사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.');
 
