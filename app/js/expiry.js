@@ -1,6 +1,6 @@
 // 만료일 계산 (화장품법 제10조, 시행규칙 별표4 기준)
 // 날짜는 모두 'YYYY-MM-DD' 문자열로 다룹니다.
-import { ALERT_DAYS_BEFORE } from './config.js';
+import { ALERT_DAYS_BEFORE, MAX_SHELF_YEARS } from './config.js';
 
 // 카테고리 기본 PAO(개월). 기준값은 DB categories.default_pao_months 한 곳이에요.
 // remote.js가 카테고리를 불러올 때 setDefaultPao()로 채워요. 불러오기 전에는 비어 있어요.
@@ -91,3 +91,6 @@ export function statusOf(expiryDate, today, alertDays = ALERT_DAYS_BEFORE) {
   const status = days < 0 ? 'expired' : days <= alertDays ? 'soon' : 'ok';
   return { status, days, label };
 }
+
+// 개봉일(없으면 기준일)에서 최대 사용기간(4년)을 더한 날. 사용기한·만료일은 이 날보다 뒤일 수 없어요.
+export function maxExpiryFrom(base, years = MAX_SHELF_YEARS) { return addMonths(base, years * 12); }
