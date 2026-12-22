@@ -355,7 +355,8 @@ function openEdit(existing, recognized) {
   catAuto = !existing && (!draft.category || draft.category === guessCategory(draft.product_name) || draft.category === '기타');
   $('editTitle').textContent = existing ? '제품 수정' : recognized ? '인식 결과 확인' : '직접 입력';
   $('aiNote').hidden = !recognized;
-  $('aiNote').textContent = useDemo() ? '데모 결과예요. 값을 확인하고 고쳐 주세요.' : 'AI가 읽은 값이에요. 맞는지 확인해 주세요.';
+  // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
+  $('aiNote').innerHTML = `<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? '데모 결과라서 실제 사진과 다를 수 있어요.' : 'AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.'}`;
   $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
