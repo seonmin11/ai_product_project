@@ -6,10 +6,10 @@ import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDe
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
-import { checkAndNotify, askPermission, permission, isDueDay, dueAlert, resetNotified } from './notify.js';
+import { showDueAlerts, askPermission, permission, isDueDay, dueAlert, resetShown } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
-import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush, pushDueNow } from './push.js';
+import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { initGuide, openGuide, typeChips } from './guide.js';
 
 {
@@ -132,23 +132,8 @@ $('alertBtn').onclick = () => {
   updateAlerts();
 };
 
-// 오늘 오전 8시 발송을 놓친 제품(8시 이후 등록·수정)은 서버에 바로 보내 달라고 해요. 보낼지는 서버가 정하고 한 번만 보내요
-let pushingDue = false;
-async function pushMissed() {
-  if (!pushOn || settings.testToday || pushingDue) return;
-  pushingDue = true;
-  try {
-    const t = today();
-    for (const p of [...products]) {
-      const a = dueAlert(p, t);
-      if (!a || !(await pushDueNow(p, t))) continue;
-      const cur = products.find((x) => x.id === p.id); // 기다리는 사이 수정했을 수 있어요
-      if (cur?.computed_expiry === p.computed_expiry) cur[a.key] = true;
-    }
-  } finally { pushingDue = false; }
-}
-async function runChecks() {
-  await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct, serverPush: pushOn });
+function runChecks() {
+  showDueAlerts(products, today(), toast);
   // 오늘이 7일 전·당일이 아닌 제품(지운 제품 포함)의 알림은 목록에서 치움
   const t = today();
   for (const b of [...$('toasts').children]) {
@@ -156,7 +141,6 @@ async function runChecks() {
     if (!p || !isDueDay(p, t)) b.remove();
   }
   updateAlerts();
-  await pushMissed();
 }
 
 // ---------- 화면 2. 사진 등록 ----------
@@ -513,8 +497,8 @@ $('form').addEventListener('submit', async (e) => {
   if (!pushOn && isDueDay(item, today()) && permission() === 'default') { await askPermission(); await refreshPush(); }
   go('home');
   renderHome(item.id);
-  showPushUI();
   runChecks();
+  showPushUI();
 });
 
 $('btnDelete').onclick = async () => {
@@ -558,7 +542,6 @@ async function turnOnPush(btn) {
     await enablePush(); // 버튼을 누른 순간 바로 권한 창을 띄워야 해서 다른 작업보다 먼저 불러요
     pushOn = true; settings.pushOff = false; store.saveSettings(settings);
     showPushUI();
-    runChecks(); // 오늘 알림 날인 제품이 있으면 바로 받아요
   } catch (e) {
     $('sPerm').textContent = e.message;
     $('pushBannerText').textContent = e.message;
@@ -596,7 +579,7 @@ $('sPushOff').onclick = async () => {
 };
 $('sResetNotif').onclick = () => {
   for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
-  resetNotified(); $('toasts').innerHTML = '';
+  resetShown(); $('toasts').innerHTML = '';
   saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
   setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
 };

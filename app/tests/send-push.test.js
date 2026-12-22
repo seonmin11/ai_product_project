@@ -1,9 +1,8 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import handler from '../api/push-now.js';
 import daily from '../api/send-push.js';
-import { checkAndNotify, pushText } from '../js/notify.js';
+import { showDueAlerts, pushText } from '../js/notify.js';
 
 const k = () => { const e = crypto.createECDH('prime256v1'); e.generateKeys(); return e; };
 const vapid = k();
@@ -43,56 +42,23 @@ async function run(h, req) {
   await h({ method: 'POST', url: '/', ...req }, res);
   return out;
 }
-const now = () => run(handler, { headers: { authorization: 'Bearer t' }, body: { id: 'p1' } });
 const cron = () => run(daily, { headers: { authorization: 'Bearer c' } });
+const show = (d) => { const shown = []; showDueAlerts([product], d, (m) => shown.push(m)); return shown; };
 
-test('오전 8시가 지나 등록한 7일 전 제품은 바로 한 번만 보내요', async () => {
-  at('2026-12-22T13:38:00+09:00');
-  assert.equal((await now()).result, 'sent');
-  assert.equal((await now()).result, 'already');
+test('앱을 먼저 열어 목록에서 봤어도 오전 8시 푸시는 한 번 가요', async () => {
+  at('2026-12-22T08:00:00+09:00');
+  assert.equal(show('2026-12-22').length, 1);
+  assert.equal(show('2026-12-22').length, 0); // 같은 카드는 한 번만
+  assert.equal(product.notified_d7, false);
+  assert.equal((await cron()).sent, 1);
   assert.equal((await cron()).due, 0);
   assert.equal(pushes, 1); assert.equal(product.notified_d7, true);
 });
-test('동시에 여러 번 불러도 한 번만 보내요', async () => {
-  at('2026-12-22T13:38:00+09:00');
-  const r = await Promise.all([now(), now(), now()]);
-  assert.deepEqual(r.map((x) => x.result).sort(), ['already', 'already', 'sent']);
-  assert.equal(pushes, 1);
-});
-test('오전 8시 발송 전에는 보내지 않고, 8시에 보낸 뒤에는 다시 보내지 않아요', async () => {
-  at('2026-12-22T07:30:00+09:00');
-  assert.equal((await now()).result, 'early');
-  assert.equal((await cron()).sent, 1);
-  mock.timers.setTime(new Date('2026-12-22T09:00:00+09:00').getTime());
-  assert.equal((await now()).result, 'already');
-  assert.equal(pushes, 1);
-});
-test('만료 당일이면 당일 알림을 보내요', async () => {
-  at('2026-12-29T20:00:00+09:00');
-  assert.equal((await now()).result, 'sent');
-  assert.equal(product.notified_d0, true); assert.equal(product.notified_d7, false);
-});
-test('알림 날이 아니거나 켠 기기가 없으면 표시도 하지 않아요', async () => {
-  at('2026-12-23T13:00:00+09:00');
-  assert.equal((await now()).result, 'not_due');
-  mock.timers.setTime(new Date('2026-12-22T13:00:00+09:00').getTime()); subs = [];
-  assert.equal((await now()).result, 'no_device');
-  assert.equal(product.notified_d7, false); assert.equal(pushes, 0);
-});
-test('보내지 못하면 표시를 되돌려 다시 시도할 수 있어요', async () => {
-  at('2026-12-22T13:38:00+09:00'); pushStatus = 500;
-  assert.equal((await now()).code, 502);
-  assert.equal(product.notified_d7, false);
-  pushStatus = 201;
-  assert.equal((await now()).result, 'sent');
+test('비밀값이 틀리면 보내지 않아요', async () => {
+  assert.equal((await run(daily, { headers: { authorization: 'Bearer x' } })).code, 401);
+  assert.equal(pushes, 0);
 });
 test('알림 제목에 제품명이 들어가고 날짜와 할 일을 알려 줘요', () => {
   assert.deepEqual(pushText('수분 크림', false, '2026-12-29'), { title: '수분 크림 사용기한이 7일 남았어요', body: '12월 29일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요' });
   assert.deepEqual(pushText('수분 크림', true, '2026-12-29'), { title: '수분 크림 오늘까지만 사용하세요', body: '사용기한이 오늘 끝나요. 내일부터는 새 제품으로 바꿔 주세요' });
-});
-test('앱 안 알림을 보여 줘도 푸시 기록은 바꾸지 않아요', async () => {
-  const shown = [], opt = { inApp: (m) => shown.push(m), onClick() {} };
-  await checkAndNotify([product], '2026-12-22', opt);
-  await checkAndNotify([product], '2026-12-22', opt);
-  assert.equal(shown.length, 1); assert.equal(product.notified_d7, false);
 });

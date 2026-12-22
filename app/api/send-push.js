@@ -14,8 +14,13 @@
 import crypto from 'node:crypto';
 import { ALERT_DAYS_BEFORE } from '../js/config.js';
 import { sendPush } from '../lib/webpush.js';
-import { kstDate } from '../lib/expiry-push.js';
 import { pushText } from '../js/notify.js';
+
+const kstDate = (base, addDays = 0) => {
+  const d = base ? new Date(base + 'T00:00:00Z') : new Date(Date.now() + 9 * 3600e3);
+  d.setUTCDate(d.getUTCDate() + addDays);
+  return d.toISOString().slice(0, 10);
+};
 
 function authorized(req, secret) {
   const got = String(req.headers.authorization || '');
