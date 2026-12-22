@@ -123,26 +123,38 @@ class TimeoutError extends Error { constructor() { super('timeout'); this.name =
 const FALLBACKS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash,gemini-2.5-flash-lite')
   .split(',').map((m) => m.trim()).filter(Boolean);
 const blockedUntil = new Map(); // 한도에 걸린 모델은 잠시 건너뛰어요 (같은 서버가 살아 있는 동안)
+// 과부하(5xx)나 시간 초과가 난 모델은 5분 동안 맨 뒤로 보내요 (아예 빼지는 않아요)
+const busyUntil = new Map();
+// ms = 모델을 바꿔 가며 시도하는 시간까지 모두 합친 제한. 한 모델이 최대 절반까지만 쓰게 해서 예비 모델 차례를 남겨요.
 async function gen(params, ms) {
-  const models = params.noFallback ? [params.model || MODEL] : [...new Set([params.model || MODEL, ...FALLBACKS])];
+  const { noFallback, ...rest } = params;
+  const first = params.model || MODEL;
+  if (noFallback) return genOnce({ ...rest, model: first }, ms);
+  const isBusy = (m) => (busyUntil.get(m) || 0) > Date.now();
+  const all = [...new Set([first, ...FALLBACKS])].filter((m) => (blockedUntil.get(m) || 0) <= Date.now());
+  const models = [...all.filter((m) => !isBusy(m)), ...all.filter(isBusy)];
+  const deadline = Date.now() + ms;
   let last;
   for (const model of models) {
-    if ((blockedUntil.get(model) || 0) > Date.now()) continue;
+    const left = deadline - Date.now();
+    if (last && left < 1000) break;
     try {
-      const { noFallback, ...rest } = params;
-      const r = await genOnce({ ...rest, model }, ms);
-      if (model !== models[0]) console.log('served by fallback model:', model);
+      const r = await genOnce({ ...rest, model }, Math.min(left, ms / 2));
+      busyUntil.delete(model);
+      if (model !== first) console.log('served by fallback model:', model);
       return r;
     } catch (e) {
       const st = e instanceof ApiError ? e.status : 0;
-      if (params.noFallback || (st !== 429 && st !== 404)) throw e;
-      console.error('model unavailable, trying next:', model, st);
+      const timedOut = e instanceof TimeoutError;
+      if (!timedOut && st !== 429 && st !== 404 && st < 500) throw e;
+      console.error('model unavailable, trying next:', model, timedOut ? 'timeout' : st);
       if (st === 429) blockedUntil.set(model, Date.now() + 30 * 60 * 1000);
-      if (st === 404) blockedUntil.set(model, Date.now() + 24 * 60 * 60 * 1000);
+      else if (st === 404) blockedUntil.set(model, Date.now() + 24 * 60 * 60 * 1000);
+      else busyUntil.set(model, Date.now() + 5 * 60 * 1000);
       last = e;
     }
   }
-  throw last || new Error('no model available');
+  throw last || new ApiError({ message: 'all models are over quota', status: 429 });
 }
 async function genOnce(params, ms) {
   const ctl = new AbortController();
