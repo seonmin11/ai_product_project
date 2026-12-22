@@ -637,14 +637,12 @@ html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
 .gsec{margin-top:28px}
 .gsec ul{margin:0;padding-left:20px}
 .gsec li{margin-bottom:6px}
-.signs{display:grid;gap:8px;margin:10px 0 12px}
-.sign{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;cursor:pointer}
-.sign input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--p)}
+.guide .signs{list-style:none;padding:0;margin:10px 0 16px}
+.sign{border-top:1px solid var(--line2);padding:12px 2px}
 .sign small{display:block;font-size:14px;color:var(--muted)}
 .sign .signnote{margin-top:6px;color:var(--ink)}
-.guide .verdict{border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
-.guide .verdict.stop{border-color:#c25462}
-.verdict.stop b{color:#c25462}
+.guide .verdict{border:1px solid #c25462;border-radius:14px;padding:12px 14px}
+.verdict b{font-size:18px;color:#c25462}
 #gSpoil>.secondary{margin-top:24px}
 .samplehead{padding-bottom:0}
 .samplealert{border:1px solid var(--line2);border-radius:14px;padding:10px 14px;margin-top:12px}

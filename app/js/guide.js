@@ -25,8 +25,7 @@ export function initGuide(opts) {
   $('gOpened').oninput = () => setOpened($('gOpened').value);
   $('gAgo').onclick = (e) => { const b = e.target.closest('[data-ago]'); if (b) setOpened(addMonths(getToday(), -Number(b.dataset.ago))); };
   $('gRegister').onclick = () => onRegister({ category: current.category, opened_date: validOpened() ? opened : null, pao_months: guideMonths(current) });
-  $('signs').innerHTML = SPOIL_SIGNS.map((s, i) => `<label class="sign"><input type="checkbox" id="sign${i}"><span><b>${s.title}</b><small>${s.desc}</small>${s.note ? `<small class="signnote">${s.note}</small>` : ''}</span></label>`).join('');
-  $('signs').onchange = renderVerdict;
+  $('signs').innerHTML = SPOIL_SIGNS.map((s) => `<li class="sign"><b>${s.title}</b><small>${s.desc}</small>${s.note ? `<small class="signnote">${s.note}</small>` : ''}</li>`).join('');
   $('keepTips').innerHTML = KEEP_TIPS.map((t) => `<li>${t}</li>`).join('');
   $('spoilSrc').innerHTML = `출처: ${SPOIL_SOURCES.map(link).join(', ')}`;
   $('studySrc').innerHTML = `출처: ${link(BACTERIA_STUDY)}`;
@@ -37,8 +36,6 @@ export function initGuide(opts) {
 export function openGuide({ type, tab = 'period' } = {}) {
   opened = '';
   $('gOpened').value = ''; $('gOpened').max = getToday();
-  for (const c of $('signs').querySelectorAll('input')) c.checked = false;
-  renderVerdict();
   selectType(type || current.category);
   showTab(tab);
 }
@@ -53,7 +50,7 @@ function showTab(tab) {
 function selectType(category) {
   current = GUIDE_TYPES.find((t) => t.category === category) || GUIDE_TYPES[0];
   $('guideTypes').innerHTML = typeChips(current.category);
-  $('gName').textContent = `${current.category}, 개봉 후`;
+  $('gName').textContent = current.category;
   $('gPeriodText').textContent = current.period;
   $('gNote').textContent = current.note;
   $('gEvCount').textContent = `근거 자료 ${current.evidence.length}건 보기`;
@@ -74,12 +71,4 @@ function renderCalc() {
   box.innerHTML = s.status === 'expired'
     ? `<b>${korDate(end)}에 기한이 지났어요</b><br><span class="fine">이제 쓰지 않는 것이 좋아요. 앱에서 쓰는 기본값인 ${m}개월 기준이에요.</span>`
     : `<b>${korDate(end)}까지 쓰세요</b><br><span class="fine">${s.days ? `${s.days}일 남았어요` : '오늘이 마지막 날이에요'}. 앱에서 쓰는 기본값인 ${m}개월 기준이에요.</span>`;
-}
-
-function renderVerdict() {
-  const n = $('signs').querySelectorAll('input:checked').length;
-  $('verdict').className = 'verdict' + (n ? ' stop' : '');
-  $('verdict').innerHTML = n
-    ? '<b>사용을 멈추고 버리는 것이 좋아요</b><br>기한이 남아 있어도 마찬가지예요. 피부가 붉거나 가려우면 의사 등 전문가와 상담하세요.'
-    : '<b>해당하는 것이 없어도 기한은 꼭 확인하세요</b><br>겉모습만으로는 안전한지 알 수 없어요.';
 }
