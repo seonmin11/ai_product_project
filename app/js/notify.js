@@ -42,8 +42,8 @@ export function dueAlert(p, today) {
 export function pushText(name, isToday, expiry) {
   const [, m, d] = expiry.split('-').map(Number);
   return isToday
-    ? { title: '오늘 사용기한이 끝나요', body: `${name} · 교체해 주세요` }
-    : { title: `사용기한이 ${ALERT_DAYS_BEFORE}일 남았어요`, body: `${name} · ${m}월 ${d}일까지 쓸 수 있어요` };
+    ? { title: `${name} 오늘까지만 사용하세요`, body: '사용기한이 오늘 끝나요. 내일부터는 새 제품으로 바꿔 주세요' }
+    : { title: `${name} 사용기한이 ${ALERT_DAYS_BEFORE}일 남았어요`, body: `${m}월 ${d}일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요` };
 }
 
 // 앱을 열었을 때 오늘 알림을 앱 안 카드로 보여 줘요 (한 번 열 때 1번씩).
