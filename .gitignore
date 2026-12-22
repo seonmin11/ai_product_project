@@ -1,0 +1,8 @@
+# 비밀 키가 든 환경변수 파일은 올리지 않아요 (예시 파일만 허용)
+.env
+.env.*
+!.env.example
+
+# 설치 파일, Vercel 로컬 설정
+node_modules/
+.vercel/
