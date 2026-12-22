@@ -72,8 +72,8 @@ function renderCalc() {
   const end = addMonths(opened, m);
   const s = statusOf(end, getToday());
   box.innerHTML = s.status === 'expired'
-    ? `<b>${korDate(end)}에 기한이 지났어요</b><br><span class="fine">이제 쓰지 않는 것이 좋아요. ${m}개월 기준이에요.</span>`
-    : `<b>늦어도 ${korDate(end)}까지 쓰세요</b><br><span class="fine">${s.days ? `${s.days}일 남았어요` : '오늘이 마지막 날이에요'}. ${m}개월 기준이에요.</span>`;
+    ? `<b>${korDate(end)}에 기한이 지났어요</b><br><span class="fine">이제 쓰지 않는 것이 좋아요. 앱에서 쓰는 기본값인 ${m}개월 기준이에요.</span>`
+    : `<b>${korDate(end)}까지 쓰세요</b><br><span class="fine">${s.days ? `${s.days}일 남았어요` : '오늘이 마지막 날이에요'}. 앱에서 쓰는 기본값인 ${m}개월 기준이에요.</span>`;
 }
 
 function renderVerdict() {
