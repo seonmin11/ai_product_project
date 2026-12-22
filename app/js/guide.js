@@ -25,7 +25,7 @@ export function initGuide(opts) {
   $('gOpened').oninput = () => setOpened($('gOpened').value);
   $('gAgo').onclick = (e) => { const b = e.target.closest('[data-ago]'); if (b) setOpened(addMonths(getToday(), -Number(b.dataset.ago))); };
   $('gRegister').onclick = () => onRegister({ category: current.category, opened_date: validOpened() ? opened : null, pao_months: guideMonths(current) });
-  $('signs').innerHTML = SPOIL_SIGNS.map((s, i) => `<label class="sign"><input type="checkbox" id="sign${i}"><span><b>${s.title}</b><small>${s.desc}</small></span></label>`).join('');
+  $('signs').innerHTML = SPOIL_SIGNS.map((s, i) => `<label class="sign"><input type="checkbox" id="sign${i}"><span><b>${s.title}</b><small>${s.desc}</small>${s.note ? `<small class="signnote">${s.note}</small>` : ''}</span></label>`).join('');
   $('signs').onchange = renderVerdict;
   $('keepTips').innerHTML = KEEP_TIPS.map((t) => `<li>${t}</li>`).join('');
   $('spoilSrc').innerHTML = `출처: ${SPOIL_SOURCES.map(link).join(', ')}`;

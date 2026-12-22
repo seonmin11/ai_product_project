@@ -117,11 +117,15 @@ const CLEVELAND = { org: '클리블랜드 클리닉', url: 'https://health.cleve
 export const SPOIL_SIGNS = [
   { title: '냄새가 달라졌어요', desc: '시큼하거나 불쾌한 냄새, 화학약품 같은 냄새가 나요.' },
   { title: '색이 변했어요', desc: '처음보다 바랬거나 어두워졌거나 주황빛이 돌아요.' },
-  { title: '층이 나뉘었어요', desc: '물과 기름처럼 분리돼 있어요.' },
+  {
+    title: '원래와 달리 층이 나뉘었어요', desc: '섞여 있던 크림이나 파운데이션이 물과 기름처럼 분리됐어요.',
+    note: '립앤아이 리무버처럼 원래 두 층으로 나뉜 제품도 있어요. 용기에 "흔들어 사용하세요"라고 적혀 있다면 층이 나뉜 것은 정상이니 잘 흔들어 쓰세요.',
+  },
   { title: '질감이 달라졌어요', desc: '뭉치거나 묽어졌어요. 마르고 갈라지거나 가루가 부서지기도 해요.' },
   { title: '피부에 닿는 느낌이 달라요', desc: '평소와 다르게 발리거나 따갑고 가려워요.' },
 ];
-export const SPOIL_SOURCES = [MFDS, FDA, AAD, CLEVELAND];
+const LABMUFFIN = { org: 'Lab Muffin(화학 박사, 두 층 제품 설명)', url: 'https://labmuffin.com/korean-two-phase-make-up-remover-reviews/' };
+export const SPOIL_SOURCES = [MFDS, FDA, AAD, CLEVELAND, LABMUFFIN];
 
 // 쓰던 제품에서 세균이 나온 비율 (제품 종류별 71.96~92.41%, 총 467개)
 export const BACTERIA_STUDY = { org: 'Bashir & Lambert, 응용미생물학 학술지(Journal of Applied Microbiology)', url: 'https://doi.org/10.1111/jam.14479' };
