@@ -272,6 +272,7 @@ function setPaoNote(html, kind) {
   $('paoNote').innerHTML = html; $('paoNote').hidden = !html;
   $('paoNote').className = 'paonote' + (kind ? ' ' + kind : '');
 }
+const ETC_PAO_NOTE = "<span>'기타' 종류는 기본 사용기간이 없어요. 용기에 적힌 개봉 후 사용기간(예: 12M)이나 사용기한을 <b>직접 입력해 주세요</b>.</span>";
 function defaultNote() {
   const cat = $('fCat').value || '기타';
   return `<span>${esc(cat)} 종류의 기본값(${getDefaultPao(cat) ?? '-'}개월)이에요. 용기에 적힌 숫자(예: 12M)를 <b>확인해 주세요</b>.</span>`;
@@ -281,7 +282,13 @@ function fillDefaultPao() {
   const cat = $('fCat').value;
   if (paoManual || !cat || ($('fPao').value !== '' && draft.pao_source !== 'default')) return;
   const months = getDefaultPao(cat);
-  if (months == null) return;
+  if (months == null) {
+    // '기타'처럼 기본값이 없는 종류: 다른 종류에서 채워 둔 기본값은 지우고 직접 입력하도록 안내
+    if (draft.pao_source === 'default') { $('fPao').value = ''; draft.pao_source = null; }
+    setPaoNote(cat === '기타' ? ETC_PAO_NOTE : '', 'est');
+    readForm(); refreshEdit();
+    return;
+  }
   $('fPao').value = months;
   draft.pao_source = 'default';
   setPaoNote(defaultNote(), 'est');
@@ -466,7 +473,9 @@ $('form').addEventListener('submit', async (e) => {
     if (v && v < '2000-01-01') return formError(`${label}이 너무 옛날이에요. 날짜를 확인해 주세요.`);
   }
   const r = computeExpiry(draft);
-  if (r.state === 'need_input') return formError('사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.');
+  if (r.state === 'need_input') return formError(draft.category === '기타'
+    ? "'기타' 종류는 기본 사용기간이 없어요. 용기를 보고 사용기한이나 개봉 후 사용기간(PAO)을 입력하거나, 만료일을 직접 입력해 주세요."
+    : '사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.');
 
   const prev = editingId ? products.find((p) => p.id === editingId) : null;
   const item = {
