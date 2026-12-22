@@ -66,21 +66,43 @@ export async function disablePush() {
   } catch (e) { console.warn('[알림 끄기]', e.message); }
 }
 
-// "테스트 알림 보내기": 서버가 이 기기로 확인용 알림을 바로 보내요
-export async function sendTestPush() {
-  const sub = await (await registration()).pushManager.getSubscription();
+// 로그인 토큰을 붙여 알림 서버를 불러요
+async function callPushApi(path, body) {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!sub || !session) throw new Error('알림을 껐다가 다시 켜 주세요');
+  if (!session) throw new Error('로그인이 필요해요');
   let r;
   try {
-    r = await fetch('/api/test-push', {
+    r = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ endpoint: sub.endpoint }),
+      body: JSON.stringify(body),
     });
   } catch { throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
   const j = await r.json().catch(() => ({}));
-  if (!j.ok) throw new Error(j.error || '테스트 알림을 보내지 못했어요');
+  if (!j.ok) throw new Error(j.error || '알림을 보내지 못했어요');
+  return j;
+}
+
+// "테스트 알림 보내기": 서버가 이 기기로 확인용 알림을 바로 보내요
+export async function sendTestPush() {
+  const sub = await (await registration()).pushManager.getSubscription();
+  if (!sub) throw new Error('알림을 껐다가 다시 켜 주세요');
+  await callPushApi('/api/test-push', { endpoint: sub.endpoint });
+}
+
+// 오전 8시 발송이 지난 뒤 저장한 제품: 서버가 확인하고 오늘 알림을 바로 보내요. 이미 알린 상태가 되면 true
+const tries = new Map(); // 실패가 이어질 때 1분마다 계속 부르지 않게 제품·만료일마다 3번까지만
+export async function pushDueNow(p, todayYmd) {
+  const k = `${p.id}:${p.computed_expiry}:${todayYmd}`;
+  const n = tries.get(k) || 0;
+  if (n >= 3) return false;
+  tries.set(k, n + 1);
+  try {
+    const { result } = await callPushApi('/api/push-now', { id: p.id });
+    if (result === 'early') tries.set(k, n); // 아직 오전 8시 발송 전이에요. 나중에 다시 확인해요
+    if (result === 'sent' || result === 'already') { tries.delete(k); return true; }
+  } catch (e) { console.warn('[알림]', e.message); }
+  return false;
 }
 
 // 이 기기가 지금 서버 알림을 받는 중인지

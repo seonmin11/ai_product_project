@@ -1,8 +1,8 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import handler, { isPushEndpoint } from '../api/test-push.js';
-import { encryptPayload } from '../lib/webpush.js';
+import handler from '../api/test-push.js';
+import { encryptPayload, isPushEndpoint } from '../lib/webpush.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });

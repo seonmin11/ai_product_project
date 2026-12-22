@@ -14,12 +14,7 @@
 import crypto from 'node:crypto';
 import { APP_NAME, ALERT_DAYS_BEFORE } from '../js/config.js';
 import { sendPush } from '../lib/webpush.js';
-
-const kstDate = (base, addDays = 0) => {
-  const d = base ? new Date(base + 'T00:00:00Z') : new Date(Date.now() + 9 * 3600e3);
-  d.setUTCDate(d.getUTCDate() + addDays);
-  return d.toISOString().slice(0, 10);
-};
+import { kstDate, expiryBody } from '../lib/expiry-push.js';
 
 function authorized(req, secret) {
   const got = String(req.headers.authorization || '');
@@ -89,7 +84,7 @@ export default async function handler(req, res) {
       if (!list.length) continue; // 알림을 켠 기기가 없으면 표시하지 않고 넘어가요 (앱을 열면 앱 안에서 알려 줘요)
       const isToday = p.computed_expiry === today;
       const name = p.product_name || catName.get(p.category_id) || '화장품';
-      const body = isToday ? `${name} 오늘 사용기한이 끝나요. 교체해 주세요` : `${name} 사용기한이 ${ALERT_DAYS_BEFORE}일 남았어요`;
+      const body = expiryBody(name, isToday);
       let ok = false;
       for (const s of list) {
         try {

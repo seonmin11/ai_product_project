@@ -4,16 +4,7 @@
 //       SUPABASE_SECRET_KEY 없이 동작하고, 다른 사람의 기기로는 보낼 수 없어요.
 // 제품의 알림 기록(notified_d7 / notified_d0)은 바꾸지 않아요.
 import { APP_NAME } from '../js/config.js';
-import { sendPush } from '../lib/webpush.js';
-
-// 브라우저 회사의 푸시 서버로만 보내요 (등록된 주소가 엉뚱한 서버를 가리켜도 요청하지 않게)
-const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.apple\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
-export function isPushEndpoint(endpoint) {
-  try {
-    const u = new URL(endpoint);
-    return u.protocol === 'https:' && !u.port && PUSH_HOSTS.some((h) => h.test(u.hostname));
-  } catch { return false; }
-}
+import { sendPush, isPushEndpoint } from '../lib/webpush.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST만 허용돼요' });

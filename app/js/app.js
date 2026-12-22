@@ -9,7 +9,7 @@ import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
-import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
+import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush, pushDueNow } from './push.js';
 import { initGuide, openGuide, typeChips } from './guide.js';
 
 {
@@ -132,6 +132,21 @@ $('alertBtn').onclick = () => {
   updateAlerts();
 };
 
+// 오늘 오전 8시 발송을 놓친 제품(8시 이후 등록·수정)은 서버에 바로 보내 달라고 해요. 보낼지는 서버가 정하고 한 번만 보내요
+let pushingDue = false;
+async function pushMissed() {
+  if (!pushOn || settings.testToday || pushingDue) return;
+  pushingDue = true;
+  try {
+    const t = today();
+    for (const p of [...products]) {
+      const a = dueAlert(p, t);
+      if (!a || !(await pushDueNow(p, t))) continue;
+      const cur = products.find((x) => x.id === p.id); // 기다리는 사이 수정했을 수 있어요
+      if (cur?.computed_expiry === p.computed_expiry) cur[a.key] = true;
+    }
+  } finally { pushingDue = false; }
+}
 async function runChecks() {
   const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct, serverPush: pushOn });
   if (changed) saveQuietly(products.filter((p) => p.notified_d7 || p.notified_d0));
@@ -142,6 +157,7 @@ async function runChecks() {
     if (!p || !isDueDay(p, t)) b.remove();
   }
   updateAlerts();
+  await pushMissed();
 }
 
 // ---------- 화면 2. 사진 등록 ----------
