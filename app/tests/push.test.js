@@ -1,8 +1,8 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import handler, { isPushEndpoint } from '../api/test-push.js';
-import { encryptPayload } from '../lib/webpush.js';
+import handler from '../api/test-push.js';
+import { encryptPayload, isPushEndpoint } from '../lib/webpush.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -46,7 +46,7 @@ test('내 기기로 테스트 알림을 보내고, 조회에는 사용자 토큰
   assert.equal(r.code, 200);
   assert.equal(r.calls[0].init.headers.Authorization, 'Bearer user');
   assert.equal(r.calls[1].url, endpoint);
-  assert.match(JSON.parse(decrypt(r.calls[1].init.body)).body, /테스트 알림/);
+  assert.equal(JSON.parse(decrypt(r.calls[1].init.body)).title, '테스트 알림이에요');
 });
 test('로그인하지 않았으면 아무 요청도 하지 않아요', async () => {
   const r = await call({ token: '' });

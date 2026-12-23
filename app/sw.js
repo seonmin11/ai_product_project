@@ -1,5 +1,5 @@
 // 오프라인 실행과 알림 클릭 처리
-const CACHE = 'pao-v61';
+const CACHE = 'pao-v62';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'fonts/ChironGoRoundTC.woff2', 'fonts/uicons-rr-subset.woff2',
   'js/app.js', 'js/config.js', 'js/expiry.js', 'js/sanitize.js', 'js/storage.js', 'js/recognize.js', 'js/notify.js', 'js/categorize.js', 'js/cosmetic.js', 'js/supabase.js', 'js/remote.js', 'js/push.js', 'js/guide.js', 'js/guide-data.js'];
 

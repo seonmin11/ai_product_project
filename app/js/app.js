@@ -6,11 +6,11 @@ import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDe
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
-import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from './notify.js';
+import { showDueAlerts, askPermission, permission, isDueDay, dueAlert, resetShown } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
-import { initGuide, openGuide, typeChips } from './guide.js';
+import { initGuide, openGuide, typeChips, shelfNote } from './guide.js';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -138,9 +138,8 @@ $('alertBtn').onclick = () => {
   updateAlerts();
 };
 
-async function runChecks() {
-  const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct, serverPush: pushOn });
-  if (changed) saveQuietly(products.filter((p) => p.notified_d7 || p.notified_d0));
+function runChecks() {
+  showDueAlerts(products, today(), toast);
   // 오늘이 7일 전·당일이 아닌 제품(지운 제품 포함)의 알림은 목록에서 치움
   const t = today();
   for (const b of [...$('toasts').children]) {
@@ -373,7 +372,8 @@ function openEdit(existing, recognized) {
   catAuto = !existing && (!draft.category || draft.category === guessCategory(draft.product_name) || draft.category === '기타');
   $('editTitle').textContent = existing ? '제품 수정' : recognized ? '인식 결과 확인' : '직접 입력';
   $('aiNote').hidden = !recognized;
-  $('aiNote').textContent = useDemo() ? '데모 결과예요. 값을 확인하고 고쳐 주세요.' : 'AI가 읽은 값이에요. 맞는지 확인해 주세요.';
+  // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
+  $('aiNote').innerHTML = `<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? '데모 결과라서 실제 사진과 다를 수 있어요.' : 'AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.'}`;
   $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
@@ -417,6 +417,7 @@ function refreshEdit() {
   $('fExp').max = maxExpiryFrom(capBase); $('fManual').max = maxExpiryFrom(capBase);
   $('fExp').min = '2000-01-01'; $('fManual').min = '2000-01-01'; $('fOpen').max = today(); $('fOpen').min = '2000-01-01';
   $('fCat').classList.toggle('is-empty', !$('fCat').value);
+  $('shelfNote').textContent = shelfNote(draft.category);
   for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
   const r = computeExpiry({ ...draft, category: draft.category || '기타' });
   $('manualBox').hidden = !(r.state === 'need_input' || (r.basis === '직접 입력한 만료일'));
@@ -507,7 +508,7 @@ $('form').addEventListener('submit', async (e) => {
   };
   const saveBtn = $('form').querySelector('[type=submit]');
   saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
-  try { await remote.saveProduct(item); }
+  try { await remote.saveProduct(item, { keepNotified: !!prev && prev.computed_expiry === item.computed_expiry }); }
   catch (err) { return formError(`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
   finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
   products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
@@ -598,6 +599,7 @@ $('sPushOff').onclick = async () => {
 };
 $('sResetNotif').onclick = () => {
   for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
+  resetShown(); $('toasts').innerHTML = '';
   saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
   setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
 };
