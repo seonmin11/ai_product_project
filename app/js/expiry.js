@@ -6,8 +6,13 @@ import { ALERT_DAYS_BEFORE, MAX_SHELF_YEARS } from './config.js';
 // remote.js가 카테고리를 불러올 때 setDefaultPao()로 채워요. 불러오기 전에는 비어 있어요.
 let defaultPao = {};
 export function setDefaultPao(map) { defaultPao = { ...map }; }
-// 카테고리의 기본 PAO. 그 카테고리가 없으면 '기타' 값, 그것도 없으면 null
-export function getDefaultPao(category) { return defaultPao[category] ?? defaultPao['기타'] ?? null; }
+// '기타'는 향수·샴푸·바디 등이 섞여 있어 근거 있는 기본 사용기간이 없어요 (선민 2026-12-22: 비워 두고 직접 입력)
+export const NO_DEFAULT_CATEGORY = '기타';
+// 카테고리의 기본 PAO. '기타'이거나 값이 없으면 null (다른 카테고리 값으로 대신 채우지 않아요)
+export function getDefaultPao(category, map = defaultPao) {
+  if (!category || category === NO_DEFAULT_CATEGORY) return null;
+  return map[category] ?? null;
+}
 
 export function parseYMD(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
@@ -61,7 +66,7 @@ export function computeExpiry(p, defaults = defaultPao) {
 
   // 1·2. 사용기한 O + 개봉함 → 사용기한과 (개봉일 + PAO 또는 기본 PAO) 중 빠른 날
   if (exp && opened) {
-    const usedPao = pao ?? defaults[p.category] ?? defaults['기타'] ?? null;
+    const usedPao = pao ?? getDefaultPao(p.category, defaults);
     // 기본값을 아직 못 불러왔으면 용기 사용기한만으로 계산해요
     const fromOpen = usedPao !== null ? addMonths(opened, usedPao) : null;
     if (fromOpen && fromOpen < exp) {
