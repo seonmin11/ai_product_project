@@ -1,6 +1,6 @@
 // 만료일 계산 (화장품법 제10조, 시행규칙 별표4 기준)
 // 날짜는 모두 'YYYY-MM-DD' 문자열로 다룹니다.
-import { ALERT_DAYS_BEFORE, MAX_SHELF_YEARS } from './config.js';
+import { ALERT_DAYS_BEFORE, UNOPENED_MONTHS, MAX_SHELF_YEARS } from './config.js';
 
 // 카테고리 기본 PAO(개월). 기준값은 DB categories.default_pao_months 한 곳이에요.
 // remote.js가 카테고리를 불러올 때 setDefaultPao()로 채워요. 불러오기 전에는 비어 있어요.
@@ -82,7 +82,7 @@ export function computeExpiry(p, defaults = defaultPao) {
   // 4. 사용기한 X + PAO O + 개봉함 → 개봉일 + PAO
   if (pao !== null && opened) return { state: 'ok', date: addMonths(opened, pao), basis: `개봉일 + PAO ${pao}개월` };
   // 5. 사용기한 X + PAO O + 미개봉 → 계산 대기
-  if (pao !== null) return { state: 'pending', date: null, basis: '개봉하면 개봉일을 입력해 주세요. 그때부터 계산해요' };
+  if (pao !== null) return { state: 'pending', date: null, basis: `개봉하면 개봉일을 입력해 주세요. 보통 개봉 전 제조일로부터 ${UNOPENED_MONTHS}개월이 사용기한이에요.` };
   // 6. 사용기한 X + PAO X → 직접 입력 요청 (입력했으면 그 날짜 사용)
   if (isDate(p.manual_expiry)) return { state: 'ok', date: p.manual_expiry, basis: '직접 입력한 만료일' };
   return { state: 'need_input', date: null, basis: '사용기한이나 PAO를 입력하거나, 만료일을 직접 입력해 주세요' };

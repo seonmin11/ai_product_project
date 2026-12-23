@@ -64,7 +64,7 @@ function catGroup(c) {
 const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>관리 중</span><span class="stat p-soon"><b>${soon}</b>곧 만료</span><span class="stat p-exp"><b>${exp}</b>만료</span>`;
 // 등록한 제품이 없을 때(로그인 전 포함): 등록하지 않아도 볼 수 있는 가이드와 예시를 보여 줘요
 const starterHTML = () => `<div class="starter">
-  <p class="fine">종류를 누르면 개봉 후 사용기간을 바로 알려 드려요.${session ? '' : ' 로그인하지 않아도 돼요.'}</p>
+  <p class="fine">종류를 누르면 개봉 후 사용기간을 바로 알려 드려요.</p>
   <div class="gchips">${typeChips()}</div>
   <button type="button" class="rowbtn" data-start="spoil"><span>변질됐는지 확인하는 법<small>냄새, 색, 질감으로 확인해요</small></span></button>
   <button type="button" class="rowbtn" data-start="sample"><span>예시로 둘러보기<small>등록하면 어떻게 보이는지 미리 봐요</small></span></button></div>`;
@@ -176,10 +176,17 @@ $('btnLogin').onclick = () => showLogin();
 
 // ---------- 가이드 · 예시 (로그인 없이) ----------
 initGuide({ today, onRegister: startRegister });
+// from: 가이드에서 '뒤로'를 누르면 돌아갈 화면. 등록 중에 열었으면 입력하던 내용이 그대로 있는 등록 화면으로 돌아가요
+function showGuide(opts, from = 'home') {
+  document.querySelector('#guide .back').dataset.go = from;
+  $('gRegister').hidden = from === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
+  go('guide'); openGuide(opts);
+}
+$('spoilLink').onclick = () => showGuide({ tab: 'spoil' }, 'edit');
 $('list').addEventListener('click', (e) => {
   const type = e.target.closest('[data-type]'), start = e.target.closest('[data-start]');
-  if (type) { go('guide'); openGuide({ type: type.dataset.type }); }
-  else if (start?.dataset.start === 'spoil') { go('guide'); openGuide({ tab: 'spoil' }); }
+  if (type) showGuide({ type: type.dataset.type });
+  else if (start?.dataset.start === 'spoil') showGuide({ tab: 'spoil' });
   else if (start?.dataset.start === 'sample') openSample();
 });
 function openSample() {
