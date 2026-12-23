@@ -1,5 +1,6 @@
 // 로그인·등록 없이 보는 사용기한 가이드 (종류별 사용기간 / 변질 확인법)
 import { GUIDE_TYPES, LABEL_STAT, SPOIL_SIGNS, SPOIL_SOURCES, BACTERIA_STUDY, KEEP_TIPS } from './guide-data.js';
+import { UNOPENED_MONTHS } from './config.js';
 import { addMonths, isDate, statusOf, getDefaultPao } from './expiry.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +12,6 @@ export const guideMonths = (type) => getDefaultPao(type.category) ?? type.months
 
 // 종류별 참고 안내 (계산에는 쓰지 않아요). 개봉 전 36개월은 브랜드 공식 FAQ와 상품정보제공고시에서 가장 흔한 값이에요.
 // '기타'는 근거 있는 개봉 후 기간이 없어 숫자를 적지 않아요.
-const UNOPENED_MONTHS = 36;
 export function shelfNote(category) {
   const type = GUIDE_TYPES.find((t) => t.category === category);
   if (!type) return `보통 개봉 전 제조일로부터 ${UNOPENED_MONTHS}개월이에요. 개봉 후 기간은 용기 표시를 확인해 주세요.`;

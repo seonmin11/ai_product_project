@@ -14,6 +14,9 @@ export const CATEGORIES = [
 // 화장품 최대 사용기간(년). 사용기한·만료일은 개봉일(또는 오늘)에서 이 기간보다 뒤일 수 없어요. (선민 2026-12-21)
 export const MAX_SHELF_YEARS = 4;
 
+// 안 연 화장품의 일반적인 사용기한(제조일부터 개월). 안내 문구에만 쓰고 계산에는 쓰지 않아요
+export const UNOPENED_MONTHS = 36;
+
 // 만료 며칠 전에 미리 알릴지 (그날 하루만 알림, 이 기간 안이면 "곧 만료"로 표시)
 export const ALERT_DAYS_BEFORE = 7;
 

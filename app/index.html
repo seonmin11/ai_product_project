@@ -129,7 +129,7 @@
     <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>사진으로 등록</h2></header>
     <main class="pad">
       <p id="modeBadge" class="badge"></p>
-      <p class="tip">제품명이 보이는 면과, 날짜나 뚜껑 열린 통 그림(12M)이 있는 바닥면을 함께 올려 주세요 (최대 3장)</p>
+      <p class="tip">제품명, 날짜, 뚜껑 열린 통 그림(12M)이 함께 나오도록 올려주세요. 날짜는 바닥면에 있을 수 있어요. (최대 3장)</p>
       <div class="two">
         <label class="tile filebtn i-cam"><span class="chip"><i class="fi fi-rr-camera ic" aria-hidden="true"></i></span>카메라로 찍기<input id="fileCam" type="file" accept="image/*" capture="environment"></label>
         <label class="tile filebtn i-img"><span class="chip"><i class="fi fi-rr-picture ic" aria-hidden="true"></i></span>앨범에서 선택<input id="fileAlbum" type="file" accept="image/*" multiple></label>
@@ -160,7 +160,7 @@
         <label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label></div>
       <div class="field" id="manualBox" data-f="manual_expiry" hidden><label for="fManual">만료일 직접 입력</label><input id="fManual" type="date"></div>
       <div id="calc" class="calc"></div>
-      <p class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요</p>
+      <p class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요 <button id="spoilLink" class="link" type="button">변질 정보 보러가기</button></p>
       <p id="formErr" class="err" hidden></p>
       <div class="actions">
         <button type="submit" class="primary big">저장</button>

@@ -665,3 +665,6 @@ html[data-pal=m] .badge.checknote b{color:var(--p)}
 
 /* AI 답변 안내 문구 */
 .aidisc{display:block;margin-top:6px;font-size:13px;font-weight:400;color:var(--muted)}
+
+/* 등록 화면의 변질 확인법 링크 */
+html[data-pal=m] .warn .link{display:block;color:var(--p);padding:6px 0;min-height:36px;font-weight:700}
