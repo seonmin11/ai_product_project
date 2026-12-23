@@ -6,7 +6,7 @@ import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDe
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
-import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from './notify.js';
+import { showDueAlerts, askPermission, permission, isDueDay, dueAlert, resetShown } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
@@ -132,9 +132,8 @@ $('alertBtn').onclick = () => {
   updateAlerts();
 };
 
-async function runChecks() {
-  const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct, serverPush: pushOn });
-  if (changed) saveQuietly(products.filter((p) => p.notified_d7 || p.notified_d0));
+function runChecks() {
+  showDueAlerts(products, today(), toast);
   // 오늘이 7일 전·당일이 아닌 제품(지운 제품 포함)의 알림은 목록에서 치움
   const t = today();
   for (const b of [...$('toasts').children]) {
@@ -489,7 +488,7 @@ $('form').addEventListener('submit', async (e) => {
   };
   const saveBtn = $('form').querySelector('[type=submit]');
   saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
-  try { await remote.saveProduct(item); }
+  try { await remote.saveProduct(item, { keepNotified: !!prev && prev.computed_expiry === item.computed_expiry }); }
   catch (err) { return formError(`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
   finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
   products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
@@ -580,6 +579,7 @@ $('sPushOff').onclick = async () => {
 };
 $('sResetNotif').onclick = () => {
   for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
+  resetShown(); $('toasts').innerHTML = '';
   saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
   setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
 };

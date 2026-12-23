@@ -53,6 +53,15 @@ export function vapidHeader(endpoint, { subject, publicKey, privateKey }) {
   return `vapid t=${head}.${claims}.${b64u(sig)}, k=${publicKey}`;
 }
 
+// 브라우저 회사의 푸시 서버로만 보내요 (등록된 주소가 엉뚱한 서버를 가리켜도 요청하지 않게)
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.apple\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
+export function isPushEndpoint(endpoint) {
+  try {
+    const u = new URL(endpoint);
+    return u.protocol === 'https:' && !u.port && PUSH_HOSTS.some((h) => h.test(u.hostname));
+  } catch { return false; }
+}
+
 // 푸시 1건 발송. HTTP 상태 코드를 돌려줘요 (201·200 성공, 404·410 구독 만료)
 export async function sendPush(sub, data, vapid) {
   const body = encryptPayload(JSON.stringify(data), sub.p256dh, sub.auth);
