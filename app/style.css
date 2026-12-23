@@ -656,3 +656,8 @@ html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
 .samplealert{border:1px solid var(--line2);border-radius:14px;padding:10px 14px;margin-top:12px}
 .samplealert small{display:block;color:var(--muted)}
 #sampleList .card{cursor:default}
+
+/* 사진 등록 확인 안내: 항상 보이는 눈에 띄는 안내 */
+.checknote{display:block;line-height:1.5}
+html[data-pal=m] .badge.checknote{background:#fff!important;border:1.5px solid var(--p)!important;color:var(--ink);padding:10px 12px;border-radius:12px}
+html[data-pal=m] .badge.checknote b{color:var(--p)}
