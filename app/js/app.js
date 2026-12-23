@@ -243,6 +243,8 @@ function setBusy(on) {
   setAddable(!on && photos.length < MAX_PHOTOS);
 }
 
+// AI가 답한 결과를 보여 주는 곳(인식 결과 확인, 화장품이 아니라는 안내)에 꼭 함께 보여요 (선민 2026-12-23)
+const AI_DISCLAIMER = 'AI가 만든 답변이며 틀릴 수 있습니다';
 async function recognizePhotos() {
   if (!photos.length) return;
   const my = ++recToken;
@@ -263,6 +265,7 @@ async function recognizePhotos() {
       setBusy(false);
       $('recErr').hidden = false;
       $('recErr').textContent = '화장품이 아닌 것 같아요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요. 화장품이 맞다면 다른 사진으로 다시 하거나 직접 입력해 주세요.';
+      if (!useDemo()) { const n = document.createElement('small'); n.className = 'aidisc'; n.textContent = AI_DISCLAIMER; $('recErr').append(n); }
       $('btnManualAfter').hidden = false;
       return;
     }
@@ -380,7 +383,7 @@ function openEdit(existing, recognized) {
   $('editTitle').textContent = existing ? '제품 수정' : recognized ? '인식 결과 확인' : '직접 입력';
   $('aiNote').hidden = !recognized;
   // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
-  $('aiNote').innerHTML = `<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? '데모 결과라서 실제 사진과 다를 수 있어요.' : 'AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.'}`;
+  $('aiNote').innerHTML = `<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? '데모 결과라서 실제 사진과 다를 수 있어요.' : 'AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.'}${useDemo() ? '' : `<small class="aidisc">${AI_DISCLAIMER}</small>`}`;
   $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';

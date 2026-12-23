@@ -662,3 +662,6 @@ html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
 .checknote{display:block;line-height:1.5}
 html[data-pal=m] .badge.checknote{background:#fff!important;border:1.5px solid var(--p)!important;color:var(--ink);padding:10px 12px;border-radius:12px}
 html[data-pal=m] .badge.checknote b{color:var(--p)}
+
+/* AI 답변 안내 문구 */
+.aidisc{display:block;margin-top:6px;font-size:13px;font-weight:400;color:var(--muted)}
