@@ -9,6 +9,15 @@ const korDate = (s) => { const [y, m, d] = s.split('-').map(Number); return `${y
 // 계산에 쓰는 개월 수: 로그인해서 DB 값을 불러왔으면 그 값을 써서 등록 화면과 결과가 같아요
 export const guideMonths = (type) => getDefaultPao(type.category) ?? type.months;
 
+// 종류별 참고 안내 (계산에는 쓰지 않아요). 개봉 전 36개월은 브랜드 공식 FAQ와 상품정보제공고시에서 가장 흔한 값이에요.
+// '기타'는 근거 있는 개봉 후 기간이 없어 숫자를 적지 않아요.
+const UNOPENED_MONTHS = 36;
+export function shelfNote(category) {
+  const type = GUIDE_TYPES.find((t) => t.category === category);
+  if (!type) return `보통 개봉 전 제조일로부터 ${UNOPENED_MONTHS}개월이에요. 개봉 후 기간은 용기 표시를 확인해 주세요.`;
+  return `보통 개봉 전 제조일로부터 ${UNOPENED_MONTHS}개월 · 개봉 후 ${guideMonths(type)}개월. 용기에 적힌 기한이 있으면 그 기한을 따라 주세요.`;
+}
+
 export const typeChips = (selected) => GUIDE_TYPES.map((t) =>
   `<button type="button" class="gchip" data-type="${t.category}" aria-pressed="${t.category === selected}">${t.category}</button>`).join('');
 
@@ -53,6 +62,7 @@ function selectType(category) {
   $('gName').textContent = current.category;
   $('gPeriodText').textContent = current.period;
   $('gNote').textContent = current.note;
+  $('gShelf').textContent = shelfNote(current.category);
   $('gEvCount').textContent = `근거 자료 ${current.evidence.length}건 보기`;
   $('gEvidence').innerHTML = current.evidence.map((e) => `<li><b>${e.value}</b> <span>${e.type}</span><br>${link(e)}</li>`).join('');
   renderCalc();
