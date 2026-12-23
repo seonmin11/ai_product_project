@@ -12,7 +12,7 @@ const RULES = [
   // 리무버·클렌징은 '립앤아이 리무버', '마스카라 리무버'처럼 부위 단어보다 먼저 봐요
   ['클렌저', ['클렌징', '클렌저', '폼클렌징', '클렌징폼', '페이셜폼', '워시', '리무버', '클렌징밤', 'cleansing', 'cleanser', 'foam', 'wash', 'remover']],
   ['마스카라', ['마스카라', 'mascara']],
-  ['립', ['립스틱', '립밤', '립글로스', '립글로즈', '립오일', '립라이너', '립틴트', '틴트', '립', 'lipstick', 'lip', 'tint', 'gloss']],
+  ['립', ['립스틱', '립밤', '립글로스', '립글로즈', '립오일', '립라이너', '립틴트', '틴트', '립', 'lipstick', 'gloss']],
   ['아이라이너', ['아이라이너', '라이너', 'eyeliner', 'liner']],
   ['파운데이션·쿠션', ['쿠션', '파운데이션', '파데', '비비크림', 'bb크림', 'cc크림', '컨실러', '프라이머', 'cushion', 'foundation', 'concealer', 'primer', 'bb cream', 'cc cream']],
   ['파우더·섀도', ['섀도', '쉐도우', '새도우', '아이팔레트', '팔레트', '파우더', '팩트', '블러셔', '하이라이터', '컨투어', '셰이딩', '쉐딩', 'shadow', 'palette', 'powder', 'blush', 'highlighter', 'contour']],
@@ -25,12 +25,16 @@ const RULES = [
 const FORM = '(?:오일|폼|크림|젤|겔|밤|워터|밀크|파우더|무스|로션|버블|oil|foam|cream|gel|balm|water|milk|powder|mousse|lotion|bubble)';
 const TRANSFORM = new RegExp(`${FORM}(?:투|to|2)${FORM}`);
 
+// 영어 lip·tint는 짧아서 다른 단어 안에도 들어 있어요 (예: 브랜드 라인 "tintin", "eclipse"). 단어로 떨어져 있거나 립 제품 합성어일 때만 립으로 봐요
+const LIP_EN = /(?:^|[^a-z])lips?(?![a-z])|lip(?:tint|balm|gloss|oil|liner|lacquer|cream|colou?r)|tints?(?![a-z])/;
+
 export function guessCategory(name) {
   if (typeof name !== 'string') return null;
   const s = name.toLowerCase().replace(/\s+/g, '');
   if (!s) return null;
   if (TRANSFORM.test(s)) return '클렌저';
   for (const [cat, words] of RULES) {
+    if (cat === '립' && LIP_EN.test(name.toLowerCase())) return cat;
     if (words.some((w) => s.includes(w.replace(/\s+/g, '')))) return cat;
   }
   return null;

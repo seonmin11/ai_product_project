@@ -668,3 +668,7 @@ html[data-pal=m] .badge.checknote b{color:var(--p)}
 
 /* 등록 화면의 변질 확인법 링크 */
 html[data-pal=m] .warn .link{display:block;color:var(--p);padding:6px 0;min-height:36px;font-weight:700}
+/* 카테고리 안내: 바꾸기 / 이대로 등록하기 */
+.fixrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fixrow .fixcat{margin-top:0}
+html .fixrow .fixcat.keep,html[data-pal=m] .fixrow .fixcat.keep{background:#fff;color:var(--ink);border:1px solid currentColor}

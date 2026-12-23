@@ -357,6 +357,7 @@ async function refreshCosWarn() {
   return ok;
 }
 function openEdit(existing, recognized) {
+  mismatchOk = '';
   editingId = existing?.id ?? null;
   if (existing) draft = { ...existing, needs_check: [...(existing.needs_check || [])] };
   else {
@@ -472,13 +473,30 @@ $('form').addEventListener('change', () => { readForm(); refreshEdit(); });
 $('fCat').addEventListener('change', () => $('fCat').blur());
 $('fName').addEventListener('blur', async () => { await refreshCosWarn(); fillDefaultPao(); });
 
+// 제품명과 카테고리가 달라 보여도 사용자가 "이대로 등록"을 고른 조합 (이름이나 카테고리를 바꾸면 다시 안내)
+let mismatchOk = '';
+const mismatchKey = (name, cat) => `${name || ''}|${cat}`;
+
 function formError(msg, fixCat) {
   $('formErr').textContent = msg;
-  if (fixCat) { // 한 번에 고칠 수 있는 버튼
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'fixcat'; b.textContent = `'${fixCat}'로 바꾸기`;
-    b.onclick = () => { $('fCat').value = fixCat; catAuto = false; $('formErr').hidden = true; readForm(); refreshEdit(); };
-    $('formErr').append(document.createElement('br'), b);
+  if (fixCat) { // 추천 카테고리로 바꾸거나, 고른 그대로 등록하는 버튼
+    const btn = (label, cls, onclick) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = onclick;
+      return b;
+    };
+    const row = document.createElement('div');
+    row.className = 'fixrow';
+    row.append(
+      btn(`'${fixCat}'로 바꾸기`, 'fixcat', () => { $('fCat').value = fixCat; catAuto = false; $('formErr').hidden = true; readForm(); refreshEdit(); }),
+      btn(editingId ? '이대로 저장하기' : '이대로 등록하기', 'fixcat keep', () => {
+        readForm();
+        mismatchOk = mismatchKey(draft.product_name, draft.category);
+        $('formErr').hidden = true;
+        $('form').requestSubmit();
+      }),
+    );
+    $('formErr').append(row);
   }
   $('formErr').hidden = false; $('formErr').scrollIntoView({ block: 'center' });
 }
@@ -488,9 +506,12 @@ $('form').addEventListener('submit', async (e) => {
   readForm();
   if (!draft.category) return formError('카테고리를 골라 주세요.');
   if (!(await refreshCosWarn())) return formError(NOT_COSMETIC_MSG);
-  // 제품명과 카테고리가 안 맞으면 저장 막음 (예: 이름은 크림인데 토너를 고름)
+  // 제품명과 카테고리가 안 맞아 보이면 한 번 안내하고, 사용자가 원하면 그대로 저장 (이름만으로 한 추측은 틀릴 수 있음)
+  const saved = editingId ? products.find((p) => p.id === editingId) : null;
+  const key = mismatchKey(draft.product_name, draft.category);
+  const confirmed = key === mismatchOk || (saved && key === mismatchKey(saved.product_name, saved.category));
   const g = guessCategory(draft.product_name);
-  if (g && g !== '기타' && g !== draft.category) return formError(`제품명을 보면 '${g}' 같은데 '${draft.category}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
+  if (!confirmed && g && g !== '기타' && g !== draft.category) return formError(`제품명을 보면 '${g}' 같은데 '${draft.category}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
   if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 0 && draft.pao_months <= 60)) return formError('PAO는 0~60 사이의 개월 수로 입력해 주세요. (0 = 개봉 당일 만료)');
   if (draft.opened_date && draft.opened_date > today()) return formError('개봉일이 오늘보다 뒤예요. 날짜를 확인해 주세요.');
   // 화장품 최대 사용기간: 개봉일(없으면 오늘)에서 4년까지만
