@@ -10,6 +10,15 @@ const OUT_OF_SCOPE = [
   // 기기·도구 (헤어 드라이기, 바디 브러시처럼 화장품 단어가 붙어도 화장품 아님)
   '드라이기', '드라이어', '고데기', '면도기', '제모기', '마사지기', '미용기', '기기', '디바이스', '전동', '충전기', '브러시', '브러쉬', '퍼프', '스펀지', '네일팁', '네일파일', '네일드릴',
   'toothpaste', 'mouthwash', 'dental', 'floss', 'dryer', 'brush', 'device',
+  // 의약품·의약외품 (2026-12-23 버그 3: 피부 연고가 등록됨). 포장 표시나 대표 약 이름처럼 확실한 것만 넣어요
+  '일반의약품', '전문의약품', '의약외품', '점안액', '안약', '인공눈물', '파스',
+  '후시딘', '마데카솔', '비판텐', '리도멕스', '에스로반', '박트로반', '쎄레스톤', '더모베이트',
+];
+
+// 약일 수도 있는 단어. "연고"나 병원·약국 브랜드만으로 막지 않고, 화장품 단어(크림 등)가 있어도 AI에게 물어봐요
+const MAYBE_DRUG = [
+  '연고', '치료', '무좀', '습진', '피부염', '상처', '화상', '항생', '스테로이드', '소염', '진통', '가려움', '두드러기',
+  'ointment', 'medicated', 'rx',
 ];
 
 const NOT_COSMETIC = [
@@ -26,9 +35,10 @@ export function localCosmeticCheck(name) {
   const s = typeof name === 'string' ? name.toLowerCase().replace(/\s+/g, '') : '';
   if (!s) return 'unknown';
   if (OUT_OF_SCOPE.some((w) => s.includes(w))) return 'no';
+  if (MAYBE_DRUG.some((w) => s.includes(w))) return 'unknown';
   if (guessCategory(name)) return 'yes';
   if (NOT_COSMETIC.some((w) => s.includes(w))) return 'no';
   return 'unknown';
 }
 
-export const NOT_COSMETIC_MSG = '화장품으로 인식할 수 없어요. 치약·가글 같은 구강용품이나 도구·기기는 등록할 수 없어요.';
+export const NOT_COSMETIC_MSG = '화장품으로 인식할 수 없어요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요.';

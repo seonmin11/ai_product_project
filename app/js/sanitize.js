@@ -33,5 +33,7 @@ export function sanitizeRecognition(raw) {
   else if (r.pao_months != null && r.pao_months !== '') unc.add('pao_months');
 
   out.uncertain_fields = [...unc];
+  // 화장품이 아니면 읽은 값을 쓰지 않아요 (연고 사진에 이름·사용기한이 채워지던 문제)
+  if (!out.is_cosmetic) Object.assign(out, { product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] });
   return out;
 }

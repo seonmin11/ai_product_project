@@ -259,6 +259,14 @@ async function recognizePhotos() {
     if (my !== recToken) return;
     const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(photos.map((p) => p.file), ctl.signal);
     if (my !== recToken) return; // 사용자가 이미 직접 입력으로 넘어감
+    if (result?.is_cosmetic === false) {
+      // 화장품이 아니면 확인 화면으로 넘어가지 않고 여기서 알려요 (아무 값도 채우지 않음)
+      setBusy(false);
+      $('recErr').hidden = false;
+      $('recErr').textContent = '화장품이 아닌 것 같아요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요. 화장품이 맞다면 다른 사진으로 다시 하거나 직접 입력해 주세요.';
+      $('btnManualAfter').hidden = false;
+      return;
+    }
     clearPhotos(); // 사진은 저장하지 않음
     openEdit(null, result);
   } catch (err) {
