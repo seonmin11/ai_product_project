@@ -38,7 +38,7 @@ export function initGuide(opts) {
   $('keepTips').innerHTML = KEEP_TIPS.map((t) => `<li>${t}</li>`).join('');
   $('spoilSrc').innerHTML = `출처: ${SPOIL_SOURCES.map(link).join(', ')}`;
   $('studySrc').innerHTML = `출처: ${link(BACTERIA_STUDY)}`;
-  $('labelStat').innerHTML = `Open Beauty Facts에서 기간이 표시된 제품 ${LABEL_STAT.total.toLocaleString()}개(주로 해외 제품)를 보면 12개월 표시가 ${Math.round(LABEL_STAT.twelve / LABEL_STAT.total * 100)}%로 가장 많았어요. <a href="${LABEL_STAT.url}" target="_blank" rel="noopener">Open Beauty Facts</a> (ODbL)`;
+  $('labelStat').innerHTML = `Open Beauty Facts에서 기간이 표시된 제품 ${LABEL_STAT.total.toLocaleString()}개(주로 해외 제품)를 보면 12개월 표시가 ${Math.round(LABEL_STAT.twelve / LABEL_STAT.total * 100)}%로 가장 많았어요.<br>${$('dataCredit').innerHTML}`; // 라이선스 표기: 설정 화면의 문구와 항상 같게
 }
 
 // 가이드를 열 때마다 처음 상태로 맞춰요. type: 고른 종류, tab: 'period' | 'spoil'
