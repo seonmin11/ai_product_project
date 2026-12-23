@@ -5,6 +5,7 @@ import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS, MAX_P
 import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDefaultPao, maxExpiryFrom } from './expiry.js';
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
+import { pickPhotos, PHOTO_ONLY_MSG } from './photos.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { showDueAlerts, askPermission, permission, isDueDay, dueAlert, resetShown } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
@@ -199,23 +200,30 @@ $('btnRecognize').onclick = recognizePhotos;
 
 // 고른 사진 (같은 제품을 찍은 1~3장). 기기 화면에만 보여 주고 저장하지 않아요
 let photos = []; // { file, url }
+let pickToken = 0; // 파일을 확인하는 사이에 화면을 나가면 결과를 버려요
 function clearPhotos() {
+  pickToken++;
   for (const p of photos) URL.revokeObjectURL(p.url);
   photos = [];
   setBusy(false);
   renderPhotos();
 }
-function addPhotos(input) {
-  const files = [...input.files];
+async function addPhotos(input) {
+  const picked = [...input.files];
   input.value = ''; // 같은 사진을 다시 골라도 동작하게
-  if (!files.length) return;
+  if (!picked.length) return;
+  const my = pickToken;
+  const files = await pickPhotos(picked); // 사진이 아닌 파일은 바로 빼요
+  if (my !== pickToken) return;
   const room = MAX_PHOTOS - photos.length;
   for (const file of files.slice(0, room)) photos.push({ file, url: URL.createObjectURL(file) });
   renderPhotos(files.length > room ? `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어서 ${files.length - room}장은 뺐어요.` : '');
+  if (files.length < picked.length) { $('photoErr').textContent = PHOTO_ONLY_MSG; $('photoErr').hidden = false; }
 }
 function renderPhotos(msg = '') {
   const n = photos.length;
   $('previewBox').hidden = !n;
+  $('photoErr').hidden = true;
   $('recErr').hidden = true;
   $('btnManualAfter').hidden = true;
   $('thumbs').replaceChildren(...photos.map((p, i) => {
