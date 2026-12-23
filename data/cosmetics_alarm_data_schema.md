@@ -163,6 +163,8 @@ erDiagram
 
 Open Beauty Facts 기반 참고용 제품 데이터입니다. 원본: [`data/open_beauty_facts.xlsx`](data/open_beauty_facts.xlsx)
 
+공개 파일: [`open_beauty_facts_classified.csv`](open_beauty_facts_classified.csv) · 라이선스: [ODbL 1.0 안내](OPEN_BEAUTY_FACTS_LICENSE.md)
+
 | 필드명 | 자료형 | 필수 여부 | 키 구분 | 설명 / 예시 |
 | --- | --- | --- | --- | --- |
 | `barcode` | `text` | 필수 | PK | 제품 바코드(앞자리 0을 지키려고 `text`). 예: `5028197942021` |
