@@ -12,8 +12,9 @@
 // 테스트: POST /api/send-push?dry=1&today=2026-12-30  (보내지 않고 대상 개수만 확인)
 // 개인정보: 응답과 로그에 이메일·이름·기기 주소를 남기지 않아요.
 import crypto from 'node:crypto';
-import { APP_NAME, ALERT_DAYS_BEFORE } from '../js/config.js';
+import { ALERT_DAYS_BEFORE } from '../js/config.js';
 import { sendPush } from '../lib/webpush.js';
+import { pushText } from '../js/notify.js';
 
 const kstDate = (base, addDays = 0) => {
   const d = base ? new Date(base + 'T00:00:00Z') : new Date(Date.now() + 9 * 3600e3);
@@ -89,11 +90,11 @@ export default async function handler(req, res) {
       if (!list.length) continue; // 알림을 켠 기기가 없으면 표시하지 않고 넘어가요 (앱을 열면 앱 안에서 알려 줘요)
       const isToday = p.computed_expiry === today;
       const name = p.product_name || catName.get(p.category_id) || '화장품';
-      const body = isToday ? `${name} 오늘 사용기한이 끝나요. 교체해 주세요` : `${name} 사용기한이 ${ALERT_DAYS_BEFORE}일 남았어요`;
+      const text = pushText(name, isToday, p.computed_expiry);
       let ok = false;
       for (const s of list) {
         try {
-          const status = await sendPush(s, { title: APP_NAME, body, id: p.id }, vapid);
+          const status = await sendPush(s, { ...text, id: p.id }, vapid);
           if (status === 404 || status === 410) gone.add(s.id);
           else if (status >= 200 && status < 300) { ok = true; sent++; }
           else failed++;

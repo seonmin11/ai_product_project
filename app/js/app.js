@@ -6,11 +6,11 @@ import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDe
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
-import { checkAndNotify, askPermission, permission, isDueDay, dueAlert } from './notify.js';
+import { showDueAlerts, askPermission, permission, isDueDay, dueAlert, resetShown } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
-import { initGuide, openGuide, typeChips } from './guide.js';
+import { initGuide, openGuide, typeChips, shelfNote } from './guide.js';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -23,7 +23,7 @@ let pushOn = false;        // 이 기기가 서버 웹 푸시(매일 오전 8시
 // 서버 저장을 기다리지 않아도 되는 곳(알림 표시 기록 등)에서 쓰는 저장
 const saveQuietly = (items) => { if (session && items.length) remote.saveProducts(items).catch((e) => console.error('[저장]', e.message)); };
 let settings = store.loadSettings();
-let backend = { ok: false, hasKey: false };
+let backend = { ok: false, hasKey: false, unreachable: true }; // 확인 전에는 '아직 모름'으로 둬요
 let draft = null;          // 확인·수정 화면에서 편집 중인 제품
 let editingId = null;      // 기존 제품 수정이면 id
 let recToken = 0;          // 진행 중인 인식 요청 구분용
@@ -32,7 +32,13 @@ const addDays = (s, n) => { const d = parseYMD(s); d.setUTCDate(d.getUTCDate() +
 // 만료일 옆 사용 가능 여부: 만료일 당일까지는 사용가능, 다음 날부터 사용금지. 계산 대기(미개봉)도 사용가능.
 const useTag = (status) => status === 'expired' ? '<span class="use no">사용금지</span>' : '<span class="use ok">사용가능</span>';
 const today = () => (settings.testToday && isDate(settings.testToday) ? settings.testToday : localToday());
-const useDemo = () => settings.recognizeMode === 'demo' || (settings.recognizeMode === 'auto' && !(backend.ok && backend.hasKey));
+// 데모는 직접 고른 때, 또는 서버가 '없다/키가 없다'고 확실히 답한 때만 써요.
+// 서버가 늦게 답하거나 연결이 안 된 것(unreachable)은 데모로 바꾸지 않아요 → 아무 사진에나 예시 값이 채워지던 버그 방지
+const useDemo = () => settings.recognizeMode === 'demo' || (settings.recognizeMode === 'auto' && !backend.unreachable && !(backend.ok && backend.hasKey));
+async function ensureBackend() {
+  if (settings.recognizeMode === 'auto' && backend.unreachable) backend = await detectBackend(8000);
+  if (settings.recognizeMode === 'auto' && backend.unreachable) throw new Error('인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요');
+}
 
 // ---------- 화면 전환 ----------
 function go(name) {
@@ -132,9 +138,8 @@ $('alertBtn').onclick = () => {
   updateAlerts();
 };
 
-async function runChecks() {
-  const changed = await checkAndNotify(products, today(), { inApp: toast, onClick: focusProduct, serverPush: pushOn });
-  if (changed) saveQuietly(products.filter((p) => p.notified_d7 || p.notified_d0));
+function runChecks() {
+  showDueAlerts(products, today(), toast);
   // 오늘이 7일 전·당일이 아닌 제품(지운 제품 포함)의 알림은 목록에서 치움
   const t = today();
   for (const b of [...$('toasts').children]) {
@@ -148,9 +153,11 @@ async function runChecks() {
 function openCapture() {
   recToken++;
   clearPhotos();
-  $('modeBadge').textContent = useDemo()
+  const badge = () => { $('modeBadge').textContent = useDemo()
     ? '데모 모드: 사진을 실제로 읽지 않고 예시 결과를 채워요'
-    : 'AI가 사진에서 사용기한과 PAO를 읽어요';
+    : 'AI가 사진에서 사용기한과 PAO를 읽어요'; };
+  badge();
+  if (backend.unreachable) detectBackend(8000).then((b) => { if (backend.unreachable) { backend = b; badge(); } });
   go('capture');
 }
 // 제품을 저장하려면 계정이 필요해서, 로그인 전이면 로그인 화면을 먼저 보여 줘요.
@@ -247,8 +254,18 @@ async function recognizePhotos() {
   const ctl = new AbortController();
   const hard = setTimeout(() => ctl.abort(), RECOGNIZE_HARD_TIMEOUT_MS);
   try {
+    await ensureBackend();
+    if (my !== recToken) return;
     const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(photos.map((p) => p.file), ctl.signal);
     if (my !== recToken) return; // 사용자가 이미 직접 입력으로 넘어감
+    if (result?.is_cosmetic === false) {
+      // 화장품이 아니면 확인 화면으로 넘어가지 않고 여기서 알려요 (아무 값도 채우지 않음)
+      setBusy(false);
+      $('recErr').hidden = false;
+      $('recErr').textContent = '화장품이 아닌 것 같아요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요. 화장품이 맞다면 다른 사진으로 다시 하거나 직접 입력해 주세요.';
+      $('btnManualAfter').hidden = false;
+      return;
+    }
     clearPhotos(); // 사진은 저장하지 않음
     openEdit(null, result);
   } catch (err) {
@@ -362,7 +379,8 @@ function openEdit(existing, recognized) {
   catAuto = !existing && (!draft.category || draft.category === guessCategory(draft.product_name) || draft.category === '기타');
   $('editTitle').textContent = existing ? '제품 수정' : recognized ? '인식 결과 확인' : '직접 입력';
   $('aiNote').hidden = !recognized;
-  $('aiNote').textContent = useDemo() ? '데모 결과예요. 값을 확인하고 고쳐 주세요.' : 'AI가 읽은 값이에요. 맞는지 확인해 주세요.';
+  // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
+  $('aiNote').innerHTML = `<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? '데모 결과라서 실제 사진과 다를 수 있어요.' : 'AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.'}`;
   $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
@@ -406,6 +424,7 @@ function refreshEdit() {
   $('fExp').max = maxExpiryFrom(capBase); $('fManual').max = maxExpiryFrom(capBase);
   $('fExp').min = '2000-01-01'; $('fManual').min = '2000-01-01'; $('fOpen').max = today(); $('fOpen').min = '2000-01-01';
   $('fCat').classList.toggle('is-empty', !$('fCat').value);
+  $('shelfNote').textContent = shelfNote(draft.category);
   for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
   const r = computeExpiry({ ...draft, category: draft.category || '기타' });
   $('manualBox').hidden = !(r.state === 'need_input' || (r.basis === '직접 입력한 만료일'));
@@ -498,7 +517,7 @@ $('form').addEventListener('submit', async (e) => {
   };
   const saveBtn = $('form').querySelector('[type=submit]');
   saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
-  try { await remote.saveProduct(item); }
+  try { await remote.saveProduct(item, { keepNotified: !!prev && prev.computed_expiry === item.computed_expiry }); }
   catch (err) { return formError(`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
   finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
   products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
@@ -560,7 +579,7 @@ async function turnOnPush(btn) {
 function openSettings() {
   $('sToday').value = today();
   $('sMode').value = settings.recognizeMode;
-  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : 'AI 서버 없음: 데모로 동작해요';
+  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : backend.unreachable ? 'AI 서버에 아직 연결하지 못했어요 (사진을 인식할 때 다시 연결해요)' : 'AI 서버 없음: 데모로 동작해요';
   showPushUI();
   $('sWipe').textContent = '모든 데이터 지우기';
   $('sheet').hidden = false;
@@ -589,6 +608,7 @@ $('sPushOff').onclick = async () => {
 };
 $('sResetNotif').onclick = () => {
   for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
+  resetShown(); $('toasts').innerHTML = '';
   saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
   setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
 };
@@ -628,7 +648,7 @@ const focusParam = new URLSearchParams(location.search).get('focus');
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 미리보기 환경 등 */ }
 setInterval(() => { if (session) runChecks(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && session) { renderHome(); runChecks(); } });
-detectBackend().then((b) => { backend = b; });
+detectBackend().then((b) => { if (backend.unreachable) backend = b; });
 
 // ---------- 로그인 (Google로 시작 / 로그인 없이 둘러보기) ----------
 // 개인정보 최소화: 이메일·이름·프로필 사진은 화면에 보여 주지 않고, 콘솔에도 남기지 않아요.

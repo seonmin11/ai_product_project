@@ -248,6 +248,7 @@ html[data-pal=l] .chip{background:color-mix(in srgb,var(--c) 16%,#f7ffe0)}
 html[data-pal=l] .palpick button[aria-checked=true]{background:#c6f432;color:#2a4000;border-color:#9ccc1a}
 .paonote{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .paonote.ok{color:#3d6b00}.paonote.est{color:#7a5c00}
+.shelfnote,.guide p.shelfnote{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted);word-break:keep-all}
 .paonote .ev{color:var(--muted)}
 .paonote a{color:var(--muted);text-decoration:underline;word-break:break-all;flex-basis:100%}
 .paonote .spin{width:14px;height:14px;border-width:2px}
@@ -656,3 +657,8 @@ html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
 .samplealert{border:1px solid var(--line2);border-radius:14px;padding:10px 14px;margin-top:12px}
 .samplealert small{display:block;color:var(--muted)}
 #sampleList .card{cursor:default}
+
+/* 사진 등록 확인 안내: 항상 보이는 눈에 띄는 안내 */
+.checknote{display:block;line-height:1.5}
+html[data-pal=m] .badge.checknote{background:#fff!important;border:1.5px solid var(--p)!important;color:var(--ink);padding:10px 12px;border-radius:12px}
+html[data-pal=m] .badge.checknote b{color:var(--p)}

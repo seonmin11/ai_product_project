@@ -106,7 +106,7 @@ export const GUIDE_TYPES = [
 ];
 
 // 제품 라벨 통계: data/open_beauty_facts.xlsx (기간이 표시된 2,655개 중 12개월이 1,840개, 2026-12-16 수집)
-export const LABEL_STAT = { total: 2655, twelve: 1840, url: 'https://world.openbeautyfacts.org/' };
+export const LABEL_STAT = { total: 2655, twelve: 1840 };
 
 const MFDS = { org: '식품의약품안전처', url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148940220' };
 const FDA = { org: '미국 식품의약국(FDA)', url: 'https://www.fda.gov/cosmetics/cosmetics-labeling/shelf-life-and-expiration-dating-cosmetics' };
