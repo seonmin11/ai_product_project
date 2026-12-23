@@ -2,37 +2,34 @@
 
 화장품 용기 사진(최대 3장)으로 **사용기한**과 **개봉 후 사용기간(PAO)** 을 읽어 만료일을 계산하고, 만료 7일 전과 당일에 알려 주는 모바일 웹앱(PWA)입니다.
 
-- 회원가입 없음. 데이터는 휴대폰 브라우저 안(localStorage)에만 저장해요.
+- 앱 주소: https://cosmetic-alarm.vercel.app
+- **Google로 시작하기** 또는 **로그인 없이 등록하기**를 골라 제품을 등록해요. 로그인 없이 등록한 제품은 그 기기에서만 보이고 30일 후 자동 삭제돼요.
+- 제품은 Supabase에 저장하고, 본인 것만 볼 수 있어요(RLS). 휴대폰 브라우저(localStorage)에는 앱 설정과 로그인 상태만 저장해요.
 - 사진은 인식에만 쓰고 저장하지 않아요. 읽은 텍스트 값만 저장해요.
-- API 키가 없으면 **데모 모드**로 동작해요. 사진을 실제로 읽지 않고 예시 결과를 차례로 채워요(5번째는 실패 상황 예시).
+- 서버에 API 키가 없으면 **데모 모드**로 동작해요. 사진을 실제로 읽지 않고 예시 결과를 차례로 채워요(5번째는 실패 상황 예시).
 
-## 바로 실행하기 (내 컴퓨터)
+## 테스트 실행하기 (내 컴퓨터)
 
-필요한 것: [Node.js](https://nodejs.org) 18 이상
+필요한 것: [Node.js](https://nodejs.org) 18 이상. `app` 폴더에서 실행해요.
 
 ```bash
 npm install
-cp .env.example .env      # .env 를 열어 GEMINI_API_KEY 를 넣어요 (없으면 데모 모드)
-npm start                 # http://localhost:3000
+npm test
 ```
 
-테스트:
-
-```bash
-npm test                  # 만료일 계산 단위 테스트 22개
-```
+> 로컬 실행용 `dev-server.js`가 저장소에 없어서 `npm start`는 지금 동작하지 않아요. 앱은 배포 주소에서 확인해 주세요.
 
 ## Gemini API 키 만들기 (무료)
 
 1. [Google AI Studio](https://aistudio.google.com/apikey)에 Google 계정으로 들어가요.
 2. **Create API key**를 눌러 키를 만들고 복사해요. 결제 정보는 넣지 않아도 돼요(무료 등급).
-3. 이 키는 비밀번호처럼 다뤄 주세요. 코드나 GitHub에 올리지 말고, `.env` 또는 Vercel 환경변수에만 넣어요.
+3. 이 키는 비밀번호처럼 다뤄 주세요. 코드나 GitHub에 올리지 말고, `.env` 또는 Vercel 환경변수에만 넣어요. (`.env`는 `.gitignore`에 있어서 GitHub에 올라가지 않아요)
 
 ## 휴대폰에서 쓰기 (Vercel 배포)
 
 카메라·알림·홈 화면 추가는 **HTTPS**에서만 제대로 동작해요. 가장 쉬운 방법은 Vercel 배포예요.
 
-1. 이 폴더를 GitHub 저장소에 올려요. (`.env`는 `.gitignore`에 있어서 올라가지 않아요)
+1. 이 폴더를 GitHub 저장소에 올려요.
 2. [vercel.com](https://vercel.com)에서 그 저장소를 Import 해요. 빌드 설정은 비워 둬도 돼요.
 3. Project Settings → Environment Variables 에 `GEMINI_API_KEY` 를 넣고, Deployments 탭에서 최신 배포의 ⋯ → **Redeploy** 를 눌러요. (키는 다시 배포해야 적용돼요)
 4. 휴대폰으로 주소를 열고, 공유 메뉴에서 **홈 화면에 추가**를 눌러요.
@@ -44,31 +41,37 @@ npm test                  # 만료일 계산 단위 테스트 22개
 
 | 파일 | 역할 |
 |---|---|
-| `index.html`, `style.css` | 화면 3개(홈 · 사진 등록 · 확인·수정)와 설정 |
-| `js/config.js` | **설정을 한 곳에** — 카테고리 목록, 카테고리 기본 PAO(임시 숫자), 알림 기준 7일, 인식 시간 제한 |
+| `index.html`, `style.css` | 화면(첫 화면·가이드 · 로그인 · 홈 · 사진 등록 · 확인·수정)과 설정 |
+| `js/config.js` | **설정을 한 곳에** — 카테고리 목록, 최대 사용기간 4년, 알림 기준 7일, 사진 최대 3장, 인식 시간 제한 |
 | `js/expiry.js` | 만료일 계산 규칙, D-day, 상태 색상 |
 | `js/sanitize.js` | AI 응답 검사 (제조번호를 날짜로 받지 않기, 연·월만이면 1일로 채우고 확인 필요) |
 | `js/recognize.js` | 사진 줄이기 → AI 서버 호출, 데모 모드 |
 | `js/notify.js` | 만료 정확히 7일 전·당일 알림 (그날 하루, 1번씩) |
-| `js/storage.js` | 기기 안 저장 |
+| `js/push.js` | 휴대폰 푸시 알림 켜기·끄기 |
+| `js/supabase.js` | Supabase 연결, 구글 로그인, 로그인 없이 등록 |
+| `js/remote.js` | 제품을 Supabase에 저장·조회·삭제, 카테고리 기본 PAO 불러오기 |
+| `js/storage.js` | 앱 설정을 기기 안에 저장 |
+| `js/categorize.js`, `js/cosmetic.js` | 제품명으로 카테고리 추측, 화장품인지 확인 |
 | `js/guide-data.js` | 사용기한 가이드 자료와 출처 (종류별 사용기간, 변질 확인법) |
 | `js/guide.js` | 로그인 없이 보는 가이드 화면 |
 | `api/recognize.js` | AI 인식 서버 (Google Gemini, JSON 형식으로 응답 받음) |
-| `dev-server.js` | 내 컴퓨터에서 실행할 때 쓰는 작은 서버 |
+| `api/config.js` | 브라우저에 공개해도 되는 Supabase 설정 전달 |
+| `api/send-push.js`, `api/test-push.js` | 오전 8시 푸시 보내기, 테스트 알림 보내기 |
+| `lib/webpush.js` | 웹 푸시 암호화와 전송 |
 | `sw.js`, `manifest.webmanifest` | 오프라인 실행, 홈 화면 추가, 알림 클릭 처리 |
-| `tests/expiry.test.js` | 단위 테스트 |
+| `tests/` | 단위 테스트 |
 | `fonts/` | Absans(영문·숫자), Grandiflora One(한글). 둘 다 SIL OFL |
 
 ## 만료일 계산 규칙 (화장품법 제10조, 시행규칙 별표4)
 
-| 경우 | 만료일 | 테스트 |
-|---|---|---|
-| 사용기한 O, PAO O, 개봉함 | 사용기한과 (개봉일 + PAO) 중 빠른 날 | 경우1 ×2 |
-| 사용기한 O, PAO X, 개봉함 | 사용기한과 (개봉일 + 카테고리 기본 PAO) 중 빠른 날 | 경우2 ×2 |
-| 사용기한 O, 미개봉 | 사용기한 | 경우3 |
-| 사용기한 X, PAO O, 개봉함 | 개봉일 + PAO | 경우4 |
-| 사용기한 X, PAO O, 미개봉 | 계산 대기 (알림 없음) | 경우5 |
-| 사용기한 X, PAO X | 직접 입력 요청 → "만료일 직접 입력" 칸이 나타남 | 경우6 ×2 |
+| 경우 | 만료일 |
+|---|---|
+| 사용기한 O, PAO O, 개봉함 | 사용기한과 (개봉일 + PAO) 중 빠른 날 |
+| 사용기한 O, PAO X, 개봉함 | 사용기한과 (개봉일 + 카테고리 기본 PAO) 중 빠른 날 |
+| 사용기한 O, 미개봉 | 사용기한 |
+| 사용기한 X, PAO O, 개봉함 | 개봉일 + PAO |
+| 사용기한 X, PAO O, 미개봉 | 계산 대기 (알림 없음) |
+| 사용기한 X, PAO X | 직접 입력 요청 → "만료일 직접 입력" 칸이 나타남 |
 
 - 용기에 적힌 값이 항상 기본값보다 우선해요.
 - 개월 더하기: 2026-12-17 + 12개월 = 2027-12-17. 다음 달에 같은 날이 없으면 말일로 맞춰요(1/31 + 1개월 = 2/28).
@@ -86,7 +89,8 @@ npm test                  # 만료일 계산 단위 테스트 22개
 ## 알아 둘 한계 (MVP)
 
 - 휴대폰 푸시 알림은 **알림 켜기**를 누른 기기에만 와요. 켜지 않은 기기에서는 앱을 열었을 때 앱 안 알림 카드로 보여 줘요.
-- 카테고리 기본 PAO 숫자는 임시 예시예요. `js/config.js` 한 곳만 고치면 돼요.
+- 카테고리 기본 PAO는 DB `categories.default_pao_months`에서 관리해요. '기타'는 기본값을 쓰지 않고 직접 입력해요.
+- 의약품이나 화장품과 모양이 매우 비슷한 제품은 잘못 인식될 수 있어요. 등록 전에 제품명과 카테고리를 용기와 비교해 주세요.
 - 인식 모델은 `gemini-3.5-flash`예요. 환경변수 `GEMINI_MODEL`로 바꿀 수 있어요. 무료 키는 하루·분당 사용량 제한이 있어서, 넘으면 "무료 사용량을 넘었어요" 안내가 나와요.
 - 무료 키로 보낸 내용은 Google이 서비스 개선에 쓸 수 있어요(Google 약관). 사진에 개인정보가 찍히지 않게 안내하는 게 좋아요.
 - 완료 기준의 "실제 용기 사진 30장 인식 정확도 80%"는 API 키를 넣고 실제 사진으로 따로 확인해야 해요.
@@ -101,11 +105,13 @@ npm test                  # 만료일 계산 단위 테스트 22개
 - 예전에는 AI가 제품명으로 사용기간을 추정했는데, 같은 제품도 답이 달라져서 앱에서 쓰지 않아요. 서버의 `pao_lookup`은 예전 화면을 위해 남아 있어요.
 - 개봉일은 등록한 날(구매일)로 자동 입력되고, 만료일 = 개봉일 + 개봉 후 사용기간으로 계산해요.
 
-## Supabase 연결 (1단계: 익명 로그인)
-- 앱을 열면 `js/supabase.js`가 `/api/config`에서 Supabase URL과 공개 키를 받아 연결하고, 세션이 없으면 익명 로그인해요. 라이브러리는 CDN(jsDelivr) supabase-js v2.120.1.
+## Supabase 연결과 로그인
+- `js/supabase.js`가 `/api/config`에서 Supabase URL과 공개 키를 받아 연결해요. 로그인은 제품을 등록할 때 **Google로 시작하기**(구글 로그인)와 **로그인 없이 등록하기**(익명 로그인) 중에 골라요.
+- 로그인 없이 등록한 제품은 나중에 구글로 로그인해도 옮겨지지 않아요.
+- 이름·이메일·프로필 사진은 화면에 보여 주거나 제품 데이터에 저장하지 않아요.
+- 라이브러리는 CDN(jsDelivr) supabase-js v2.120.1.
 - Vercel 환경변수: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (또는 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`). 공개 키만 넣고, 비밀 키(sb_secret_)는 넣지 마세요.
-- Supabase 대시보드에서 Authentication → Sign In / Providers → Anonymous sign-ins 를 켜야 해요.
-- 로컬 실행: `.env`에 위 두 값을 넣고 `npm start`.
+- Supabase 대시보드에서 Authentication → Sign In / Providers → Google 과 Anonymous sign-ins 를 켜야 해요.
 
 ## 로그인 없이 보는 가이드
 - 로그인하지 않아도 첫 화면에서 종류별 사용기간, 변질 확인법, 예시 화면을 볼 수 있어요. 로그인은 제품을 등록할 때만 요청해요.
