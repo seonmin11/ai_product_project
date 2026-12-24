@@ -43,6 +43,7 @@
     <header class="top">
       <div class="bar">
         <h1>화장품 정보</h1>
+        <button id="langLink" class="link langlink" type="button" data-keep></button>
         <button class="link js-login" type="button" hidden>로그인</button>
       </div>
     </header>
@@ -74,6 +75,42 @@
     <h2 id="listTitle" class="sect">만료일이 가까운 순서</h2>
     <main id="list" class="list"></main>
     <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+  </section>
+
+  <!-- 하단 메뉴 '둘러보기': 제품 구경·검색 (로그인 없이 볼 수 있어요) -->
+  <section id="browse" class="screen tabscreen" hidden>
+    <header class="top">
+      <div class="bar"><h1>둘러보기</h1></div>
+      <form id="bForm" role="search"><input id="bSearch" type="search" aria-label="제품 검색" placeholder="내가 쓰는 제품이 있나 찾아보세요" maxlength="60" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></form>
+      <div id="bCats" class="bcats" role="group" aria-label="종류"></div>
+    </header>
+    <main class="bmain">
+      <p id="bInfo" class="binfo" role="status"></p>
+      <div id="bList" class="pgrid"></div>
+      <p id="bErr" class="err" role="alert" hidden></p>
+      <button id="bRetry" class="secondary big" type="button" hidden>다시 시도</button>
+      <button id="bMore" class="secondary big" type="button" hidden>더 보기</button>
+      <section id="bAsk" class="bask" hidden>
+        <h2 id="bAskTitle"></h2>
+        <p>내 제품으로 등록하면 사용기한을 똑같이 관리할 수 있어요.</p>
+        <button id="bPhotoAdd" class="primary big" type="button">사진 찍어 등록하기</button>
+        <button id="bManualAdd" class="secondary big" type="button">직접 입력하기</button>
+      </section>
+      <p class="credit">제품 정보·사진: <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener">Open Beauty Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>)</p>
+    </main>
+  </section>
+
+  <!-- 둘러보기에서 고른 제품 -->
+  <section id="product" class="screen" hidden>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>제품 정보</h2></header>
+    <main class="pad pdetail">
+      <div id="pPhoto" class="pbig"></div>
+      <div><p id="pBrand" class="pmeta"></p><h3 id="pName"></h3><p id="pOriginal" class="fine" hidden></p></div>
+      <p class="prow"><span>개봉 후 사용기간</span><b id="pPao"></b></p>
+      <button id="pHave" class="primary big" type="button"></button>
+      <button id="pAgain" class="secondary big" type="button" hidden>하나 더 등록하기</button>
+      <p class="credit">제품 정보·사진: <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener">Open Beauty Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>)</p>
+    </main>
   </section>
 
   <!-- 휴지통: 홈의 날짜 옆 아이콘으로 열어요 -->
@@ -136,14 +173,14 @@
     </main>
   </section>
 
-  <!-- 예시로 둘러보기 (저장하지 않아요) -->
+  <!-- 등록 예시 보기 (저장하지 않아요) -->
   <section id="sample" class="screen" hidden>
-    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>예시로 둘러보기</h2></header>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>등록 예시 보기</h2></header>
     <main>
       <div class="pad samplehead">
         <p class="tip">제품을 등록하면 이렇게 보여요. 예시라서 저장되지 않아요.</p>
         <div id="sampleSummary" class="summary"></div>
-        <div class="samplealert"><small>만료 7일 전과 당일에 이런 알림이 와요</small><img src="images/alert-example.png" width="1170" height="255" alt="휴대폰 알림 예시: ○○ 수분 세럼 사용기한이 7일 남았어요. 12월 31일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요"></div>
+        <div class="samplealert"><small>만료 7일 전과 당일에 이런 알림이 와요</small><img src="images/alert-example.png" width="1170" height="255" alt="휴대폰 알림 예시: ○○ 수분 세럼 사용기한이 7일 남았어요. 12월 31일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요"><p class="enalert" lang="en" data-keep><b>○○ Hydrating Serum: 7 days left</b>Use it by December 31. Time to plan a replacement.</p></div>
       </div>
       <div id="sampleList" class="list"></div>
     </main>
@@ -177,6 +214,7 @@
   <section id="edit" class="screen" hidden>
     <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
     <form id="form" class="pad form" novalidate>
+      <div id="catHead" class="cathead" hidden></div>
       <p id="aiNote" class="badge checknote" role="note" hidden></p>
       <div class="field" data-f="product_name"><label for="fName">제품명</label><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
       <div class="field" data-f="category"><label for="fCat">카테고리 <em>필수</em></label><select id="fCat"></select></div>
@@ -199,6 +237,10 @@
   <section id="settings" class="screen tabscreen" hidden>
     <header class="top"><div class="bar"><h1>설정</h1></div></header>
     <main class="pad setp">
+      <section>
+        <h2>언어 · Language</h2>
+        <div class="setpair langs" role="group" aria-label="언어" data-keep><button type="button" class="secondary" data-lang="ko" lang="ko">한국어</button><button type="button" class="secondary" data-lang="en" lang="en">English</button></div>
+      </section>
       <section>
         <h2>계정</h2>
         <p class="fine" id="sAuth"></p>
@@ -238,6 +280,7 @@
   <!-- 하단 메뉴 바 -->
   <nav id="tabbar" class="tabbar" aria-label="화면 이동">
     <button type="button" data-tab="items"><i class="fi t-home" aria-hidden="true"></i>홈</button>
+    <button type="button" data-tab="browse"><svg class="t-browse" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.8 15.800L21 21"/></svg>둘러보기</button>
     <button type="button" data-tab="home"><i class="fi t-info" aria-hidden="true"></i>정보</button>
     <button type="button" data-tab="settings"><i class="fi t-set" aria-hidden="true"></i>설정</button>
   </nav>

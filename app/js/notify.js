@@ -1,6 +1,7 @@
 // 만료 7일 전(정확히 그날)·당일 알림. 앱 안 카드는 앱을 열 때와 1분마다 확인해요.
 import { ALERT_DAYS_BEFORE } from './config.js';
 import { daysBetween } from './expiry.js';
+import { tr, T } from './i18n.js';
 
 export const notifySupported = () => typeof window !== 'undefined' && 'Notification' in window;
 export const permission = () => (notifySupported() ? Notification.permission : 'unsupported');
@@ -21,9 +22,9 @@ export function isDueDay(p, today) {
 export function dueAlert(p, today) {
   if (!p.computed_expiry) return null;
   const d = daysBetween(today, p.computed_expiry);
-  const name = p.product_name || p.category;
-  if (d === 0 && !p.notified_d0) return { key: 'notified_d0', msg: `${name} 오늘 사용기한이 끝나요. 교체해 주세요` };
-  if (d === ALERT_DAYS_BEFORE && !p.notified_d7) return { key: 'notified_d7', msg: `${name} 사용기한이 ${d}일 남았어요` };
+  const name = p.product_name || tr(p.category);
+  if (d === 0 && !p.notified_d0) return { key: 'notified_d0', msg: T`${name} 오늘 사용기한이 끝나요. 교체해 주세요` };
+  if (d === ALERT_DAYS_BEFORE && !p.notified_d7) return { key: 'notified_d7', msg: T`${name} 사용기한이 ${d}일 남았어요` };
   return null;
 }
 
@@ -31,8 +32,8 @@ export function dueAlert(p, today) {
 export function pushText(name, isToday, expiry) {
   const [, m, d] = expiry.split('-').map(Number);
   return isToday
-    ? { title: `${name} 오늘까지만 사용하세요`, body: '사용기한이 오늘 끝나요. 내일부터는 새 제품으로 바꿔 주세요' }
-    : { title: `${name} 사용기한이 ${ALERT_DAYS_BEFORE}일 남았어요`, body: `${m}월 ${d}일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요` };
+    ? { title: T`${name} 오늘까지만 사용하세요`, body: tr('사용기한이 오늘 끝나요. 내일부터는 새 제품으로 바꿔 주세요') }
+    : { title: T`${name} 사용기한이 ${ALERT_DAYS_BEFORE}일 남았어요`, body: T`${m}월 ${d}일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요` };
 }
 
 // 오늘 알림 날인 제품을 제품 목록 화면의 알림 카드로 보여 줘요 (한 번 열 때 1번씩).

@@ -22,7 +22,7 @@
 
 > 2026-12-24에 1번과 2번은 운영 프로젝트에 적용했어요. 허용 목록을 바꿀 때만 다시 하면 돼요.
 
-1. **DB**: Supabase 대시보드 → SQL Editor에 `supabase/migrations/`의 SQL 파일 2개를 이름 순서대로 붙여 넣고 Run.
+1. **DB**: Supabase 대시보드 → SQL Editor에 `supabase/migrations/`의 서비스 로그 SQL 파일(`service_logs`가 들어간 이름) 3개를 이름 순서대로 붙여 넣고 Run.
 2. **Edge Function**: 저장소 폴더에서 실행해요. `프로젝트ID`는 대시보드 주소의 `/project/` 뒤 값이에요.
    ```bash
    npx supabase login

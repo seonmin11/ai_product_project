@@ -1,6 +1,7 @@
 // 화장품인지 먼저 이름으로 빠르게 판단해요. 'yes' | 'no' | 'unknown'
 // 화장품 단어(크림, 세럼, 마스카라 ...)가 있으면 화장품으로 봐요. "마사지 크림"처럼 둘 다 있으면 화장품 쪽이 이겨요.
 import { guessCategory } from './categorize.js';
+import { tr } from './i18n.js';
 
 // 화장품이 아닌 것. 화장품 단어가 있어도 이쪽이 먼저예요. (예: 치약, 가글, 섬유 탈취제, 인조 속눈썹)
 // 2026-12-18: 두발·바디·세정·향수·네일·면도·데오드란트는 화장품으로 포함, 구강용품(치약·가글)은 제외
@@ -41,4 +42,4 @@ export function localCosmeticCheck(name) {
   return 'unknown';
 }
 
-export const NOT_COSMETIC_MSG = '화장품으로 인식할 수 없어요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요.';
+export const NOT_COSMETIC_MSG = tr('화장품으로 인식할 수 없어요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요.');
