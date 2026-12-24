@@ -14,6 +14,8 @@ MVP에 필요한 필드만 정의했으며, 예시 값은 실제 개인정보가
 | [`obf_products`](#obf_products) | Open Beauty Facts 기반 참고용 제품 데이터 | 11 |
 | [`push_subscriptions`](#push_subscriptions) | 사용자 기기의 웹 푸시 알림 구독 정보 | 6 |
 | [`recognition_logs`](#recognition_logs) | AI 사진 인식 요청 기록 | 8 |
+| [`service_logs`](#service_logs) | 서비스 이용·오류 로그 (개인정보 없음) | 10 |
+| [`service_log_limits`](#service_logs) | 로그 요청 빈도 제한 카운터 | 3 |
 | [`category_pao_summary`](#category_pao_summary) (뷰) | 카테고리별 근거 요약과 기본 PAO 추천값 | 8 |
 
 ## 관계 (ERD)
@@ -207,6 +209,23 @@ AI 사진 인식 요청 기록입니다. 앱(RLS)에서는 본인 기록만 추�
 | `fields_edited` | `text[]` | 필수 | 일반 | 사용자가 인식 결과에서 고친 필드 이름 목록, 기본값 빈 배열. 예: `{pao_months}` |
 | `created_at` | `timestamptz` | 필수 | 일반 | 기록 시각, 자동 입력. 예: `2026-12-21 13:45:00+09` |
 
+## service_logs
+
+서비스 로그입니다. Edge Function만 저장할 수 있고 일반 사용자는 조회·추가·수정·삭제할 수 없습니다. 30일 후 자동 삭제합니다. 자세한 내용: [`docs/service-logs.md`](../docs/service-logs.md)
+
+| 필드명 | 자료형 | 필수 여부 | 키 구분 | 설명 / 예시 |
+| --- | --- | --- | --- | --- |
+| `id` | `bigint` | 필수 | PK | 로그 ID, 자동 증가. 예: `1` |
+| `event_name` | `text` | 필수 | 일반 | 이벤트명(허용 목록). 예: `product_create` |
+| `level` | `text` | 필수 | 일반 | 로그 레벨: `info` / `warn` / `error`. 예: `info` |
+| `page` | `text` | 필수 | 일반 | 이벤트가 발생한 화면. 예: `edit` |
+| `duration_ms` | `integer` | 선택 | 일반 | 처리 시간(밀리초). 예: `320` |
+| `error_code` | `text` | 선택 | 일반 | 오류 분류. 예: `recognize:http_429` |
+| `source_loc` | `text` | 선택 | 일반 | 프로그램 오류가 난 파일과 줄. 예: `app.js:512` |
+| `actor_type` | `text` | 필수 | 일반 | `visitor`(로그인 전) / `guest`(익명) / `member`(Google). 예: `guest` |
+| `occurred_at` | `timestamptz` | 필수 | 일반 | 이벤트 발생 시각. 예: `2026-12-24 10:00:00+09` |
+| `received_at` | `timestamptz` | 필수 | 일반 | 서버가 받은 시각, 자동 입력. 예: `2026-12-24 10:00:02+09` |
+
 ## category_pao_summary
 
 카테고리별 근거를 요약하고 기본 PAO 추천값을 계산하는 뷰입니다([규칙](#기본-pao-정하는-규칙)). 읽기 전용이며, 근거를 추가하면 바로 다시 계산됩니다.
@@ -228,4 +247,5 @@ AI 사진 인식 요청 기록입니다. 앱(RLS)에서는 본인 기록만 추�
 
 | 날짜 | 내용 |
 | --- | --- |
+| 2026-12-24 | 서비스 로그용 `service_logs`, `service_log_limits` 추가 |
 | 2026-12-21 | `products`에 `brand`, `obf_barcode` 추가, 코드에서 쓰던 `pao_source`, `status`를 문서에 반영. `pao_evidence.category_id`를 `category_pao_evidence`(N:M)로 바꿈. `pao_months` 범위를 0\~60으로 통일(`categories` 기본값은 1\~60 유지). 관계별 삭제 정책 명시. 카테고리 기본 PAO를 `config.js` 대신 `categories.default_pao_months`에서 읽도록 앱 수정 |

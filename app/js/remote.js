@@ -3,6 +3,10 @@
 // 앱 안의 모양(category 이름, 한글 basis 문장)과 DB 모양(category_id, basis 코드)을 여기서 서로 바꿔요.
 import { supabase } from './supabase.js';
 import { computeExpiry, setDefaultPao } from './expiry.js';
+import { logApiError } from './logger.js';
+
+// 로그에는 오류 분류만 남기고, 화면에 보여 줄 문구는 그대로 돌려줘요
+const fail = (source, msg, error) => { logApiError(source, error); return new Error(msg + error.message); };
 
 const COLS = 'id, product_name, category_id, expiry_date, expiry_precision, pao_months, pao_source, opened_date, manual_expiry, computed_expiry, basis, needs_check, notified_d7, notified_d0, created_at';
 
@@ -12,7 +16,7 @@ let catById = null, catByName = null;
 async function categories() {
   if (catById) return;
   const { data, error } = await supabase.from('categories').select('id, name, default_pao_months');
-  if (error) throw new Error('카테고리를 불러오지 못했어요: ' + error.message);
+  if (error) throw fail('db_load', '카테고리를 불러오지 못했어요: ', error);
   catById = new Map(data.map((c) => [c.id, c.name]));
   catByName = new Map(data.map((c) => [c.name, c.id]));
   setDefaultPao(Object.fromEntries(data.map((c) => [c.name, c.default_pao_months])));
@@ -75,7 +79,7 @@ export function fromRow(row, catName) {
 export async function loadProducts() {
   await categories();
   const { data, error } = await supabase.from('products').select(COLS).eq('status', 'active').order('created_at');
-  if (error) throw new Error('제품 목록을 불러오지 못했어요: ' + error.message);
+  if (error) throw fail('db_load', '제품 목록을 불러오지 못했어요: ', error);
   return data.map((r) => fromRow(r, catById.get(r.category_id)));
 }
 
@@ -92,7 +96,7 @@ export async function saveProducts(items, { keepNotified = false } = {}) {
     return row;
   });
   const { error } = await supabase.from('products').upsert(rows, { onConflict: 'id' });
-  if (error) throw new Error('저장하지 못했어요: ' + error.message);
+  if (error) throw fail('db_save', '저장하지 못했어요: ', error);
 }
 export const saveProduct = (item, opts) => saveProducts([item], opts);
 
@@ -100,23 +104,23 @@ export const saveProduct = (item, opts) => saveProducts([item], opts);
 export async function trashProducts(ids) {
   if (!ids.length) return;
   const { error } = await supabase.from('products').update({ status: 'discarded' }).in('id', ids);
-  if (error) throw new Error('휴지통으로 옮기지 못했어요: ' + error.message);
+  if (error) throw fail('db_delete', '휴지통으로 옮기지 못했어요: ', error);
 }
 export async function restoreProducts(ids) {
   await categories();
   const { data, error } = await supabase.from('products').update({ status: 'active' }).in('id', ids).select(COLS);
-  if (error) throw new Error('되돌리지 못했어요: ' + error.message);
+  if (error) throw fail('db_save', '되돌리지 못했어요: ', error);
   return data.map((r) => fromRow(r, catById.get(r.category_id)));
 }
 export async function loadTrash() {
   await categories();
   const { data, error } = await supabase.from('products').select(COLS + ', discarded_at').eq('status', 'discarded').order('discarded_at', { ascending: false });
-  if (error) throw new Error('휴지통을 불러오지 못했어요: ' + error.message);
+  if (error) throw fail('db_load', '휴지통을 불러오지 못했어요: ', error);
   return data.map((r) => ({ ...fromRow(r, catById.get(r.category_id)), discarded_at: r.discarded_at }));
 }
 // 완전히 삭제: 휴지통에 있는 제품만 지울 수 있어요. ids: 화면에 보이는 휴지통 제품
 export async function purgeProducts(ids) {
   if (!ids.length) return;
   const { error } = await supabase.from('products').delete().eq('status', 'discarded').in('id', ids);
-  if (error) throw new Error('지우지 못했어요: ' + error.message);
+  if (error) throw fail('db_delete', '지우지 못했어요: ', error);
 }

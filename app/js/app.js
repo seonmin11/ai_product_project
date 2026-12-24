@@ -12,6 +12,7 @@ import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { trashInfo } from './trash.js';
 import { initGuide, openGuide, typeChips, shelfNote } from './guide.js';
+import { sendLog, logPageView, setLogPage, setLogToken, startTimer } from './logger.js';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -55,9 +56,12 @@ function go(name) {
   }
   hideSnack();
   window.scrollTo(0, 0);
+  logPageView(name);
   if (name === 'items') renderItems();
   if (name === 'trash') openTrash();
 }
+// 설정·로그인 화면을 닫으면 로그의 화면 이름을 뒤에 있던 화면으로 되돌려요
+const restoreLogPage = () => setLogPage(document.querySelector('.screen:not([hidden])')?.id);
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]'), t = e.target.closest('[data-tab]');
   if (g) go(g.dataset.go);
@@ -276,6 +280,7 @@ async function recognizePhotos() {
   $('btnManualAfter').hidden = true;
   setBusy(true);
   const soft = setTimeout(() => { if (my === recToken) $('btnManualAfter').hidden = false; }, RECOGNIZE_SOFT_TIMEOUT_MS);
+  const took = startTimer();
   const ctl = new AbortController();
   const hard = setTimeout(() => ctl.abort(), RECOGNIZE_HARD_TIMEOUT_MS);
   try {
@@ -283,6 +288,10 @@ async function recognizePhotos() {
     if (my !== recToken) return;
     const result = useDemo() ? await recognizeDemo() : await recognizeWithAI(photos.map((p) => p.file), ctl.signal);
     if (my !== recToken) return; // 사용자가 이미 직접 입력으로 넘어감
+    if (!useDemo()) {
+      if (result?.is_cosmetic === false) sendLog('photo_not_cosmetic', { level: 'warn', durationMs: took() });
+      else sendLog('photo_recognize', { durationMs: took() });
+    }
     if (result?.is_cosmetic === false) {
       // 화장품이 아니면 확인 화면으로 넘어가지 않고 여기서 알려요 (아무 값도 채우지 않음)
       setBusy(false);
@@ -564,9 +573,11 @@ $('form').addEventListener('submit', async (e) => {
   };
   const saveBtn = $('form').querySelector('[type=submit]');
   saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
+  const took = startTimer();
   try { await remote.saveProduct(item, { keepNotified: !!prev && prev.computed_expiry === item.computed_expiry }); }
   catch (err) { return formError(`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
   finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
+  sendLog(prev ? 'product_update' : 'product_create', { durationMs: took() });
   products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
 
   // 알림 권한은 지금 저장한 제품이 오늘 알림 날(7일 전·당일)일 때만 물어봐요. 그 외에는 설정에서 켤 수 있어요.
@@ -592,12 +603,16 @@ $('btnDelete').onclick = async () => {
 let trash = [];
 let trashLoad = 0; // 늦게 온 예전 응답이 새 목록을 덮어쓰지 않게
 async function moveToTrash(ids) {
+  const took = startTimer();
   await remote.trashProducts(ids);
+  if (ids.length) sendLog('product_trash', { durationMs: took() });
   products = products.filter((p) => !ids.includes(p.id));
   runChecks(); showPushUI();
 }
 async function restore(ids) {
+  const took = startTimer();
   const back = await remote.restoreProducts(ids);
+  sendLog('product_restore', { durationMs: took() });
   products = [...products.filter((p) => !ids.includes(p.id)), ...back];
   trash = trash.filter((p) => !ids.includes(p.id));
   runChecks(); showPushUI();
@@ -675,7 +690,9 @@ $('trashList').onclick = (e) => {
   else if (confirmed(b, PURGE, '한 번 더 누르기')) changeTrash(b, () => purge([id]), '완전히 삭제했어요');
 };
 async function purge(ids) {
+  const took = startTimer();
   await remote.purgeProducts(ids);
+  if (ids.length) sendLog('product_purge', { durationMs: took() });
   trash = trash.filter((p) => !ids.includes(p.id));
 }
 $('btnEmptyTrash').onclick = () => {
@@ -710,7 +727,9 @@ async function turnOnPush(btn) {
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = '켜는 중…';
   try {
+    const took = startTimer();
     await enablePush(); // 버튼을 누른 순간 바로 권한 창을 띄워야 해서 다른 작업보다 먼저 불러요
+    sendLog('push_enable', { durationMs: took() });
     pushOn = true; settings.pushOff = false; store.saveSettings(settings);
     showPushUI();
   } catch (e) {
@@ -726,9 +745,10 @@ function openSettings() {
   showPushUI();
   $('sWipe').textContent = WIPE;
   $('sheet').hidden = false;
+  logPageView('settings');
 }
 for (const b of document.querySelectorAll('.js-settings')) b.onclick = openSettings;
-$('sClose').onclick = () => { $('sheet').hidden = true; renderItems(); runChecks(); };
+$('sClose').onclick = () => { $('sheet').hidden = true; restoreLogPage(); renderItems(); runChecks(); };
 $('sheet').onclick = (e) => { if (e.target.id === 'sheet') $('sClose').onclick(); };
 $('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
 $('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings(settings); $('sToday').value = localToday(); };
@@ -738,13 +758,14 @@ $('pushBannerBtn').onclick = () => turnOnPush($('pushBannerBtn'));
 $('sPushTest').onclick = async () => {
   const b = $('sPushTest');
   b.disabled = true; b.textContent = '보내는 중…';
-  try { await sendTestPush(); $('sPerm').textContent = '테스트 알림을 보냈어요. 몇 초 안에 도착해요'; }
+  try { const took = startTimer(); await sendTestPush(); sendLog('push_test', { durationMs: took() }); $('sPerm').textContent = '테스트 알림을 보냈어요. 몇 초 안에 도착해요'; }
   catch (e) { $('sPerm').textContent = e.message; }
   finally { b.disabled = false; b.textContent = '테스트 알림 보내기'; }
 };
 $('sPushOff').onclick = async () => {
   $('sPushOff').disabled = true;
   await disablePush();
+  sendLog('push_disable');
   pushOn = false; settings.pushOff = true; store.saveSettings(settings);
   $('sPushOff').disabled = false;
   showPushUI();
@@ -771,7 +792,8 @@ function sampleProducts(t, sunDays = 9) {
 }
 $('sSample').onclick = async () => {
   const samples = sampleProducts(today());
-  try { await remote.saveProducts(samples); products.push(...samples); }
+  const took = startTimer();
+  try { await remote.saveProducts(samples); sendLog('sample_fill', { durationMs: took() }); products.push(...samples); }
   catch (err) { $('sSample').textContent = err.message; return; }
   $('sClose').onclick(); go('items');
 };
@@ -802,11 +824,12 @@ function showLogin(msg) {
   $('boot').hidden = true;
   $('app').hidden = true;
   $('login').hidden = false;
+  logPageView('login');
   $('loginErr').hidden = !msg;
   $('loginErr').textContent = msg || '';
   $('btnGoogle').disabled = false; $('btnBrowse').disabled = false;
 }
-$('loginBack').onclick = () => { setIntent(null); $('login').hidden = true; $('app').hidden = false; };
+$('loginBack').onclick = () => { setIntent(null); $('login').hidden = true; $('app').hidden = false; restoreLogPage(); };
 // 계정에 따라 달라지는 위쪽 표시
 function showAccountUI() {
   for (const b of document.querySelectorAll('.js-settings')) b.hidden = !session;
@@ -851,7 +874,7 @@ async function connect() {
   const s = await connectSupabase();
   if (!authWatching) {
     authWatching = true;
-    supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') enterVisitor(); });
+    supabase.auth.onAuthStateChange((event, s2) => { setLogToken(s2?.access_token); if (event === 'SIGNED_OUT') enterVisitor(); });
   }
   return s;
 }
@@ -874,18 +897,19 @@ async function startAuth() {
 $('bootRetry').onclick = () => (session ? enterApp(session) : startAuth());
 $('btnGoogle').onclick = async () => {
   $('btnGoogle').disabled = true;
-  try { if (!supabase) await connect(); await signInWithGoogle(); } // Google 화면으로 이동해요
+  try { if (!supabase) await connect(); sendLog('login_google_start'); await signInWithGoogle(); } // Google 화면으로 이동해요
   catch (e) { showLogin(e.message); }
 };
 $('btnBrowse').onclick = async () => {
   $('btnBrowse').disabled = true;
-  try { if (!supabase) await connect(); await enterApp(await browseWithoutLogin()); }
+  try { if (!supabase) await connect(); const took = startTimer(); const s = await browseWithoutLogin(); setLogToken(s?.access_token); sendLog('login_guest', { durationMs: took() }); await enterApp(s); }
   catch (e) { showLogin(e.message); }
 };
 $('guestLogin').onclick = async () => {
   const b = $('guestLogin');
   if (b.textContent === 'Google로 시작하기') { b.textContent = '지금 등록한 제품은 옮겨지지 않아요. 한 번 더 누르면 이동해요'; return; }
   await disablePush(); pushOn = false;
+  sendLog('logout');
   await signOut();
   showLogin();
   b.textContent = 'Google로 시작하기';
@@ -895,6 +919,7 @@ $('sLogout').onclick = async () => {
   if (isGuest(session) && b.textContent === '로그아웃') { b.textContent = '등록한 제품은 다시 볼 수 없어요. 한 번 더 누르면 나가요'; return; }
   $('sheet').hidden = true;
   await disablePush(); pushOn = false; // 다른 사람이 이 기기로 로그인해도 내 알림이 가지 않게
+  sendLog('logout');
   await signOut();
 };
 const authText = () => !session ? '계정: 로그인 안 됨'

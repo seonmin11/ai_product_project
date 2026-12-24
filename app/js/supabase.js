@@ -3,6 +3,7 @@
 // 개인정보 최소화: 앱은 로그인한 사람의 이메일·이름·프로필 사진을 화면에 보여 주거나 따로 저장하지 않아요.
 //                  서비스 데이터는 user_id(무작위 ID)로만 연결돼요.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
+import { initLogger, setLogToken, logApiError } from './logger.js';
 
 export let supabase = null;
 export let appConfig = {}; // /api/config 결과 (공개 값만)
@@ -13,9 +14,11 @@ export async function connectSupabase() {
   try {
     const r = await fetch('/api/config', { cache: 'no-store' });
     cfg = await r.json();
-  } catch { throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
+  } catch { logApiError('config', 'network'); throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
+  if (!cfg?.ok) logApiError('config', 'missing');
   if (!cfg?.ok) throw new Error(cfg?.error || 'Supabase 설정을 읽지 못했어요');
   appConfig = cfg;
+  initLogger(cfg.supabaseUrl, cfg.supabaseKey);
 
   supabase ??= createClient(cfg.supabaseUrl, cfg.supabaseKey, {
     auth: {
@@ -27,7 +30,9 @@ export async function connectSupabase() {
   });
 
   const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) logApiError('auth', error);
   if (error) throw new Error('로그인 상태를 확인하지 못했어요: ' + error.message);
+  setLogToken(session?.access_token);
   cleanAuthParams();
   return session;
 }
@@ -51,6 +56,7 @@ export async function signInWithGoogle() {
       queryParams: { prompt: 'select_account' }, // 여러 구글 계정 중 고를 수 있게
     },
   });
+  if (error) logApiError('auth', error);
   if (error) throw new Error('Google 로그인을 시작하지 못했어요: ' + error.message);
 }
 
@@ -62,6 +68,7 @@ export function browseWithoutLogin() {
     if (session) return session;
     const { data, error } = await supabase.auth.signInAnonymously();
     if (error) {
+      logApiError('auth', error);
       const m = String(error.message || '');
       if (/anonymous.*disabled/i.test(m)) throw new Error('지금은 둘러보기를 쓸 수 없어요. Google로 시작해 주세요');
       throw new Error('둘러보기를 시작하지 못했어요: ' + m);
