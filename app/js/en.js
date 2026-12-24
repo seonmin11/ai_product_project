@@ -55,7 +55,8 @@ export const EN = {
 
   // ---- 둘러보기 ----
   '제품 검색': 'Search products', '내가 쓰는 제품이 있나 찾아보세요': 'Search for a product you use', '전체': 'All',
-  '이런 제품들이 있어요': "Here's what's out there", '검색 결과 {0}개': 'Results: {0}', '사진 없음': 'No photo',
+  '이런 제품들이 있어요': "Here's what's out there", '검색 결과 {0}개': 'Results: {0}', '사진 없음': 'No photo', '국가': 'Country', '모든 국가': 'All countries', '{0} 제품 {1}개': '{0}: {1} products', '고른 조건에 맞는 제품이 없어요': 'Nothing matches these filters',
+  '바코드를 등록한 국가 기준이라, 만든 나라와 다를 수 있어요.': 'Based on where the barcode was registered, which may differ from where the product was made.', '(바코드 기준)': '(from barcode)',
   '찾는 제품이 없나요?': "Can't find yours?", '아직 없는 제품이에요': "We don't have this one yet",
   '내 제품으로 등록하면 사용기한을 똑같이 관리할 수 있어요.': 'Add it yourself and track its expiry just the same.',
   '사진 찍어 등록하기': 'Add with a photo', '직접 입력하기': 'Enter details myself',

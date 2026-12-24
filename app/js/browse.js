@@ -1,7 +1,7 @@
 // 둘러보기: Open Beauty Facts 제품을 사진으로 구경하고, 내가 쓰는 제품이 있는지 찾아요.
-// 검색은 Supabase 함수 browse_products가 해요 (supabase/migrations/20261224050000_browse_products.sql)
-import { CATEGORIES, BROWSE_FIRST, BROWSE_PAGE } from './config.js';
-import { tr, T, isEn } from './i18n.js';
+// 검색은 Supabase 함수 browse_products가 해요 (supabase/migrations/20261224060000_browse_country.sql)
+import { CATEGORIES, BROWSE_FIRST, BROWSE_PAGE, COUNTRY_MIN } from './config.js';
+import { tr, T, isEn, lang } from './i18n.js';
 import { logApiError } from './logger.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +25,14 @@ export function altQuery(q) {
 // 화면 언어에 맞는 이름. 번역이 없으면 원래 이름
 export const productName = (p, en = isEn) => (en ? p.name_en : p.name_ko) || p.name_original;
 export const brandName = (p, en = isEn) => (en ? p.brand_en : p.brand_ko) || p.brand_original || '';
+// 국가 코드(ISO 두 글자) → 화면 언어의 이름. 바코드 앞자리로 정한 국가예요
+const COUNTRY_NAMES = { ko: { KR: '한국', HK: '홍콩', MO: '마카오' }, en: { HK: 'Hong Kong', MO: 'Macao' } };
+export function countryName(code, l = lang) {
+  if (!code) return '';
+  try { return COUNTRY_NAMES[l][code] || new Intl.DisplayNames([l], { type: 'region' }).of(code); } catch { return code; }
+}
+// 고를 국가 목록: 한국을 맨 앞에, 나머지는 제품이 많은 순서. 제품이 너무 적은 국가는 빼요
+export const countryList = (rows) => rows.filter((r) => r.n >= COUNTRY_MIN).sort((a, b) => (b.country === 'KR') - (a.country === 'KR') || b.n - a.n);
 // 목록에서는 작은 사진(200px)을 써서 빨리 보여 줘요
 const thumb = (url) => String(url).replace(/\.400\.jpg$/, '.200.jpg');
 const photo = (p, small) => (p.image_url
@@ -32,7 +40,7 @@ const photo = (p, small) => (p.image_url
   + `<span class="nophoto">${tr('사진 없음')}</span>`;
 
 let opts = {};
-let q = '', cat = '', items = [], total = 0, run = 0, timer = 0, loaded = false;
+let q = '', cat = '', country = '', items = [], total = 0, run = 0, timer = 0, loaded = false;
 
 export function initBrowse(o) {
   opts = o;
@@ -44,6 +52,7 @@ export function initBrowse(o) {
     for (const x of $('bCats').children) x.setAttribute('aria-pressed', String(x === b));
     load();
   };
+  $('bCountry').onchange = () => { country = $('bCountry').value; load(); };
   $('bSearch').oninput = () => { clearTimeout(timer); timer = setTimeout(search, 350); };
   $('bForm').onsubmit = (e) => { e.preventDefault(); clearTimeout(timer); search(); $('bSearch').blur(); };
   $('bMore').onclick = () => load(true);
@@ -63,17 +72,28 @@ function search() {
 // 화면을 열 때: 처음이면 불러오고, 아니면 '관리 중' 표시만 새로 맞춰요
 export function showBrowse() { if (loaded) render(); else load(); }
 
+// 국가 목록은 한 번만 불러와요. 못 불러오면 고르는 칸을 숨겨 두고 다음에 다시 불러와요
+async function loadCountries(db) {
+  if ($('bCountry').options.length) return;
+  const { data, error } = await db.rpc('browse_countries');
+  if (error || !data || $('bCountry').options.length) return;
+  $('bCountry').innerHTML = `<option value="">${tr('모든 국가')}</option>` + countryList(data).map((r) => `<option value="${esc(r.country)}">${esc(countryName(r.country))} (${r.n.toLocaleString()})</option>`).join('');
+  $('bCountry').hidden = false;
+}
+
 async function load(more = false) {
   const my = ++run;
   if (!more) { items = []; total = 0; }
   $('bList').setAttribute('aria-busy', 'true');
   $('bErr').hidden = true; $('bRetry').hidden = true; $('bMore').hidden = true; $('bAsk').hidden = true;
+  $('bCountryNote').hidden = !country;
   $('bInfo').textContent = tr('불러오는 중…');
   if (!more) $('bList').innerHTML = '';
   try {
     const db = await opts.client();
+    loadCountries(db).catch(() => {});
     const { data, error } = await db.rpc('browse_products', {
-      p_q: q || null, p_alt: altQuery(q), p_category: cat || null, p_first: q ? null : BROWSE_FIRST, p_limit: BROWSE_PAGE, p_offset: items.length,
+      p_q: q || null, p_alt: altQuery(q), p_category: cat || null, p_first: q ? null : BROWSE_FIRST, p_limit: BROWSE_PAGE, p_offset: items.length, p_country: country || null,
     });
     if (my !== run) return; // 그사이 다른 검색을 했으면 버려요
     if (error) { logApiError('db_load', error); throw new Error(tr('제품을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요')); }
@@ -91,13 +111,13 @@ async function load(more = false) {
 
 function render() {
   const mine = opts.owned();
-  $('bInfo').textContent = !items.length ? '' : q ? T`검색 결과 ${total.toLocaleString()}개` : tr('이런 제품들이 있어요');
+  $('bInfo').textContent = !items.length ? '' : q ? T`검색 결과 ${total.toLocaleString()}개` : country ? T`${countryName(country)} 제품 ${total.toLocaleString()}개` : tr('이런 제품들이 있어요');
   $('bList').innerHTML = items.map((p) => `<button type="button" class="pcard" data-code="${esc(p.barcode)}">
       <span class="pphoto">${photo(p, true)}${mine.has(p.barcode) ? `<span class="pmine">${tr('관리 중')}</span>` : ''}</span>
       <span class="pmeta">${esc([brandName(p), tr(p.category)].filter(Boolean).join(' · '))}</span><span class="pname">${esc(productName(p))}</span></button>`).join('');
   $('bMore').hidden = items.length >= total;
   $('bAsk').hidden = !q && items.length > 0;
-  $('bAskTitle').textContent = items.length ? tr('찾는 제품이 없나요?') : tr('아직 없는 제품이에요');
+  $('bAskTitle').textContent = items.length ? tr('찾는 제품이 없나요?') : cat || country ? tr('고른 조건에 맞는 제품이 없어요') : tr('아직 없는 제품이에요');
 }
 
 // 제품 자세히 보기
@@ -109,6 +129,8 @@ export function renderProduct(p, owned) {
   $('pOriginal').textContent = productName(p) === p.name_original ? '' : p.name_original;
   $('pOriginal').hidden = !$('pOriginal').textContent;
   $('pPao').textContent = p.pao_months ? T`${p.pao_months}개월` : tr('등록된 정보 없음');
+  $('pCountry').textContent = countryName(p.country);
+  $('pCountryRow').hidden = !p.country;
   $('pHave').textContent = owned ? tr('내 화장품에서 보기') : tr('나도 있어요');
   $('pAgain').hidden = !owned;
 }
