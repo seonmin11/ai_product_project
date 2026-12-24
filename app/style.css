@@ -688,3 +688,31 @@ html[data-pal=m][data-c=x] .use.no,html[data-pal=m][data-c=x] .s-expired .dday{b
 html[data-pal=m][data-c=x] .loginbox .jar .j-lid{fill:var(--p)}
 html[data-pal=m][data-c=x] .loginbox .jar .j-body{fill:none;stroke:var(--p)}
 html[data-pal=m][data-c=x] .loginbox .jar .j-txt{fill:var(--p-strong)}
+
+/* ===== 하단 메뉴 바 · 휴지통 (2026-12-24 선민) ===== */
+@font-face{font-family:"uicons-solid-rounded";src:url("fonts/uicons-sr-subset.woff2") format("woff2");font-display:block}
+:root{--tabbar:calc(60px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:520px;height:var(--tabbar);margin:0 auto;padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #e7e7ea}
+.tabbar button{display:grid;justify-items:center;align-content:center;gap:4px;background:none;border:0;padding:0;font-size:13px;font-weight:600;color:#5f6068}
+.tabbar .fi{font-size:22px}
+.t-home:before{content:"\f7b8"}.t-list:before{content:"\f8c4"}.t-trash:before{content:"\fe17"}.fi-rr-undo:before{content:"\fe6b"}
+/* 고른 메뉴는 채운 아이콘 + 대표 색 */
+.tabbar [aria-current]{color:var(--p-strong);font-weight:800}
+html[data-pal=m] .tabbar [aria-current] .fi{font-family:"uicons-solid-rounded"!important;color:var(--p)!important}
+.tabbar [aria-current] .t-home:before{content:"\f7ad"}.tabbar [aria-current] .t-list:before{content:"\f8b7"}.tabbar [aria-current] .t-trash:before{content:"\fddf"}
+/* 등록 버튼은 메뉴 바 바로 위에 */
+.tabscreen .dock{bottom:var(--tabbar);padding-bottom:12px}
+.tabscreen .list{padding-bottom:calc(var(--tabbar) + 100px)}
+#trash .list{padding-bottom:calc(var(--tabbar) + 24px)}
+.blank{margin:32px 8px;text-align:center;line-height:1.6;color:var(--muted);word-break:keep-all}
+.trashnote{margin:6px 0 4px;font-size:15px;color:#5f6068;word-break:keep-all}
+#btnEmptyTrash{min-height:44px;padding:8px 14px;font-size:15px}
+.tcard{display:grid;gap:4px;border:1px solid var(--line2);border-radius:18px;padding:14px 16px}
+.tcard .name{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.tcard .meta{font-size:14px;color:#5f6068}
+.tacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tacts button{min-height:44px;padding:8px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
+.tacts [data-act=purge]{color:#5f6068}
+.snack{position:fixed;left:16px;right:16px;bottom:calc(var(--tabbar) + 12px);z-index:6;max-width:488px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 8px 6px 18px;border-radius:14px;background:#2b2b31;color:#fff;font-size:15px}
+.snack button{min-height:44px;padding:0 12px;background:none;border:0;color:#e3b5fa;font-weight:800;white-space:nowrap}
+.snack.updock{bottom:calc(var(--tabbar) + 82px)}

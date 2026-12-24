@@ -96,12 +96,27 @@ export async function saveProducts(items, { keepNotified = false } = {}) {
 }
 export const saveProduct = (item, opts) => saveProducts([item], opts);
 
-export async function deleteProduct(id) {
-  const { error } = await supabase.from('products').delete().eq('id', id);
-  if (error) throw new Error('삭제하지 못했어요: ' + error.message);
+// ---- 휴지통: 지우지 않고 상태만 '버림(discarded)'으로 바꿔요. 삭제한 날짜는 DB가 적어요 (db/trash.sql) ----
+export async function trashProducts(ids) {
+  if (!ids.length) return;
+  const { error } = await supabase.from('products').update({ status: 'discarded' }).in('id', ids);
+  if (error) throw new Error('휴지통으로 옮기지 못했어요: ' + error.message);
 }
-
-export async function deleteAllProducts() {
-  const { error } = await supabase.from('products').delete().not('id', 'is', null);
+export async function restoreProducts(ids) {
+  await categories();
+  const { data, error } = await supabase.from('products').update({ status: 'active' }).in('id', ids).select(COLS);
+  if (error) throw new Error('되돌리지 못했어요: ' + error.message);
+  return data.map((r) => fromRow(r, catById.get(r.category_id)));
+}
+export async function loadTrash() {
+  await categories();
+  const { data, error } = await supabase.from('products').select(COLS + ', discarded_at').eq('status', 'discarded').order('discarded_at', { ascending: false });
+  if (error) throw new Error('휴지통을 불러오지 못했어요: ' + error.message);
+  return data.map((r) => ({ ...fromRow(r, catById.get(r.category_id)), discarded_at: r.discarded_at }));
+}
+// 완전히 삭제: 휴지통에 있는 제품만 지울 수 있어요. ids: 화면에 보이는 휴지통 제품
+export async function purgeProducts(ids) {
+  if (!ids.length) return;
+  const { error } = await supabase.from('products').delete().eq('status', 'discarded').in('id', ids);
   if (error) throw new Error('지우지 못했어요: ' + error.message);
 }

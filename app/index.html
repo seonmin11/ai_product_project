@@ -38,13 +38,27 @@
   </div>
 </section>
 <div id="app" hidden>
-  <!-- 화면 1. 홈 -->
-  <section id="home" class="screen">
+  <!-- 화면 1. 홈: 종류별 사용기간 안내 (로그인 전후 같은 화면) -->
+  <section id="home" class="screen tabscreen">
     <header class="top">
       <div class="bar">
         <h1>화장품 기한 알리미</h1>
-        <button id="btnSettings" class="iconbtn i-set" aria-label="설정"><span class="chip"><i class="fi fi-rr-settings ic" aria-hidden="true"></i></span></button>
-        <button id="btnLogin" class="link" type="button" hidden>로그인</button>
+        <button type="button" class="iconbtn i-set js-settings" aria-label="설정"><span class="chip"><i class="fi fi-rr-settings ic" aria-hidden="true"></i></span></button>
+        <button class="link js-login" type="button" hidden>로그인</button>
+      </div>
+    </header>
+    <h2 class="sect">화장품, 언제까지 써도 될까요?</h2>
+    <main id="starter" class="list"></main>
+    <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+  </section>
+
+  <!-- 화면 1-2. 목록: 등록한 제품 전체 -->
+  <section id="items" class="screen tabscreen" hidden>
+    <header class="top">
+      <div class="bar">
+        <h1>내 화장품</h1>
+        <button type="button" class="iconbtn i-set js-settings" aria-label="설정"><span class="chip"><i class="fi fi-rr-settings ic" aria-hidden="true"></i></span></button>
+        <button class="link js-login" type="button" hidden>로그인</button>
       </div>
       <div id="week" class="week" aria-hidden="true"></div>
       <div id="summary" class="summary"></div>
@@ -56,14 +70,25 @@
       <button id="alertBtn" class="alertbtn i-bell" aria-expanded="false"><span class="chip"><i class="fi fi-rr-bell ic" aria-hidden="true"></i></span><span class="dot"></span><span id="alertTxt"></span><span id="alertArrow">펼치기</span></button>
       <div id="toasts" class="toasts" aria-live="polite" hidden></div>
     </div>
-    <h2 id="listTitle" class="sect">내 화장품</h2>
+    <h2 id="listTitle" class="sect">만료일이 가까운 순서</h2>
     <main id="list" class="list"></main>
-    <div class="dock"><button id="btnAdd" class="primary big addbtn"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+    <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+  </section>
+
+  <!-- 화면 1-3. 휴지통 -->
+  <section id="trash" class="screen tabscreen" hidden>
+    <header class="top">
+      <div class="bar"><h1>휴지통</h1><button id="btnEmptyTrash" class="secondary" type="button" hidden>휴지통 비우기</button></div>
+      <p class="trashnote">삭제한 제품은 30일 동안 보관한 뒤 자동으로 지워요.</p>
+      <p id="trashGuest" class="guestbanner" hidden>로그인 없이 쓰는 중이라, 쓰기 시작한 지 30일이 되면 휴지통에 있는 제품도 함께 지워져요.</p>
+      <p id="trashErr" class="err" role="alert" hidden></p>
+    </header>
+    <main id="trashList" class="list"></main>
   </section>
 
   <!-- 사용기한 가이드 (로그인·등록 없이 볼 수 있어요) -->
   <section id="guide" class="screen" hidden>
-    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>화장품 사용기한 가이드</h2></header>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>화장품 사용기한 가이드</h2></header>
     <main class="pad guide">
       <div class="gtabs"><button type="button" data-gtab="period" aria-pressed="true">종류별 사용기간</button><button type="button" data-gtab="spoil" aria-pressed="false">변질 확인법</button></div>
       <div id="gPeriod">
@@ -112,7 +137,7 @@
 
   <!-- 예시로 둘러보기 (저장하지 않아요) -->
   <section id="sample" class="screen" hidden>
-    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>예시로 둘러보기</h2></header>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>예시로 둘러보기</h2></header>
     <main>
       <div class="pad samplehead">
         <p class="tip">제품을 등록하면 이렇게 보여요. 예시라서 저장되지 않아요.</p>
@@ -126,7 +151,7 @@
 
   <!-- 화면 2. 사진 등록 -->
   <section id="capture" class="screen" hidden>
-    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>사진으로 등록</h2></header>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>사진으로 등록</h2></header>
     <main class="pad">
       <p id="modeBadge" class="badge"></p>
       <p class="tip">제품명, 날짜, 뚜껑 열린 통 그림(12M)이 함께 나오도록 올려주세요. 날짜는 바닥면에 있을 수 있어요. (최대 3장)</p>
@@ -149,7 +174,7 @@
 
   <!-- 화면 3. 확인·수정 -->
   <section id="edit" class="screen" hidden>
-    <header class="sub"><button class="back ghost" data-go="home" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
     <form id="form" class="pad form" novalidate>
       <p id="aiNote" class="badge checknote" role="note" hidden></p>
       <div class="field" data-f="product_name"><label for="fName">제품명</label><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
@@ -168,6 +193,14 @@
       </div>
     </form>
   </section>
+
+  <!-- 하단 메뉴 바 -->
+  <nav id="tabbar" class="tabbar" aria-label="화면 이동">
+    <button type="button" data-tab="home"><i class="fi t-home" aria-hidden="true"></i>홈</button>
+    <button type="button" data-tab="items"><i class="fi t-list" aria-hidden="true"></i>목록</button>
+    <button type="button" data-tab="trash"><i class="fi t-trash" aria-hidden="true"></i>휴지통</button>
+  </nav>
+  <div id="snack" class="snack" role="status" aria-live="polite" hidden><span id="snackMsg"></span><button id="snackUndo" type="button">되돌리기</button></div>
 
   <!-- 설정 -->
   <div id="sheet" class="sheet" hidden>

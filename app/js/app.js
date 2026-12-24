@@ -10,6 +10,7 @@ import { showDueAlerts, askPermission, permission, isDueDay, resetShown } from '
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
+import { trashInfo } from './trash.js';
 import { initGuide, openGuide, typeChips, shelfNote } from './guide.js';
 
 {
@@ -41,14 +42,29 @@ async function ensureBackend() {
 }
 
 // ---------- 화면 전환 ----------
+const TABS = ['home', 'items', 'trash'];
+let lastTab = 'home'; // 안쪽 화면(등록·가이드 등)에서 '뒤로'를 누르면 돌아갈 메뉴
 function go(name) {
+  if (name === 'back') name = lastTab;
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== name;
+  const isTab = TABS.includes(name);
+  if (isTab) lastTab = name;
+  $('tabbar').hidden = !isTab;
+  for (const b of $('tabbar').querySelectorAll('[data-tab]')) {
+    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  }
+  hideSnack();
   window.scrollTo(0, 0);
-  if (name === 'home') renderHome();
+  if (name === 'items') renderItems();
+  if (name === 'trash') openTrash();
 }
-document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-go]'), t = e.target.closest('[data-tab]');
+  if (g) go(g.dataset.go);
+  else if (t) go(t.dataset.tab);
+});
 
-// ---------- 화면 1. 홈 ----------
+// ---------- 화면 1. 홈(사용기간 안내) · 목록 ----------
 function sortKey(p) {
   if (p.computed_expiry) return p.computed_expiry;
   return '9999-99-99';
@@ -62,7 +78,7 @@ function catGroup(c) {
   return 'etc';
 }
 const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>관리 중</span><span class="stat p-soon"><b>${soon}</b>곧 만료</span><span class="stat p-exp"><b>${exp}</b>만료</span>`;
-// 등록한 제품이 없을 때(로그인 전 포함): 등록하지 않아도 볼 수 있는 가이드와 예시를 보여 줘요
+// 홈: 등록하지 않아도 볼 수 있는 가이드와 예시. 로그인 전후에 같은 화면이에요 (선민 2026-12-24)
 const starterHTML = () => `<div class="starter">
   <p class="fine">종류를 누르면 개봉 후 사용기간을 바로 알려 드려요.</p>
   <div class="gchips">${typeChips()}</div>
@@ -80,7 +96,7 @@ function cardHTML(p, t, tag = 'button') {
       <span class="cat c-${catGroup(p.category)}">${esc(p.category)}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(s.label)}</span>` : ''}</span><br><span class="basis">${esc(p.basis || '')}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? ' · 검색으로 찾은 값' : p.pao_source === 'ai' ? ' · AI가 알려 준 값' : p.pao_source === 'default' ? ' · 종류별 기본값' : '') : ''}</span></span>
       <span class="dday">${p.basis_state === 'need_input' ? '입력 필요' : s.status === 'expired' ? '사용금지' : '사용가능'}</span></${tag}>`;
 }
-function renderHome(highlightId) {
+function renderItems(highlightId) {
   const real = today();
   const t = real;
   const list = [...products].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.created_at.localeCompare(b.created_at));
@@ -93,8 +109,8 @@ function renderHome(highlightId) {
   $('testBanner').hidden = !settings.testToday;
   $('testBanner').textContent = `테스트 날짜 사용 중: 오늘 = ${t}`;
 
-  $('listTitle').textContent = list.length ? '내 화장품' : '화장품, 언제까지 써도 될까요?';
-  if (!list.length) { $('list').innerHTML = starterHTML(); return; }
+  $('listTitle').hidden = !list.length;
+  if (!list.length) { $('list').innerHTML = '<p class="blank">아직 등록한 제품이 없어요.<br>등록하면 만료일이 가까운 순서로 보여요.</p>'; return; }
   $('list').innerHTML = list.map((p) => cardHTML(p, t)).join('');
   for (const c of $('list').querySelectorAll('.card')) c.onclick = () => openEdit(products.find((p) => p.id === c.dataset.id));
   if (highlightId) highlight(highlightId);
@@ -111,7 +127,7 @@ function highlight(id) {
   if (!el) return;
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function focusProduct(id) { go('home'); renderHome(id); }
+function focusProduct(id) { go('items'); renderItems(id); }
 
 function toast(msg, id) {
   const b = document.createElement('button');
@@ -170,20 +186,21 @@ function startRegister(prefill) {
   else if (prefill) openPrefilled(prefill);
   else openCapture();
 }
-$('btnAdd').onclick = () => startRegister();
+$('starter').innerHTML = starterHTML();
+for (const b of document.querySelectorAll('.js-add')) b.onclick = () => startRegister();
 $('btnSampleAdd').onclick = () => startRegister();
-$('btnLogin').onclick = () => showLogin();
+for (const b of document.querySelectorAll('.js-login')) b.onclick = () => showLogin();
 
 // ---------- 가이드 · 예시 (로그인 없이) ----------
 initGuide({ today, onRegister: startRegister });
 // from: 가이드에서 '뒤로'를 누르면 돌아갈 화면. 등록 중에 열었으면 입력하던 내용이 그대로 있는 등록 화면으로 돌아가요
-function showGuide(opts, from = 'home') {
+function showGuide(opts, from = 'back') {
   document.querySelector('#guide .back').dataset.go = from;
   $('gRegister').hidden = from === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
   go('guide'); openGuide(opts);
 }
 $('spoilLink').onclick = () => showGuide({ tab: 'spoil' }, 'edit');
-$('list').addEventListener('click', (e) => {
+$('starter').addEventListener('click', (e) => {
   const type = e.target.closest('[data-type]'), start = e.target.closest('[data-start]');
   if (type) showGuide({ type: type.dataset.type });
   else if (start?.dataset.start === 'spoil') showGuide({ tab: 'spoil' });
@@ -554,21 +571,116 @@ $('form').addEventListener('submit', async (e) => {
 
   // 알림 권한은 지금 저장한 제품이 오늘 알림 날(7일 전·당일)일 때만 물어봐요. 그 외에는 설정에서 켤 수 있어요.
   if (!pushOn && isDueDay(item, today()) && permission() === 'default') { await askPermission(); await refreshPush(); }
-  go('home');
-  renderHome(item.id);
+  go('items');
+  renderItems(item.id);
   runChecks();
   showPushUI();
 });
 
+// 삭제: 한 번 누르면 휴지통으로 옮기고 '되돌리기'를 띄워요 (선민 2026-12-24)
 $('btnDelete').onclick = async () => {
-  const b = $('btnDelete');
-  if (b.textContent === '삭제') { b.textContent = '한 번 더 누르면 삭제돼요'; return; }
+  const b = $('btnDelete'), id = editingId;
   b.disabled = true;
-  try { await remote.deleteProduct(editingId); }
-  catch (err) { $('formErr').textContent = err.message; $('formErr').hidden = false; b.textContent = '삭제'; return; }
+  try { await moveToTrash([id]); }
+  catch (err) { $('formErr').textContent = err.message; $('formErr').hidden = false; return; }
   finally { b.disabled = false; }
-  products = products.filter((p) => p.id !== editingId);
-  go('home');
+  go('items');
+  showSnack('휴지통으로 옮겼어요', [id]);
+};
+
+// ---------- 휴지통 ----------
+let trash = [];
+let trashLoad = 0; // 늦게 온 예전 응답이 새 목록을 덮어쓰지 않게
+async function moveToTrash(ids) {
+  await remote.trashProducts(ids);
+  products = products.filter((p) => !ids.includes(p.id));
+  runChecks(); showPushUI();
+}
+async function restore(ids) {
+  const back = await remote.restoreProducts(ids);
+  products = [...products.filter((p) => !ids.includes(p.id)), ...back];
+  trash = trash.filter((p) => !ids.includes(p.id));
+  runChecks(); showPushUI();
+}
+
+// 아래쪽에 잠깐 뜨는 안내. undoIds가 있으면 '되돌리기' 버튼도 보여요
+let snackTimer = 0, snackIds = [];
+function hideSnack() { clearTimeout(snackTimer); $('snack').hidden = true; }
+function showSnack(msg, undoIds = []) {
+  hideSnack();
+  snackIds = undoIds;
+  $('snackMsg').textContent = msg;
+  $('snackUndo').hidden = !undoIds.length;
+  $('snack').classList.toggle('updock', lastTab !== 'trash'); // 등록 버튼을 가리지 않게 그 위에
+  $('snack').hidden = false;
+  snackTimer = setTimeout(hideSnack, undoIds.length ? 8000 : 3000);
+}
+$('snackUndo').onclick = async () => {
+  const ids = snackIds;
+  hideSnack();
+  try { await restore(ids); } catch (e) { showSnack(e.message); return; }
+  if (lastTab === 'items') renderItems();
+  if (lastTab === 'trash') renderTrash();
+  showSnack('목록으로 되돌렸어요');
+};
+
+const EMPTY_TRASH = '휴지통 비우기', PURGE = '완전히 삭제';
+function trashError(msg) { $('trashErr').hidden = !msg; $('trashErr').textContent = msg || ''; }
+function renderTrash() {
+  $('btnEmptyTrash').hidden = !trash.length;
+  $('btnEmptyTrash').textContent = EMPTY_TRASH;
+  $('trashList').innerHTML = trash.map((p) => `<div class="tcard" data-id="${esc(p.id)}">
+      <span class="name">${esc(p.product_name || p.category)}</span>
+      <span class="meta">${esc(p.category)} · ${esc(trashInfo(p.discarded_at).text)}</span>
+      <span class="tacts"><button type="button" class="secondary" data-act="restore"><i class="fi fi-rr-undo" aria-hidden="true"></i>되돌리기</button><button type="button" class="secondary" data-act="purge">${PURGE}</button></span></div>`).join('')
+    || '<p class="blank">휴지통이 비어 있어요</p>';
+}
+async function openTrash() {
+  const my = ++trashLoad;
+  trashError('');
+  $('trashGuest').hidden = !isGuest(session);
+  if (!session) { trash = []; renderTrash(); return; }
+  if (trash.length) renderTrash();
+  else { $('btnEmptyTrash').hidden = true; $('trashList').innerHTML = '<p class="blank">불러오는 중…</p>'; }
+  try {
+    const items = await remote.loadTrash();
+    if (my !== trashLoad) return;
+    trash = items; renderTrash();
+  } catch (e) {
+    if (my !== trashLoad) return;
+    trashError(e.message);
+    if (!trash.length) $('trashList').innerHTML = '<button type="button" class="secondary big" data-act="reload">다시 불러오기</button>';
+  }
+}
+// 되돌릴 수 없는 버튼은 두 번 눌러야 실행돼요. 첫 번째로 누르면 문구를 바꾸고 false
+function confirmed(b, label, ask) {
+  if (b.textContent === ask) return true;
+  b.textContent = ask;
+  setTimeout(() => { if (b.textContent === ask) b.textContent = label; }, 4000);
+  return false;
+}
+async function changeTrash(b, work, done) {
+  trashLoad++; // 불러오는 중이던 예전 목록은 버려요
+  trashError(''); b.disabled = true;
+  try { await work(); renderTrash(); showSnack(done); }
+  catch (e) { trashError(e.message); renderTrash(); window.scrollTo(0, 0); }
+  finally { b.disabled = false; }
+}
+$('trashList').onclick = (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'reload') { openTrash(); return; }
+  const id = b.closest('.tcard').dataset.id;
+  if (b.dataset.act === 'restore') changeTrash(b, () => restore([id]), '목록으로 되돌렸어요');
+  else if (confirmed(b, PURGE, '한 번 더 누르기')) changeTrash(b, () => purge([id]), '완전히 삭제했어요');
+};
+async function purge(ids) {
+  await remote.purgeProducts(ids);
+  trash = trash.filter((p) => !ids.includes(p.id));
+}
+$('btnEmptyTrash').onclick = () => {
+  const b = $('btnEmptyTrash');
+  if (confirmed(b, EMPTY_TRASH, '한 번 더 누르면 비워요')) changeTrash(b, () => purge(trash.map((p) => p.id)), '휴지통을 비웠어요');
 };
 
 // ---------- 설정 ----------
@@ -606,16 +718,17 @@ async function turnOnPush(btn) {
     $('pushBannerText').textContent = e.message;
   } finally { btn.disabled = false; btn.textContent = label; }
 }
+const WIPE = '모든 데이터 지우기';
 function openSettings() {
   $('sToday').value = today();
   $('sMode').value = settings.recognizeMode;
   $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : backend.unreachable ? 'AI 서버에 아직 연결하지 못했어요 (사진을 인식할 때 다시 연결해요)' : 'AI 서버 없음: 데모로 동작해요';
   showPushUI();
-  $('sWipe').textContent = '모든 데이터 지우기';
+  $('sWipe').textContent = WIPE;
   $('sheet').hidden = false;
 }
-$('btnSettings').onclick = openSettings;
-$('sClose').onclick = () => { $('sheet').hidden = true; renderHome(); runChecks(); };
+for (const b of document.querySelectorAll('.js-settings')) b.onclick = openSettings;
+$('sClose').onclick = () => { $('sheet').hidden = true; renderItems(); runChecks(); };
 $('sheet').onclick = (e) => { if (e.target.id === 'sheet') $('sClose').onclick(); };
 $('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
 $('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings(settings); $('sToday').value = localToday(); };
@@ -660,24 +773,27 @@ $('sSample').onclick = async () => {
   const samples = sampleProducts(today());
   try { await remote.saveProducts(samples); products.push(...samples); }
   catch (err) { $('sSample').textContent = err.message; return; }
-  $('sClose').onclick();
+  $('sClose').onclick(); go('items');
 };
+// 목록의 제품만 모두 휴지통으로 옮겨요. 휴지통은 '휴지통 비우기'로 따로 비워요 (선민 2026-12-24)
 $('sWipe').onclick = async () => {
   const b = $('sWipe');
-  if (b.textContent === '모든 데이터 지우기') { b.textContent = '한 번 더 누르면 모두 지워져요'; return; }
-  try { await remote.deleteAllProducts(); products = []; }
+  if (b.textContent === WIPE) { b.textContent = '한 번 더 누르면 모두 휴지통으로 가요'; return; }
+  const ids = products.map((p) => p.id);
+  try { await moveToTrash(ids); }
   catch (err) { b.textContent = err.message; return; }
-  $('sClose').onclick();
+  $('sClose').onclick(); go('items');
+  showSnack(ids.length ? `${ids.length}개를 휴지통으로 옮겼어요` : '목록에 제품이 없어요', ids);
 };
 
-// ---------- 알림 클릭 → 홈에서 해당 제품 강조 ----------
+// ---------- 알림 클릭 → 목록에서 해당 제품 강조 ----------
 navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.type === 'focus') focusProduct(e.data.id); });
 const focusParam = new URLSearchParams(location.search).get('focus');
 
 // ---------- 시작 ----------
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* 미리보기 환경 등 */ }
 setInterval(() => { if (session) runChecks(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && session) { renderHome(); runChecks(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && session) { renderItems(); runChecks(); } });
 detectBackend().then((b) => { if (backend.unreachable) backend = b; });
 
 // ---------- 로그인 (Google로 시작 / 로그인 없이 둘러보기) ----------
@@ -693,20 +809,20 @@ function showLogin(msg) {
 $('loginBack').onclick = () => { setIntent(null); $('login').hidden = true; $('app').hidden = false; };
 // 계정에 따라 달라지는 위쪽 표시
 function showAccountUI() {
-  $('btnSettings').hidden = !session;
-  $('btnLogin').hidden = !!session;
+  for (const b of document.querySelectorAll('.js-settings')) b.hidden = !session;
+  for (const b of document.querySelectorAll('.js-login')) b.hidden = !!session;
   $('guestBanner').hidden = !isGuest(session);
 }
 // 로그인 전: 가이드와 예시를 바로 볼 수 있는 첫 화면
 function enterVisitor() {
-  session = null; products = [];
+  session = null; products = []; trash = [];
   $('boot').hidden = true; $('login').hidden = true; $('sheet').hidden = true; $('app').hidden = false;
   $('toasts').innerHTML = ''; updateAlerts();
   showAccountUI(); showPushUI();
   go('home');
 }
 async function enterApp(s) {
-  session = s;
+  session = s; trash = [];
   $('login').hidden = true;
   $('boot').hidden = false; $('boot').classList.remove('err');
   $('bootMsg').textContent = '내 화장품을 불러오는 중…'; $('bootRetry').hidden = true;
@@ -721,8 +837,9 @@ async function enterApp(s) {
   $('boot').hidden = true;
   $('app').hidden = false;
   showAccountUI();
-  go('home');
-  renderHome(focusParam);
+  // 등록한 제품이 있으면 만료일을 바로 볼 수 있게 목록부터, 없으면 홈부터 보여 줘요
+  go(products.length ? 'items' : 'home');
+  if (focusParam) renderItems(focusParam);
   const intent = takeIntent();
   if (intent) startRegister(intent.prefill);
   if (focusParam) history.replaceState(null, '', location.pathname);
@@ -783,6 +900,6 @@ $('sLogout').onclick = async () => {
 const authText = () => !session ? '계정: 로그인 안 됨'
   : isGuest(session) ? '계정: 로그인 없이 쓰는 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)'
   : '계정: Google로 로그인됨';
-$('btnSettings').addEventListener('click', () => { $('sAuth').textContent = authText(); $('sLogout').textContent = '로그아웃'; });
+for (const b of document.querySelectorAll('.js-settings')) b.addEventListener('click', () => { $('sAuth').textContent = authText(); $('sLogout').textContent = '로그아웃'; });
 startAuth();
 }

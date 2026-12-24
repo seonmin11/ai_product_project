@@ -20,6 +20,9 @@ export const UNOPENED_MONTHS = 36;
 // 만료 며칠 전에 미리 알릴지 (그날 하루만 알림, 이 기간 안이면 "곧 만료"로 표시)
 export const ALERT_DAYS_BEFORE = 7;
 
+// 휴지통 보관 기간(일). 바꾸려면 Supabase 예약 작업(db/trash.sql)도 함께 바꿔야 해요. (선민 2026-12-24)
+export const TRASH_DAYS = 30;
+
 // 이 시간이 지나도 인식 결과가 없으면 "직접 입력하기" 버튼을 보여 줘요
 export const RECOGNIZE_SOFT_TIMEOUT_MS = 5000;
 // 이 시간이 지나면 인식 요청을 끊어요
