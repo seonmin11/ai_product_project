@@ -1,4 +1,4 @@
-// 로그인·등록 없이 보는 사용기한 가이드 (종류별 사용기간 / 변질 확인법)
+// 로그인·등록 없이 보는 사용기한 가이드 (종류별 사용기간 / 변질 확인법 / 등록하는 법)
 import { GUIDE_TYPES, LABEL_STAT, SPOIL_SIGNS, SPOIL_SOURCES, BACTERIA_STUDY, KEEP_TIPS } from './guide-data.js';
 import { UNOPENED_MONTHS } from './config.js';
 import { addMonths, isDate, statusOf, getDefaultPao } from './expiry.js';
@@ -34,6 +34,7 @@ export function initGuide(opts) {
   $('gOpened').oninput = () => setOpened($('gOpened').value);
   $('gAgo').onclick = (e) => { const b = e.target.closest('[data-ago]'); if (b) setOpened(addMonths(getToday(), -Number(b.dataset.ago))); };
   $('gRegister').onclick = () => onRegister({ category: current.category, opened_date: validOpened() ? opened : null, pao_months: guideMonths(current) });
+  $('gHowAdd').onclick = () => onRegister();
   $('signs').innerHTML = SPOIL_SIGNS.map((s) => `<li class="sign"><b>${tr(s.title)}</b><small>${tr(s.desc)}</small>${s.note ? `<small class="signnote">${tr(s.note)}</small>` : ''}</li>`).join('');
   $('keepTips').innerHTML = KEEP_TIPS.map((t) => `<li>${tr(t)}</li>`).join('');
   $('spoilSrc').innerHTML = T`출처: ${SPOIL_SOURCES.map(link).join(', ')}`;
@@ -41,7 +42,7 @@ export function initGuide(opts) {
   $('labelStat').innerHTML = T`Open Beauty Facts에서 기간이 표시된 제품 ${LABEL_STAT.total.toLocaleString()}개(주로 해외 제품)를 보면 12개월 표시가 ${Math.round(LABEL_STAT.twelve / LABEL_STAT.total * 100)}%로 가장 많았어요.<br>${$('dataCredit').innerHTML}`; // 라이선스 표기: 설정 화면의 문구와 항상 같게
 }
 
-// 가이드를 열 때마다 처음 상태로 맞춰요. type: 고른 종류, tab: 'period' | 'spoil'
+// 가이드를 열 때마다 처음 상태로 맞춰요. type: 고른 종류, tab: 'period' | 'spoil' | 'how'
 export function openGuide({ type, tab = 'period' } = {}) {
   opened = '';
   $('gOpened').value = ''; $('gOpened').max = getToday();
@@ -53,6 +54,7 @@ function showTab(tab) {
   for (const b of document.querySelectorAll('[data-gtab]')) b.setAttribute('aria-pressed', String(b.dataset.gtab === tab));
   $('gPeriod').hidden = tab !== 'period';
   $('gSpoil').hidden = tab !== 'spoil';
+  $('gHow').hidden = tab !== 'how';
   window.scrollTo(0, 0);
 }
 

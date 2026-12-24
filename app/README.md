@@ -57,7 +57,7 @@ npm test
 | `js/storage.js` | 앱 설정을 기기 안에 저장 |
 | `js/categorize.js`, `js/cosmetic.js` | 제품명으로 카테고리 추측, 화장품인지 확인 |
 | `js/guide-data.js` | 사용기한 가이드 자료와 출처 (종류별 사용기간, 변질 확인법) |
-| `js/guide.js` | 로그인 없이 보는 가이드 화면 |
+| `js/guide.js` | 로그인 없이 보는 가이드 화면 (종류별 사용기간 · 변질 확인법 · 등록하는 법) |
 | `api/recognize.js` | AI 인식 서버 (Google Gemini, JSON 형식으로 응답 받음) |
 | `api/config.js` | 브라우저에 공개해도 되는 Supabase 설정 전달 |
 | `api/send-push.js`, `api/test-push.js` | 오전 8시 푸시 보내기, 테스트 알림 보내기 |

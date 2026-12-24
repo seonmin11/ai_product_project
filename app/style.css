@@ -623,8 +623,8 @@ html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
 .guide h3{font-size:18px;font-weight:800;margin:0 0 6px}
 .guide p{margin:0 0 8px}
 .guide a{color:inherit;text-underline-offset:2px}
-.gtabs{display:grid;grid-template-columns:1fr 1fr;margin-bottom:18px;border-bottom:1px solid var(--line2)}
-.gtabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:48px;color:var(--muted)}
+.gtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px;border-bottom:1px solid var(--line2)}
+.gtabs button{padding:0 2px;font-size:15px;line-height:1.3;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:48px;color:var(--muted)}
 .gtabs button[aria-pressed=true]{border-bottom-color:var(--p);color:var(--ink);font-weight:800}
 .gbox{border:1px solid var(--line2);border-radius:18px;padding:16px;margin-top:16px}
 .guide .gname{margin:0;font-weight:700}
@@ -820,3 +820,24 @@ html[lang=en] .tacts button,html[lang=en] .setpair button{font-size:14px;line-he
 .leave .check input{flex:none;accent-color:#a840d6}
 .leavebtns{display:grid;gap:10px}
 .leavebtns .danger:disabled{color:#5f6068;border-color:#dcdce2;background:#f6f7f9;opacity:1}
+/* ===== 가이드: 등록하는 법 (2026-12-24) ===== */
+.gway{display:grid;gap:16px;margin-top:14px;padding:18px 16px;border:1px solid var(--line2);border-radius:22px}
+.gway h3{margin:0}
+.gwayhead{display:flex;align-items:center;gap:12px}
+.gwayhead p{margin:0;font-size:14px;line-height:1.5;color:#5f6068}
+.gwayhead em{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:99px;background:#f7edfd;color:#8a2fb8;font-size:13px;font-weight:700;font-style:normal;line-height:20px;vertical-align:2px}
+.gwayic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#f6f7f9;color:#111}
+.gway ol{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:step}
+.gway li{counter-increment:step}
+.gway ol li{display:flex;gap:12px}
+.gway ol li:before{content:counter(step);flex:none;width:28px;height:28px;border-radius:99px;background:#f7edfd;color:#8a2fb8;font-size:15px;font-weight:800;line-height:28px;text-align:center}
+.gway ol b,.gfaq b{display:block;font-size:16px;font-weight:700;line-height:28px}
+.gway ol small,.gfaq small{display:block;font-size:14px;line-height:1.5;color:#5f6068}
+.gphoto{gap:12px;border:0;background:#f6f7f9}
+.gphoto p{margin:0;font-size:14px;line-height:1.5;color:#5f6068}
+.gphotorow{display:flex;align-items:center;gap:14px}
+.gphotorow svg{flex:none;width:88px;height:88px;padding:8px;border-radius:16px;background:#fff;fill:none;stroke:#222;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.gphotorow text{fill:#222;stroke:none;font-size:15px;font-weight:800}
+.gphotorow ul{margin:0;padding-left:18px;font-size:15px}
+.guide .gfaq p{margin:0 0 12px}
+#gHowAdd{margin-top:12px}
