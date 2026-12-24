@@ -51,6 +51,7 @@ npm test
 | `js/supabase.js` | Supabase 연결, 구글 로그인, 로그인 없이 등록 |
 | `js/remote.js` | 제품을 Supabase에 저장·조회, 휴지통으로 옮기기·되돌리기·완전히 삭제, 카테고리 기본 PAO 불러오기 |
 | `js/trash.js` | 휴지통 제품이 며칠 뒤 지워지는지 계산 |
+| `js/logger.js` | 서비스 로그 수집 `sendLog()` (개인정보·입력 원문은 보내지 않음). 배포 방법은 `docs/service-logs.md` |
 | `js/storage.js` | 앱 설정을 기기 안에 저장 |
 | `js/categorize.js`, `js/cosmetic.js` | 제품명으로 카테고리 추측, 화장품인지 확인 |
 | `js/guide-data.js` | 사용기한 가이드 자료와 출처 (종류별 사용기간, 변질 확인법) |

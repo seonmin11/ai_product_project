@@ -1,6 +1,7 @@
 // 사진 → AI 인식. 서버(api/recognize.js)가 없거나 API 키가 없으면 데모 모드로 동작해요.
 import { RECOGNIZE_ENDPOINT, IMAGE_MAX_SIDE, IMAGE_MAX_SIDE_MULTI } from './config.js';
 import { sanitizeRecognition } from './sanitize.js';
+import { logApiError, startTimer } from './logger.js';
 
 // unreachable: 서버가 늦거나 인터넷이 끊겨서 확인하지 못함 (서버가 없는 것과 달라요 → 데모로 바꾸지 않음)
 export async function detectBackend(ms = 3000) {
@@ -10,10 +11,10 @@ export async function detectBackend(ms = 3000) {
     const r = await fetch(RECOGNIZE_ENDPOINT, { signal: ctl.signal });
     clearTimeout(t);
     if (r.status === 404) return { ok: false, hasKey: false }; // 서버 자체가 없음 (미리보기 등)
-    if (!r.ok) return { ok: false, hasKey: false, unreachable: true };
+    if (!r.ok) { logApiError('ai_status', r, { level: 'warn' }); return { ok: false, hasKey: false, unreachable: true }; }
     const j = await r.json();
     return { ok: !!j.ok, hasKey: !!j.hasKey };
-  } catch { return { ok: false, hasKey: false, unreachable: true }; }
+  } catch (e) { logApiError('ai_status', e, { level: 'warn' }); return { ok: false, hasKey: false, unreachable: true }; }
 }
 
 // 사진을 줄여서 JPEG base64로 (원본은 어디에도 저장하지 않음)
@@ -36,8 +37,9 @@ async function toJpegBase64(file, maxSide) {
 export async function recognizeWithAI(files, signal) {
   const side = files.length > 1 ? IMAGE_MAX_SIDE_MULTI : IMAGE_MAX_SIDE;
   const images = [];
+  const took = startTimer();
   try { for (const f of files) images.push(await toJpegBase64(f, side)); }
-  catch { throw new Error('사진을 열 수 없어요'); }
+  catch { logApiError('recognize', 'decode', { level: 'warn' }); throw new Error('사진을 열 수 없어요'); }
   let r;
   try {
     r = await fetch(RECOGNIZE_ENDPOINT, {
@@ -45,10 +47,12 @@ export async function recognizeWithAI(files, signal) {
       body: JSON.stringify({ images, media_type: 'image/jpeg' }), signal,
     });
   } catch (e) {
+    logApiError('recognize', e, { durationMs: took() });
     if (e.name === 'AbortError') throw new Error('시간이 너무 오래 걸려요');
     throw new Error('네트워크에 연결할 수 없어요');
   }
   const j = await r.json().catch(() => ({}));
+  if (!r.ok) logApiError('recognize', r, { durationMs: took() });
   if (!r.ok) throw new Error(j.error || '인식에 실패했어요');
   return sanitizeRecognition(j);
 }
@@ -59,10 +63,10 @@ export async function checkNameWithAI(name) {
   const t = setTimeout(() => ctl.abort(), 10000);
   try {
     const r = await fetch(RECOGNIZE_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }), signal: ctl.signal });
-    if (!r.ok) return null;
+    if (!r.ok) { logApiError('name_check', r, { level: 'warn' }); return null; }
     const j = await r.json();
     return { is_cosmetic: j.is_cosmetic !== false, category: j.category || null };
-  } catch { return null; } finally { clearTimeout(t); }
+  } catch (e) { logApiError('name_check', e, { level: 'warn' }); return null; } finally { clearTimeout(t); }
 }
 
 // ---- 데모 모드: 사진을 실제로 읽지 않고, 예시 결과를 차례로 채워요 ----

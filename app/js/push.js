@@ -2,6 +2,7 @@
 // 알림을 켜면 이 기기의 "알림 발송용 주소와 암호화 키"만 Supabase에 저장해요. 이름·이메일은 저장하지 않아요.
 // 알림을 끄거나 로그아웃하면 이 기기의 등록을 지워요.
 import { supabase, appConfig } from './supabase.js';
+import { logApiError } from './logger.js';
 
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -36,6 +37,7 @@ async function subscribe(reg) {
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
   const j = sub.toJSON();
   const { error } = await supabase.rpc('register_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  if (error) logApiError('push', error);
   if (error) throw new Error('알림 등록을 저장하지 못했어요: ' + error.message);
   return sub;
 }
@@ -78,8 +80,9 @@ export async function sendTestPush() {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ endpoint: sub.endpoint }),
     });
-  } catch { throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
+  } catch { logApiError('test_push', 'network'); throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
   const j = await r.json().catch(() => ({}));
+  if (!j.ok) logApiError('test_push', r.ok ? 'unknown' : r);
   if (!j.ok) throw new Error(j.error || '테스트 알림을 보내지 못했어요');
 }
 

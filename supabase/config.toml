@@ -1,0 +1,5 @@
+project_id = "cosmetic-alarm"
+
+# 로그인 전 방문자도 로그를 보내서 플랫폼의 JWT 검사는 끄고, 함수 안에서 공개 키와 사용자 토큰을 직접 확인해요.
+[functions.service-logs]
+verify_jwt = false
