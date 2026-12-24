@@ -103,6 +103,7 @@ const SAMPLE_ROW = row('sample', tr('등록 예시 보기'), tr('등록하면 �
 const starterHTML = () => `<div class="starter">
   ${row('period', tr('화장품별 사용기간 보기'), tr('종류를 고르면 개봉 후 사용기간을 알려 드려요'))}
   ${row('spoil', tr('변질됐는지 확인하는 법'), tr('냄새, 색, 질감으로 확인해요'))}
+  ${row('how', tr('제품 등록하는 법'), tr('사진, 검색, 직접 입력 세 가지 방법을 알려 드려요'))}
   ${SAMPLE_ROW}</div>`;
 // 홈: 등록한 제품이 없을 때
 const EMPTY_LIST = `<p class="blank"><b>${tr('아직 등록한 제품이 없어요')}</b><br>${tr('등록하면 만료일이 가까운 순서로 보여요.')}</p><div class="starter">
@@ -239,7 +240,7 @@ let guideFrom = 'back';
 function showGuide(opts, from = 'back') {
   guideFrom = from;
   document.querySelector('#guide .back').dataset.go = from;
-  $('gRegister').hidden = from === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
+  $('gRegister').hidden = $('gHowAdd').hidden = from === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
   go('guide'); openGuide(opts);
 }
 $('spoilLink').onclick = () => showGuide({ tab: 'spoil' }, 'edit');
@@ -247,6 +248,7 @@ document.addEventListener('click', (e) => {
   const start = e.target.closest('[data-start]')?.dataset.start;
   if (start === 'period') showGuide({ tab: 'period' });
   else if (start === 'spoil') showGuide({ tab: 'spoil' });
+  else if (start === 'how') showGuide({ tab: 'how' });
   else if (start === 'sample') openSample();
   else if (start === 'info') go('home');
   else if (start === 'browse') go('browse');

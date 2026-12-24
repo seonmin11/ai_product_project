@@ -132,7 +132,7 @@
   <section id="guide" class="screen" hidden>
     <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>화장품 사용기한 가이드</h2></header>
     <main class="pad guide">
-      <div class="gtabs"><button type="button" data-gtab="period" aria-pressed="true">종류별 사용기간</button><button type="button" data-gtab="spoil" aria-pressed="false">변질 확인법</button></div>
+      <div class="gtabs"><button type="button" data-gtab="period" aria-pressed="true">종류별 사용기간</button><button type="button" data-gtab="spoil" aria-pressed="false">변질 확인법</button><button type="button" data-gtab="how" aria-pressed="false">등록하는 법</button></div>
       <div id="gPeriod">
         <h3>개봉 후 얼마나 쓸 수 있을까요?</h3>
         <p class="fine">궁금한 종류를 눌러 보세요.</p>
@@ -173,6 +173,50 @@
           <ul id="keepTips"></ul>
         </section>
         <button type="button" class="secondary big" data-gtab="period">종류별 사용기간 보기</button>
+      </div>
+      <div id="gHow" hidden>
+        <h3>세 가지 방법으로 등록할 수 있어요</h3>
+        <p class="fine">편한 방법을 하나만 고르면 돼요.</p>
+        <section class="gway">
+          <div class="gwayhead"><span class="gwayic"><i class="fi fi-rr-camera ic" aria-hidden="true"></i></span><div><h3>사진으로 등록 <em>추천</em></h3><p>제품이 앞에 있을 때 좋아요</p></div></div>
+          <ol>
+            <li><div><b>‘제품 등록하기’를 눌러요</b><small>홈과 정보 화면 아래에 있어요.</small></div></li>
+            <li><div><b>사진을 찍거나 앨범에서 골라요</b><small>최대 3장까지 올릴 수 있어요.</small></div></li>
+            <li><div><b>‘인식하기’를 눌러요</b><small>AI가 제품명과 사용기한을 읽어요.</small></div></li>
+            <li><div><b>내용을 확인하고 저장해요</b><small>잘못 읽은 곳이 있으면 고쳐 주세요.</small></div></li>
+          </ol>
+        </section>
+        <section class="gway">
+          <div class="gwayhead"><span class="gwayic"><svg class="t-browse" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.8 15.8L21 21"/></svg></span><div><h3>둘러보기에서 찾기</h3><p>제품 이름을 알 때 좋아요</p></div></div>
+          <ol>
+            <li><div><b>둘러보기에서 제품을 검색해요</b><small>이름, 브랜드, 바코드로 찾을 수 있어요.</small></div></li>
+            <li><div><b>제품을 누르고 ‘나도 있어요’를 눌러요</b><small>제품명과 카테고리가 자동으로 채워져요.</small></div></li>
+            <li><div><b>개봉일을 확인하고 저장해요</b><small>개봉일은 오늘 날짜로 들어가 있어요.</small></div></li>
+          </ol>
+        </section>
+        <section class="gway">
+          <div class="gwayhead"><span class="gwayic"><i class="fi fi-rr-pencil ic" aria-hidden="true"></i></span><div><h3>직접 입력하기</h3><p>사진이나 검색으로 안 될 때 써요</p></div></div>
+          <ol>
+            <li><div><b>‘제품 등록하기’를 눌러요</b><small>‘사진 없이 직접 입력하기’를 골라요.</small></div></li>
+            <li><div><b>제품명과 카테고리를 입력해요</b><small>용기에 적힌 사용기한도 함께 적어 주세요.</small></div></li>
+            <li><div><b>저장을 눌러요</b><small>목록에서 언제든 고칠 수 있어요.</small></div></li>
+          </ol>
+        </section>
+        <section class="gway gphoto">
+          <h3>사진에 이것이 나오게 찍어 주세요</h3>
+          <div class="gphotorow">
+            <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="12" y="32" width="48" height="30" rx="6"/><path d="M14 25L52 11M16 30L55 16M14 25L16 30M52 11L55 16"/><text x="36" y="52" text-anchor="middle">12M</text></svg>
+            <ul><li>제품명</li><li>용기에 적힌 날짜</li><li>뚜껑 열린 통 그림</li></ul>
+          </div>
+          <p>12M은 개봉 후 12개월까지 쓸 수 있다는 뜻이에요. 날짜는 바닥면에 있을 수 있어요.</p>
+        </section>
+        <section class="gsec gfaq">
+          <h3>이럴 때는 이렇게 하세요</h3>
+          <p><b>날짜를 찾을 수 없어요</b><small>비워 두면 카테고리별 기본 기간으로 계산해 드려요. ‘기타’는 기본 기간이 없어서 직접 입력해 주세요.</small></p>
+          <p><b>아직 뜯지 않았어요</b><small>‘아직 안 열었어요’를 체크하고, 뜯은 날 개봉일을 입력해 주세요.</small></p>
+          <p><b>로그인해야 하나요?</b><small>로그인하지 않아도 돼요. 다만 이 기기에서만 보이고 30일 후 자동 삭제돼요.</small></p>
+        </section>
+        <button id="gHowAdd" type="button" class="primary big">제품 등록하기</button>
       </div>
     </main>
   </section>
