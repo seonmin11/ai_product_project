@@ -71,7 +71,8 @@ npm test
 - [Open Beauty Facts](https://world.openbeautyfacts.org/) 제품을 사진으로 구경하고, 내가 쓰는 제품을 찾아 바로 등록해요. 로그인하지 않아도 볼 수 있어요.
 - 이름·브랜드(한글, 영어, 원래 이름)와 바코드로 찾아요. 띄어쓰기는 없어도 돼요. 한글 이름이 없는 해외 제품도 찾도록 `더블세럼`은 `doubleserum`으로도 함께 찾아요.
 - 고른 제품은 이름·분류·개봉 후 사용기간이 채워진 채로 확인 화면이 열려요. 없는 제품은 사진이나 직접 입력으로 등록해요.
-- 검색은 Supabase 함수 `browse_products`가 해요. `obf_products` 표를 새로 만들면 [`supabase/migrations/20261224050000_browse_products.sql`](../supabase/migrations/20261224050000_browse_products.sql)을 다시 실행해야 해요.
+- **국가별 보기**: 바코드 앞 세 자리(GS1 접두어)로 국가를 정해요. 바코드를 등록한 회사의 국가라서 만든 나라와 다를 수 있어요. 제품이 5개보다 적은 국가는 목록에서 빼요(`js/config.js`의 `COUNTRY_MIN`).
+- 검색은 Supabase 함수 `browse_products`가 해요. `obf_products` 표를 새로 만들면 [`supabase/migrations/20261224050000_browse_products.sql`](../supabase/migrations/20261224050000_browse_products.sql)과 [`20261224060000_browse_country.sql`](../supabase/migrations/20261224060000_browse_country.sql)을 차례로 다시 실행해야 해요.
 - 사진은 Open Beauty Facts 서버에서 바로 불러와요(CC BY-SA 3.0, 화면에 출처 표시). 첫 화면에 먼저 보여 줄 제품은 `js/config.js`의 `BROWSE_FIRST`에서 바꿔요.
 
 ## 영어 화면
