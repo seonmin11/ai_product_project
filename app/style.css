@@ -77,8 +77,6 @@ input:disabled{background:#f3ebe2;color:var(--muted)}
 .toast{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-left:6px solid var(--orange);border-radius:12px;padding:10px 12px;text-align:left;width:100%;color:inherit}
 .toast.d0{border-left-color:var(--red)}
 .toast small{color:var(--muted);white-space:nowrap}
-.sheet{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;justify-content:center;z-index:10}
-.sheetbody{background:var(--bg);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:16px;max-height:90vh;overflow:auto}
 .rows{display:grid;gap:8px}
 
 .top::after{content:"";display:block;height:0}
@@ -224,7 +222,6 @@ input:focus,select:focus{border-color:var(--btn);outline:none;box-shadow:0 0 0 3
 .field.need input,.field.need select{border-color:#93b4f5}
 .fixcat{background:var(--btn);border-radius:10px}
 .danger{border-radius:14px}
-.sheetbody{background:#fff}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--btn) 40%,#fff)}
 /* 색 조합 고르기 (미리보기 전용) */
 .palpick{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);font-size:14px}
@@ -329,7 +326,6 @@ html[data-pal=m] input[type=text],html[data-pal=m] input[type=date],html[data-pa
 html[data-pal=m] input:focus,html[data-pal=m] select:focus{background:#fff;box-shadow:0 0 0 2px var(--green-m)}
 html[data-pal=m] .calc{border:0;background:#e9f7ef;border-radius:20px}
 html[data-pal=m] .field label{font-weight:700}
-html[data-pal=m] .sheetbody{border-radius:28px 28px 0 0}
 
 
 
@@ -695,11 +691,11 @@ html[data-pal=m][data-c=x] .loginbox .jar .j-txt{fill:var(--p-strong)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:520px;height:var(--tabbar);margin:0 auto;padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #e7e7ea}
 .tabbar button{display:grid;justify-items:center;align-content:center;gap:4px;background:none;border:0;padding:0;font-size:13px;font-weight:600;color:#5f6068}
 .tabbar .fi{font-size:22px}
-.t-home:before{content:"\f7b8"}.t-list:before{content:"\f8c4"}.t-trash:before{content:"\fe17"}.fi-rr-undo:before{content:"\fe6b"}
+.t-home:before{content:"\f7b8"}.t-info:before{content:"\f80b"}.t-set:before{content:"\fbd2"}.t-trash:before{content:"\fe17"}.fi-rr-undo:before{content:"\fe6b"}
 /* 고른 메뉴는 채운 아이콘 + 대표 색 */
 .tabbar [aria-current]{color:var(--p-strong);font-weight:800}
 html[data-pal=m] .tabbar [aria-current] .fi{font-family:"uicons-solid-rounded"!important;color:var(--p)!important}
-.tabbar [aria-current] .t-home:before{content:"\f7ad"}.tabbar [aria-current] .t-list:before{content:"\f8b7"}.tabbar [aria-current] .t-trash:before{content:"\fddf"}
+.tabbar [aria-current] .t-home:before{content:"\f7ad"}.tabbar [aria-current] .t-info:before{content:"\f7ff"}.tabbar [aria-current] .t-set:before{content:"\fbac"}
 /* 등록 버튼은 메뉴 바 바로 위에 */
 .tabscreen .dock{bottom:var(--tabbar);padding-bottom:12px}
 .tabscreen .list{padding-bottom:calc(var(--tabbar) + 100px)}
@@ -728,3 +724,32 @@ html[data-pal=m] .tabbar [aria-current] .fi{font-family:"uicons-solid-rounded"!i
 .donedate{margin:4px 0 20px;font-size:16px;color:#5f6068}
 .done .primary{width:100%;margin:0}
 .donenote{margin:12px 0 0;font-size:14px;color:#5f6068}
+
+/* ===== 메뉴 3개: 홈 · 정보 · 설정 (2026-12-24 선민) ===== */
+.tabscreen .top .bar{min-height:44px}
+.daterow{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.daterow .week{margin:0}
+.daterow .week .today{margin:0}
+.trashbtn{width:48px;height:48px;margin-right:-6px;padding:0;background:none;border:0;display:grid;place-items:center}
+.trashbtn .fi{font-size:24px}
+#trash .bar h1{flex:1}
+.starter .rowbtn:first-of-type{margin-top:0}
+.blank b{font-size:17px;color:var(--ink)}
+#list .blank{margin:20px 8px 12px}
+#guide .guide{padding-bottom:calc(var(--tabbar) + 32px)}
+.setp{display:grid;gap:26px;padding-top:4px;padding-bottom:calc(var(--tabbar) + 28px)}
+.setp section{display:grid;gap:8px}
+.setp h2{margin:0 4px;font-size:16px}
+.setp .fine{margin:0 4px;word-break:keep-all}
+.setp #sLogout{margin-top:0}
+.setpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setpair button{padding:8px;font-size:15px}
+.setp .credit{margin:0 4px}
+.settest{border:1px solid var(--line2);border-radius:18px;padding:0 16px}
+.settest summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 0;cursor:pointer;list-style:none}
+.settest summary::-webkit-details-marker{display:none}
+.settest summary::after{content:"\203A";font-size:20px;color:var(--muted);transform:rotate(90deg)}
+.settest[open] summary::after{transform:rotate(-90deg)}
+.settest summary small{display:block;font-size:14px;color:var(--muted)}
+.settest .field{margin-bottom:16px}
+.settest>button{width:100%;margin-bottom:10px}
