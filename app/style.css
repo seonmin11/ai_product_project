@@ -244,7 +244,7 @@ html[data-pal=l] .addbtn .chip{color:#2a4000}
 html[data-pal=l] .chip{background:color-mix(in srgb,var(--c) 16%,#f7ffe0)}
 html[data-pal=l] .palpick button[aria-checked=true]{background:#c6f432;color:#2a4000;border-color:#9ccc1a}
 .paonote{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.paonote.ok{color:#3d6b00}.paonote.est{color:#7a5c00}
+.paonote{word-break:keep-all}.paonote.ok{color:#3d6b00}.paonote.est{color:#7a5c00}
 .shelfnote,.guide p.shelfnote{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted);word-break:keep-all}
 .paonote .ev{color:var(--muted)}
 .paonote a{color:var(--muted);text-decoration:underline;word-break:break-all;flex-basis:100%}
@@ -259,10 +259,9 @@ html[data-pal=l] .palpick button[aria-checked=true]{background:#c6f432;color:#2a
 .boot.err p{color:var(--red);font-weight:600}
 
 /* ================= 일정관리 앱 레퍼런스 스타일 (흰 배경 · 초록 + 주황/보라/노랑 포인트 · 둥근 카드) ================= */
-@font-face{font-family:"Chiron GoRound TC";src:url("fonts/ChironGoRoundTC.woff2") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
 html[data-pal=m]{--green-m:#3fb47c;--green-d:#1e8a56;--orange-m:#1e8a56;--navy-m:#1e8a56;--purple-m:#7b82f0;--yellow-m:#f6c552;--gray-m:#f4f5f7;
 --i-add:#1e8a56;--i-set:#1e8a56;--i-cam:#3fb47c;--i-img:#7b82f0;--i-pen:#e0a412;--i-bell:#1e8a56;--btn:#1e8a56;--ink:#22252b;--muted:#7a7f88;--line:#eef0f3}
-html[data-pal=m],html[data-pal=m] body{font-family:"Chiron GoRound TC",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:500;background:#fff}
+html[data-pal=m],html[data-pal=m] body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:500;background:#fff}
 html[data-pal=m] button,html[data-pal=m] input,html[data-pal=m] select{font-family:inherit;font-weight:500}
 html[data-pal=m] h1,html[data-pal=m] h2{font-weight:800;letter-spacing:-.3px}
 html[data-pal=m] .chip{background:color-mix(in srgb,var(--c) 15%,#fff)}
@@ -593,7 +592,7 @@ html[data-pal=m][data-c=v] .week .today b,html[data-pal=m][data-c=v] .stat b{-we
 .loginbox .lead{margin:0 0 8px;color:var(--muted);line-height:1.6}
 .loginnote{margin-top:8px;text-align:left;background:var(--soft,#f6f4f2);border:1px solid var(--line,#e6e1dc);border-radius:14px;padding:12px 14px}
 .loginnote p{margin:6px 0;font-size:14px;line-height:1.55;color:var(--ink)}
-.guestbanner{margin:10px 0 0;background:var(--soft,#f6f4f2);border:1px solid var(--line,#e6e1dc);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}
+.guestbanner{word-break:keep-all;margin:10px 0 0;background:var(--soft,#f6f4f2);border:1px solid var(--line,#e6e1dc);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}
 .guestbanner .link{font-weight:700}
 #sLogout{margin-top:6px}
 html[data-pal=m] .loginbox .jar .j-lid{fill:var(--c5)}

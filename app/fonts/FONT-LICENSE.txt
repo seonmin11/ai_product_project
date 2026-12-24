@@ -1,3 +1,8 @@
+Pretendard (Variable, Version 1.3.9) — 화면 글꼴 (한글·영문·숫자)
+Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard)
+License: SIL Open Font License 1.1 — 전문은 pretendard/LICENSE.txt
+글자별로 나뉜 공식 웹용 파일(dynamic subset)을 수정 없이 넣었어요.
+
 Absans (Regular, Version 1.200) — 영문·숫자
 License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
 
