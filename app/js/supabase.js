@@ -84,4 +84,10 @@ export async function signOut() {
   await supabase.auth.signOut({ scope: 'local' });
 }
 
+// 5) 탈퇴: 내 계정과 서버에 있는 내 자료를 모두 지워요 (supabase/migrations/20261224070000_delete_my_account.sql)
+export async function deleteAccount() {
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) { logApiError('db_delete', error); throw new Error(tr('탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요')); }
+}
+
 export const isGuest = (session) => !!session?.user?.is_anonymous;

@@ -7,7 +7,7 @@ import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
 import { showDueAlerts, askPermission, permission, isDueDay, resetShown } from './notify.js';
-import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
+import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, deleteAccount, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { trashInfo } from './trash.js';
@@ -48,9 +48,9 @@ async function ensureBackend() {
 // ---------- 화면 전환 ----------
 // 화면 이름(id)은 서비스 로그에도 쓰여서 메뉴 이름이 바뀌어도 그대로 둬요: items = 홈, home = 정보 (선민 2026-12-24)
 const TABS = ['items', 'browse', 'home', 'settings'];
-const PARENT = { trash: 'items', guide: 'home', product: 'browse' }; // 메뉴 안쪽 화면인데 하단 메뉴 바도 함께 보이는 화면
+const PARENT = { trash: 'items', guide: 'home', product: 'browse', leave: 'settings' }; // 메뉴 안쪽 화면인데 하단 메뉴 바도 함께 보이는 화면
 // 배포된 로그 함수가 아직 browse·product 화면 이름을 받지 않아서 '정보'로 적어요. service-logs를 새로 배포하면 이 줄의 내용을 비워도 돼요
-const LOG_PAGE = { browse: 'home', product: 'home' };
+const LOG_PAGE = { browse: 'home', product: 'home', leave: 'settings' };
 let lastTab = 'home'; // 안쪽 화면(등록·가이드 등)에서 '뒤로'를 누르면 돌아갈 메뉴
 let current = '';     // 지금 보이는 화면
 function go(name) {
@@ -72,6 +72,7 @@ function go(name) {
   if (name === 'trash') openTrash();
   if (name === 'browse') { showBrowse(); if (from === 'product') window.scrollTo(0, browseScroll); }
   if (name === 'settings') renderSettings();
+  if (name === 'leave') renderLeave();
   if (from === 'settings' && name !== 'settings') runChecks(); // 테스트 날짜나 알림 기록을 바꿨을 수 있어요
 }
 // 로그인 화면을 닫으면 로그의 화면 이름을 뒤에 있던 화면으로 되돌려요
@@ -1012,6 +1013,33 @@ $('sLogout').onclick = async () => {
   await disablePush(); pushOn = false; // 다른 사람이 이 기기로 로그인해도 내 알림이 가지 않게
   sendLog('logout');
   await signOut();
+};
+// ---- 탈퇴 ----
+function renderLeave() {
+  $('lvProducts').textContent = T`내 화장품 ${products.length}개`;
+  $('lvAccount').textContent = isGuest(session) ? tr('다시 쓰려면 새로 시작해야 해요.') : tr('이 앱에 저장된 정보만 지워요. Google 계정은 그대로 있어요.');
+  $('lvOk').checked = false; $('lvOk').disabled = false;
+  $('lvGo').disabled = true; $('lvGo').textContent = tr('탈퇴하기');
+  $('lvErr').hidden = true;
+}
+$('sLeave').onclick = () => go('leave');
+$('lvOk').onchange = () => { $('lvGo').disabled = !$('lvOk').checked; };
+$('lvGo').onclick = async () => {
+  if (!$('lvOk').checked) return;
+  $('lvGo').disabled = true; $('lvOk').disabled = true; $('lvErr').hidden = true;
+  $('lvGo').textContent = tr('지우는 중…');
+  try { await deleteAccount(); }
+  catch (e) {
+    $('lvErr').textContent = e.message; $('lvErr').hidden = false;
+    $('lvGo').disabled = false; $('lvOk').disabled = false; $('lvGo').textContent = tr('탈퇴하기');
+    return;
+  }
+  // 서버에서 지운 뒤 이 기기에 남은 알림 등록과 로그인 기록도 지워요
+  await disablePush(); pushOn = false;
+  resetShown(); setIntent(null);
+  settings.pushOff = false; settings.testToday = null; store.saveSettings(settings);
+  await signOut();
+  showSnack(tr('탈퇴했어요. 이용해 주셔서 고마워요'));
 };
 const authText = () => !session ? tr('로그인하면 제품을 등록하고 만료 알림을 받을 수 있어요')
   : isGuest(session) ? tr('로그인 없이 쓰는 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)')

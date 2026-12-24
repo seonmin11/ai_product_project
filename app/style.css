@@ -809,3 +809,14 @@ html[lang=en] .samplealert img{display:none}
 html[lang=en][data-pal=m] .card.s-expired .stripe b{font-size:13px}
 html[lang=en] .field.need>label:first-child::after{content:"Please check"}
 html[lang=en] .tacts button,html[lang=en] .setpair button{font-size:14px;line-height:1.25}
+/* ===== 탈퇴 (2026-12-24) ===== */
+.leave{display:grid;gap:22px;padding-top:12px;padding-bottom:calc(var(--tabbar) + 28px);word-break:keep-all}
+.leave h3{margin:0 4px;font-size:22px;font-weight:800;line-height:1.35}
+.leave h3+p{margin:6px 4px 0;font-size:15px;color:#5f6068}
+.leavelist{display:grid;gap:16px;margin:0;padding:20px 18px;list-style:none;border:1px solid var(--line2);border-radius:22px}
+.leavelist b{display:block;font-size:16px}
+.leavelist small{display:block;font-size:14px;line-height:1.5;color:#5f6068}
+.leave .check{padding:0 4px;font-weight:700!important}
+.leave .check input{flex:none;accent-color:#a840d6}
+.leavebtns{display:grid;gap:10px}
+.leavebtns .danger:disabled{color:#5f6068;border-color:#dcdce2;background:#f6f7f9;opacity:1}

@@ -1,5 +1,5 @@
 // 오프라인 실행과 알림 클릭 처리
-const CACHE = 'pao-v81';
+const CACHE = 'pao-v82';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.svg?v=2', 'icons/icon-192.png?v=2', 'images/alert-example.png', 'fonts/pretendard/pretendard.css',
   // 앱 화면에 쓰는 글자가 든 글꼴 조각. 나머지 조각은 필요할 때 받아요
   'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.72.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.78.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.79.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.80.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.81.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.83.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.85.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.86.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.87.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.88.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.89.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.90.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.91.woff2',
