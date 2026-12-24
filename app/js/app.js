@@ -588,7 +588,7 @@ $('form').addEventListener('submit', async (e) => {
 });
 
 // 새 제품을 등록하면 '등록 성공!'을 보여 주고 목록으로 이동해요. 수정할 때는 띄우지 않아요 (선민 2026-12-24)
-const DONE_MS = 2000;
+const DONE_SECONDS = 2;
 let doneTimer = 0, doneId = null;
 function hideDone() { clearTimeout(doneTimer); if ($('done').open) $('done').close(); }
 function showDone(item) {
@@ -596,7 +596,13 @@ function showDone(item) {
   $('doneName').textContent = item.product_name || item.category;
   $('doneDate').textContent = item.computed_expiry ? `만료일 ${item.computed_expiry}` : '개봉 전 · 계산 대기';
   $('done').showModal();
-  doneTimer = setTimeout(leaveDone, DONE_MS);
+  countDone(DONE_SECONDS);
+}
+// 안내문의 남은 시간이 1초마다 줄어들고, 0이 되면 목록으로 넘어가요
+function countDone(left) {
+  if (!left) return leaveDone();
+  $('doneNote').textContent = `${left}초 뒤 넘어가요`;
+  doneTimer = setTimeout(countDone, 1000, left - 1);
 }
 const leaveDone = () => focusProduct(doneId); // 화면을 옮기면서 알림도 닫혀요
 $('doneGo').onclick = leaveDone;
