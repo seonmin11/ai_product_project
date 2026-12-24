@@ -54,7 +54,7 @@ function go(name) {
   for (const b of $('tabbar').querySelectorAll('[data-tab]')) {
     if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
-  hideSnack();
+  hideSnack(); hideDone();
   window.scrollTo(0, 0);
   logPageView(name);
   if (name === 'items') renderItems();
@@ -582,11 +582,25 @@ $('form').addEventListener('submit', async (e) => {
 
   // 알림 권한은 지금 저장한 제품이 오늘 알림 날(7일 전·당일)일 때만 물어봐요. 그 외에는 설정에서 켤 수 있어요.
   if (!pushOn && isDueDay(item, today()) && permission() === 'default') { await askPermission(); await refreshPush(); }
-  go('items');
-  renderItems(item.id);
   runChecks();
   showPushUI();
+  if (prev) focusProduct(item.id); else showDone(item);
 });
+
+// 새 제품을 등록하면 '등록 성공!'을 보여 주고 목록으로 이동해요. 수정할 때는 띄우지 않아요 (선민 2026-12-24)
+const DONE_MS = 2000;
+let doneTimer = 0, doneId = null;
+function hideDone() { clearTimeout(doneTimer); if ($('done').open) $('done').close(); }
+function showDone(item) {
+  doneId = item.id;
+  $('doneName').textContent = item.product_name || item.category;
+  $('doneDate').textContent = item.computed_expiry ? `만료일 ${item.computed_expiry}` : '개봉 전 · 계산 대기';
+  $('done').showModal();
+  doneTimer = setTimeout(leaveDone, DONE_MS);
+}
+const leaveDone = () => focusProduct(doneId); // 화면을 옮기면서 알림도 닫혀요
+$('doneGo').onclick = leaveDone;
+$('done').addEventListener('cancel', (e) => { e.preventDefault(); leaveDone(); }); // Esc, 안드로이드 뒤로 가기
 
 // 삭제: 한 번 누르면 휴지통으로 옮기고 '되돌리기'를 띄워요 (선민 2026-12-24)
 $('btnDelete').onclick = async () => {

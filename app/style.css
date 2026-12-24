@@ -716,3 +716,15 @@ html[data-pal=m] .tabbar [aria-current] .fi{font-family:"uicons-solid-rounded"!i
 .snack{position:fixed;left:16px;right:16px;bottom:calc(var(--tabbar) + 12px);z-index:6;max-width:488px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 8px 6px 18px;border-radius:14px;background:#2b2b31;color:#fff;font-size:15px}
 .snack button{min-height:44px;padding:0 12px;background:none;border:0;color:#e3b5fa;font-weight:800;white-space:nowrap}
 .snack.updock{bottom:calc(var(--tabbar) + 82px)}
+
+/* ===== 등록 성공 알림 (2026-12-24 선민) ===== */
+.done{box-sizing:border-box;width:calc(100% - 48px);max-width:320px;margin:auto;border:0;border-radius:24px;padding:28px 20px 20px;background:#fff;color:#1d1d1f;text-align:center}
+.done::backdrop{background:rgba(20,18,24,.45)}
+.done svg{display:block;width:60px;height:60px;margin:0 auto 14px}
+.done circle{fill:var(--p)}
+.done path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.done h2{margin:0 0 14px;font-size:24px;font-weight:800}
+.donename{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.donedate{margin:4px 0 20px;font-size:16px;color:#5f6068}
+.done .primary{width:100%;margin:0}
+.donenote{margin:12px 0 0;font-size:14px;color:#5f6068}
