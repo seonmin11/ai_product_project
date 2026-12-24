@@ -672,3 +672,18 @@ html[data-pal=m] .warn .link{display:block;color:var(--p);padding:6px 0;min-heig
 .fixrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .fixrow .fixcat{margin-top:0}
 html .fixrow .fixcat.keep,html[data-pal=m] .fixrow .fixcat.keep{background:#fff;color:var(--ink);border:1px solid currentColor}
+/* ===== 대표 색: 오키드 #C565F0 (2026-12-24 선민 확정, data-c=x) =====
+   버튼 글자는 검정(명암비 5.2). 흰 바탕의 작은 글자는 한 단계 진한 오키드(4.8)를 써요. */
+html[data-pal=m][data-c=x]{--p:#c565f0;--p-strong:#a840d6;--soon:#b45309;--expired:#4a4a52;--orange:var(--soon)}
+html[data-pal=m][data-c=x] .tile .fi,html[data-pal=m][data-c=x] .rowbtn .fi{color:#111!important}
+html[data-pal=m][data-c=x] .primary{color:#1d1d1f;font-size:19px;font-weight:800}
+html[data-pal=m][data-c=x] .addbtn .fi{color:#1d1d1f!important}
+html[data-pal=m][data-c=x] .badge.checknote b,html[data-pal=m][data-c=x] .warn .link{color:var(--p-strong)}
+/* 상태 색: '곧 만료'는 보라와 헷갈리지 않게 갈색, '만료'는 진한 회색으로 채워요 */
+html[data-pal=m][data-c=x] .s-soon .stripe b,html[data-pal=m][data-c=x] .s-soon .dday,html[data-pal=m][data-c=x] .s-soon .dtag{color:var(--soon)}
+html[data-pal=m][data-c=x] .s-expired .stripe b,html[data-pal=m][data-c=x] .s-expired .dtag{color:var(--expired)}
+html[data-pal=m][data-c=x] .use.no,html[data-pal=m][data-c=x] .s-expired .dday{background:var(--expired);border-color:var(--expired);color:#fff}
+/* 로그인 화면 용기 그림도 오키드로 (전에는 옛 초록·분홍이 남아 있었어요) */
+html[data-pal=m][data-c=x] .loginbox .jar .j-lid{fill:var(--p)}
+html[data-pal=m][data-c=x] .loginbox .jar .j-body{fill:none;stroke:var(--p)}
+html[data-pal=m][data-c=x] .loginbox .jar .j-txt{fill:var(--p-strong)}

@@ -1,5 +1,5 @@
 // 색 조합 미리보기: 주소 뒤에 ?c=a 처럼 붙이면 그 조합으로 보여 줘요
-{ const c = new URLSearchParams(location.search).get('c'); if (c && /^[a-w]$/.test(c)) document.documentElement.dataset.c = c; }
+{ const c = new URLSearchParams(location.search).get('c'); if (c && /^[a-x]$/.test(c)) document.documentElement.dataset.c = c; }
 import { guessCategory } from './categorize.js';
 import { CATEGORIES, RECOGNIZE_SOFT_TIMEOUT_MS, RECOGNIZE_HARD_TIMEOUT_MS, MAX_PHOTOS, MAX_SHELF_YEARS } from './config.js';
 import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDefaultPao, maxExpiryFrom } from './expiry.js';
