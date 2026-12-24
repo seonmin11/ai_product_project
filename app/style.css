@@ -654,7 +654,8 @@ html[data-pal=m] .loginbox .jar .j-txt{fill:var(--plum)}
 .verdict b{font-size:18px;color:#c25462}
 #gSpoil>.secondary{margin-top:24px}
 .samplehead{padding-bottom:0}
-.samplealert{border:1px solid var(--line2);border-radius:14px;padding:10px 14px;margin-top:12px}
+.samplealert{margin-top:14px}
+.samplealert img{display:block;width:calc(100% + 16px);max-width:none;height:auto;margin:4px -8px 0} /* 사진 둘레의 흰 여백만큼 넓혀 다른 상자와 폭을 맞춰요 */
 .samplealert small{display:block;color:var(--muted)}
 #sampleList .card{cursor:default}
 

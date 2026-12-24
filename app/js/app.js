@@ -6,7 +6,7 @@ import { computeExpiry, statusOf, localToday, addMonths, isDate, parseYMD, getDe
 import * as store from './storage.js';
 import { detectBackend, recognizeWithAI, recognizeDemo, checkNameWithAI } from './recognize.js';
 import { localCosmeticCheck, NOT_COSMETIC_MSG } from './cosmetic.js';
-import { showDueAlerts, askPermission, permission, isDueDay, dueAlert, resetShown } from './notify.js';
+import { showDueAlerts, askPermission, permission, isDueDay, resetShown } from './notify.js';
 import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, isGuest, supabase } from './supabase.js';
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
@@ -194,7 +194,6 @@ function openSample() {
   const items = sampleProducts(t, 7).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   const st = items.map((p) => statusOf(p.computed_expiry, t).status);
   $('sampleSummary').innerHTML = summaryHTML(items.length, st.filter((s) => s === 'soon').length, st.filter((s) => s === 'expired').length);
-  $('sampleAlert').textContent = items.map((p) => dueAlert(p, t)?.msg).find(Boolean) || '';
   $('sampleList').innerHTML = items.map((p) => cardHTML(p, t, 'div')).join('');
   go('sample');
 }
