@@ -276,8 +276,29 @@
           <button id="sSample" class="secondary" type="button">샘플 제품 채우기</button>
         </details>
       </section>
+      <section class="js-member">
+        <h2>탈퇴</h2>
+        <p class="fine">내 계정과 등록한 제품을 모두 지워요.</p>
+        <button id="sLeave" class="secondary" type="button">탈퇴하기</button>
+      </section>
       <p class="credit">아이콘: <a href="https://www.flaticon.com/uicons" target="_blank" rel="noopener">Uicons by Flaticon</a></p>
       <p id="dataCredit" class="credit">데이터 출처: <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener">Open Beauty Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>). <a href="https://github.com/seonmin11/ai_product_project/blob/main/data/OPEN_BEAUTY_FACTS_LICENSE.md" target="_blank" rel="noopener">제품명 번역 및 분류</a>를 추가함.</p>
+    </main>
+  </section>
+
+  <!-- 탈퇴: 설정에서 열어요 -->
+  <section id="leave" class="screen" hidden>
+    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>탈퇴하기</h2></header>
+    <main class="pad leave">
+      <div><h3>탈퇴하면 모두 지워져요</h3><p>지운 내용은 되돌릴 수 없어요.</p></div>
+      <ul class="leavelist">
+        <li><b id="lvProducts"></b><small>휴지통에 있는 제품도 함께 지워요.</small></li>
+        <li><b>알림 설정</b><small>이 계정으로 켠 알림이 모두 꺼져요.</small></li>
+        <li><b>로그인 정보</b><small id="lvAccount"></small></li>
+      </ul>
+      <label class="check"><input id="lvOk" type="checkbox"> 되돌릴 수 없다는 것을 확인했어요</label>
+      <p id="lvErr" class="err" role="alert" hidden></p>
+      <div class="leavebtns"><button class="primary big" type="button" data-go="back">계속 사용하기</button><button id="lvGo" class="danger big" type="button" disabled>탈퇴하기</button></div>
     </main>
   </section>
 
