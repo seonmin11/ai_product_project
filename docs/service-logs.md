@@ -7,7 +7,7 @@
 
 | 이벤트 | 언제 | 처리 시간 |
 |---|---|---|
-| `page_view` | 화면이 바뀔 때 (boot·home·items·trash·login·guide·sample·capture·edit·settings) | 첫 화면만 |
+| `page_view` | 화면이 바뀔 때 (boot·home·items·trash·login·guide·sample·capture·edit·settings). items는 메뉴의 홈, home은 정보예요 | 첫 화면만 |
 | `login_google_start`, `login_guest`, `logout` | 로그인 시작, 로그인 없이 등록하기, 로그아웃 | `login_guest`만 |
 | `photo_recognize`, `photo_not_cosmetic` | 사진 인식 성공, 화장품이 아니라는 결과 | O |
 | `product_create`, `product_update`, `sample_fill` | 제품 기록이 실제로 저장된 뒤 | O |
