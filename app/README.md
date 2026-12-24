@@ -64,7 +64,7 @@ npm test
 | `lib/webpush.js` | 웹 푸시 암호화와 전송 |
 | `sw.js`, `manifest.webmanifest` | 오프라인 실행, 홈 화면 추가, 알림 클릭 처리 |
 | `tests/` | 단위 테스트 |
-| `fonts/` | Absans(영문·숫자), Grandiflora One(한글). 둘 다 SIL OFL |
+| `fonts/` | 화면 글꼴 Pretendard(한글·영문·숫자, 필요한 글자만 나눠 받아요), 아이콘 Uicons, 예전 글꼴 Absans·Grandiflora One. 라이선스는 `fonts/FONT-LICENSE.txt` |
 
 ## 둘러보기
 
