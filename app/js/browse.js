@@ -130,7 +130,7 @@ export function renderProduct(p, owned) {
   $('pOriginal').hidden = !$('pOriginal').textContent;
   $('pPao').textContent = p.pao_months ? T`${p.pao_months}개월` : tr('등록된 정보 없음');
   $('pCountry').textContent = countryName(p.country);
-  $('pCountryRow').hidden = !p.country;
+  $('pCountryRow').hidden = $('pCountryNote').hidden = !p.country;
   $('pHave').textContent = owned ? tr('내 화장품에서 보기') : tr('나도 있어요');
   $('pAgain').hidden = !owned;
 }
