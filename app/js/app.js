@@ -12,9 +12,12 @@ import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { trashInfo } from './trash.js';
 import { initGuide, openGuide, shelfNote } from './guide.js';
+import { initBrowse, showBrowse, renderProduct, productName, brandName } from './browse.js';
+import { tr, T, trBasis, isEn, lang, setLang, shareLang, translatePage, monthName } from './i18n.js';
 import { sendLog, logPageView, setLogPage, setLogToken, startTimer } from './logger.js';
 
 {
+translatePage(); shareLang(); // 화면을 만들기 전에 index.html의 글자를 고른 언어로 바꿔요
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -32,20 +35,22 @@ let recToken = 0;          // 진행 중인 인식 요청 구분용
 
 const addDays = (s, n) => { const d = parseYMD(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // 만료일 옆 사용 가능 여부: 만료일 당일까지는 사용가능, 다음 날부터 사용금지. 계산 대기(미개봉)도 사용가능.
-const useTag = (status) => status === 'expired' ? '<span class="use no">사용금지</span>' : '<span class="use ok">사용가능</span>';
+const useTag = (status) => status === 'expired' ? `<span class="use no">${tr('사용금지')}</span>` : `<span class="use ok">${tr('사용가능')}</span>`;
 const today = () => (settings.testToday && isDate(settings.testToday) ? settings.testToday : localToday());
 // 데모는 직접 고른 때, 또는 서버가 '없다/키가 없다'고 확실히 답한 때만 써요.
 // 서버가 늦게 답하거나 연결이 안 된 것(unreachable)은 데모로 바꾸지 않아요 → 아무 사진에나 예시 값이 채워지던 버그 방지
 const useDemo = () => settings.recognizeMode === 'demo' || (settings.recognizeMode === 'auto' && !backend.unreachable && !(backend.ok && backend.hasKey));
 async function ensureBackend() {
   if (settings.recognizeMode === 'auto' && backend.unreachable) backend = await detectBackend(8000);
-  if (settings.recognizeMode === 'auto' && backend.unreachable) throw new Error('인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요');
+  if (settings.recognizeMode === 'auto' && backend.unreachable) throw new Error(tr('인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요'));
 }
 
 // ---------- 화면 전환 ----------
 // 화면 이름(id)은 서비스 로그에도 쓰여서 메뉴 이름이 바뀌어도 그대로 둬요: items = 홈, home = 정보 (선민 2026-12-24)
-const TABS = ['items', 'home', 'settings'];
-const PARENT = { trash: 'items', guide: 'home' }; // 메뉴 안쪽 화면인데 하단 메뉴 바도 함께 보이는 화면
+const TABS = ['items', 'browse', 'home', 'settings'];
+const PARENT = { trash: 'items', guide: 'home', product: 'browse' }; // 메뉴 안쪽 화면인데 하단 메뉴 바도 함께 보이는 화면
+// 배포된 로그 함수가 아직 browse·product 화면 이름을 받지 않아서 '정보'로 적어요. service-logs를 새로 배포하면 이 줄의 내용을 비워도 돼요
+const LOG_PAGE = { browse: 'home', product: 'home' };
 let lastTab = 'home'; // 안쪽 화면(등록·가이드 등)에서 '뒤로'를 누르면 돌아갈 메뉴
 let current = '';     // 지금 보이는 화면
 function go(name) {
@@ -62,14 +67,15 @@ function go(name) {
   }
   hideSnack(); hideDone();
   window.scrollTo(0, 0);
-  logPageView(name);
+  logPageView(LOG_PAGE[name] || name);
   if (name === 'items') renderItems();
   if (name === 'trash') openTrash();
+  if (name === 'browse') { showBrowse(); if (from === 'product') window.scrollTo(0, browseScroll); }
   if (name === 'settings') renderSettings();
   if (from === 'settings' && name !== 'settings') runChecks(); // 테스트 날짜나 알림 기록을 바꿨을 수 있어요
 }
 // 로그인 화면을 닫으면 로그의 화면 이름을 뒤에 있던 화면으로 되돌려요
-const restoreLogPage = () => setLogPage(document.querySelector('.screen:not([hidden])')?.id);
+const restoreLogPage = () => { const id = document.querySelector('.screen:not([hidden])')?.id; setLogPage(LOG_PAGE[id] || id); };
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]'), t = e.target.closest('[data-tab]');
   if (g) go(g.dataset.go);
@@ -89,28 +95,30 @@ function catGroup(c) {
   if (['파운데이션·쿠션', '파우더·섀도', '마스카라', '아이라이너'].includes(c)) return 'make';
   return 'etc';
 }
-const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>관리 중</span><span class="stat p-soon"><b>${soon}</b>곧 만료</span><span class="stat p-exp"><b>${exp}</b>만료</span>`;
+const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>${tr('관리 중')}</span><span class="stat p-soon"><b>${soon}</b>${tr('곧 만료')}</span><span class="stat p-exp"><b>${exp}</b>${tr('만료')}</span>`;
 // 정보: 등록하지 않아도 볼 수 있는 가이드와 예시. 로그인 전후에 같은 화면이에요 (선민 2026-12-24)
-const SAMPLE_ROW = '<button type="button" class="rowbtn" data-start="sample"><span>예시로 둘러보기<small>등록하면 어떻게 보이는지 미리 봐요</small></span></button>';
+const row = (start, title, sub) => `<button type="button" class="rowbtn" data-start="${start}"><span>${title}<small>${sub}</small></span></button>`;
+const SAMPLE_ROW = row('sample', tr('등록 예시 보기'), tr('등록하면 어떻게 보이는지 미리 봐요'));
 const starterHTML = () => `<div class="starter">
-  <button type="button" class="rowbtn" data-start="period"><span>화장품별 사용기간 보기<small>종류를 고르면 개봉 후 사용기간을 알려 드려요</small></span></button>
-  <button type="button" class="rowbtn" data-start="spoil"><span>변질됐는지 확인하는 법<small>냄새, 색, 질감으로 확인해요</small></span></button>
+  ${row('period', tr('화장품별 사용기간 보기'), tr('종류를 고르면 개봉 후 사용기간을 알려 드려요'))}
+  ${row('spoil', tr('변질됐는지 확인하는 법'), tr('냄새, 색, 질감으로 확인해요'))}
   ${SAMPLE_ROW}</div>`;
 // 홈: 등록한 제품이 없을 때
-const EMPTY_LIST = `<p class="blank"><b>아직 등록한 제품이 없어요</b><br>등록하면 만료일이 가까운 순서로 보여요.</p><div class="starter">
-  <button type="button" class="rowbtn" data-start="info"><span>화장품 정보 먼저 보기<small>종류별 사용기간과 변질 확인법을 볼 수 있어요</small></span></button>
+const EMPTY_LIST = `<p class="blank"><b>${tr('아직 등록한 제품이 없어요')}</b><br>${tr('등록하면 만료일이 가까운 순서로 보여요.')}</p><div class="starter">
+  ${row('browse', tr('제품 둘러보기'), tr('내가 쓰는 제품이 있으면 바로 등록할 수 있어요'))}
+  ${row('info', tr('화장품 정보 먼저 보기'), tr('종류별 사용기간과 변질 확인법을 볼 수 있어요'))}
   ${SAMPLE_ROW}</div>`;
 // 제품 카드 한 장 (tag: 목록에서는 누를 수 있는 button, 예시 화면에서는 div)
 function cardHTML(p, t, tag = 'button') {
   const s = statusOf(p.computed_expiry, t);
-  const chk = (p.needs_check?.length ? '<span class="chk">확인 필요</span>' : '') + (p.pao_source === 'default' || String(p.basis || '').includes('기본값') ? '<span class="est">추정값</span>' : '');
-  const date = p.computed_expiry ? `만료일 ${p.computed_expiry}` : (p.basis_state === 'need_input' ? '만료일 입력 필요' : '개봉 전 · 계산 대기');
-  const left = p.computed_expiry ? `<b>${esc(s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : '만료')}</b><small>${esc(p.computed_expiry.slice(5).replace('-', '.'))}</small>` : '<b>—</b><small>대기</small>';
+  const chk = (p.needs_check?.length ? `<span class="chk">${tr('확인 필요')}</span>` : '') + (p.pao_source === 'default' || String(p.basis || '').includes('기본값') ? `<span class="est">${tr('추정값')}</span>` : '');
+  const date = p.computed_expiry ? T`만료일 ${p.computed_expiry}` : (p.basis_state === 'need_input' ? tr('만료일 입력 필요') : tr('개봉 전 · 계산 대기'));
+  const left = p.computed_expiry ? `<b>${esc(s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : tr('만료'))}</b><small>${esc(p.computed_expiry.slice(5).replace('-', '.'))}</small>` : `<b>—</b><small>${tr('대기')}</small>`;
   return `<${tag} class="card s-${s.status}" data-id="${esc(p.id)}">
       <span class="stripe">${left}</span>
-      <span><span class="name">${esc(p.product_name || p.category)} ${chk}</span>
-      <span class="cat c-${catGroup(p.category)}">${esc(p.category)}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(s.label)}</span>` : ''}</span><br><span class="basis">${esc(p.basis || '')}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? ' · 검색으로 찾은 값' : p.pao_source === 'ai' ? ' · AI가 알려 준 값' : p.pao_source === 'default' ? ' · 종류별 기본값' : '') : ''}</span></span>
-      <span class="dday">${p.basis_state === 'need_input' ? '입력 필요' : s.status === 'expired' ? '사용금지' : '사용가능'}</span></${tag}>`;
+      <span><span class="name">${esc(p.product_name || tr(p.category))} ${chk}</span>
+      <span class="cat c-${catGroup(p.category)}">${esc(tr(p.category))}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(trBasis(s.label))}</span>` : ''}</span><br><span class="basis">${esc(trBasis(p.basis || ''))}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? tr(' · 검색으로 찾은 값') : p.pao_source === 'ai' ? tr(' · AI가 알려 준 값') : p.pao_source === 'default' ? tr(' · 종류별 기본값') : '') : ''}</span></span>
+      <span class="dday">${p.basis_state === 'need_input' ? tr('입력 필요') : s.status === 'expired' ? tr('사용금지') : tr('사용가능')}</span></${tag}>`;
 }
 function renderItems(highlightId) {
   const real = today();
@@ -123,7 +131,7 @@ function renderItems(highlightId) {
   $('dateRow').hidden = !session;
   renderWeek(real);
   $('testBanner').hidden = !settings.testToday;
-  $('testBanner').textContent = `테스트 날짜 사용 중: 오늘 = ${t}`;
+  $('testBanner').textContent = T`테스트 날짜 사용 중: 오늘 = ${t}`;
 
   $('listTitle').hidden = !list.length;
   if (!list.length) { $('list').innerHTML = EMPTY_LIST; return; }
@@ -135,8 +143,8 @@ function renderItems(highlightId) {
 // 위쪽 날짜: 오늘 날짜만 크게 보여 줘요
 function renderWeek(real) {
   const [y, m, d] = real.split('-').map(Number);
-  const W = ['일', '월', '화', '수', '목', '금', '토'];
-  $('week').innerHTML = `<p class="today"><b>${d}</b><span>${W[new Date(y, m - 1, d).getDay()]}요일<br>${y}년 ${m}월</span></p>`;
+  const W = isEn ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['일', '월', '화', '수', '목', '금', '토'].map((x) => x + '요일');
+  $('week').innerHTML = `<p class="today"><b>${d}</b><span>${W[new Date(y, m - 1, d).getDay()]}<br>${isEn ? `${monthName(m)} ${y}` : `${y}년 ${m}월`}</span></p>`;
 }
 function highlight(id) {
   const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
@@ -147,9 +155,9 @@ function focusProduct(id) { go('items'); renderItems(id); }
 
 function toast(msg, id) {
   const b = document.createElement('button');
-  b.className = 'toast' + (msg.includes('오늘') ? ' d0' : '');
+  b.className = 'toast' + (products.find((p) => p.id === id)?.computed_expiry === today() ? ' d0' : '');
   b.dataset.id = id;
-  b.innerHTML = `<span>${esc(msg)}</span><small>보기 ›</small>`;
+  b.innerHTML = `<span>${esc(msg)}</span><small>${tr('보기')} ›</small>`;
   b.onclick = () => { b.remove(); updateAlerts(); focusProduct(id); };
   $('toasts').prepend(b);
   while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
@@ -160,9 +168,9 @@ function updateAlerts() {
   const items = [...$('toasts').children];
   $('alerts').hidden = !items.length;
   if (!items.length) { $('toasts').hidden = true; $('alertBtn').setAttribute('aria-expanded', 'false'); }
-  $('alertTxt').textContent = `새 알림 ${items.length}개`;
+  $('alertTxt').textContent = T`새 알림 ${items.length}개`;
   $('alertBtn').classList.toggle('d0', items.some((x) => x.classList.contains('d0')));
-  $('alertArrow').textContent = $('toasts').hidden ? '펼치기' : '접기';
+  $('alertArrow').textContent = $('toasts').hidden ? tr('펼치기') : tr('접기');
 }
 $('alertBtn').onclick = () => {
   $('toasts').hidden = !$('toasts').hidden;
@@ -186,8 +194,8 @@ function openCapture() {
   recToken++;
   clearPhotos();
   const badge = () => { $('modeBadge').textContent = useDemo()
-    ? '데모 모드: 사진을 실제로 읽지 않고 예시 결과를 채워요'
-    : 'AI가 사진에서 사용기한과 PAO를 읽어요'; };
+    ? tr('데모 모드: 사진을 실제로 읽지 않고 예시 결과를 채워요')
+    : tr('AI가 사진에서 사용기한과 PAO를 읽어요'); };
   badge();
   if (backend.unreachable) detectBackend(8000).then((b) => { if (backend.unreachable) { backend = b; badge(); } });
   go('capture');
@@ -199,6 +207,8 @@ const setIntent = (v) => { try { if (v) sessionStorage.setItem(INTENT, JSON.stri
 const takeIntent = () => { try { const v = JSON.parse(sessionStorage.getItem(INTENT)); setIntent(null); return v; } catch { return null; } };
 function startRegister(prefill) {
   if (!session) { setIntent({ prefill: prefill || null }); showLogin(); }
+  else if (prefill?.catalog) openCatalog(prefill.catalog);
+  else if (prefill?.manual) openManual(prefill.product_name);
   else if (prefill) openPrefilled(prefill);
   else openCapture();
 }
@@ -206,6 +216,20 @@ $('starter').innerHTML = starterHTML();
 for (const b of document.querySelectorAll('.js-add')) b.onclick = () => startRegister();
 $('btnSampleAdd').onclick = () => startRegister();
 for (const b of document.querySelectorAll('.js-login')) b.onclick = () => showLogin();
+
+// ---------- 둘러보기 (로그인 없이) ----------
+let browseScroll = 0;   // 제품을 보고 돌아오면 보던 자리부터
+let viewing = null;     // 자세히 보고 있는 제품
+initBrowse({
+  client: async () => { if (!supabase) await connect(); return supabase; },
+  owned: () => new Set(products.map((p) => p.obf_barcode).filter(Boolean)),
+  onOpen: (p) => { browseScroll = window.scrollY; viewing = p; renderProduct(p, ownedOf(p)); go('product'); },
+  onRegister: startRegister,
+});
+function ownedOf(p) { return products.find((x) => x.obf_barcode === p.barcode); }
+const registerViewing = () => startRegister({ catalog: viewing });
+$('pHave').onclick = () => { const mine = ownedOf(viewing); if (mine) focusProduct(mine.id); else registerViewing(); };
+$('pAgain').onclick = registerViewing;
 
 // ---------- 가이드 · 예시 (로그인 없이) ----------
 initGuide({ today, onRegister: startRegister });
@@ -224,6 +248,7 @@ document.addEventListener('click', (e) => {
   else if (start === 'spoil') showGuide({ tab: 'spoil' });
   else if (start === 'sample') openSample();
   else if (start === 'info') go('home');
+  else if (start === 'browse') go('browse');
 });
 function openSample() {
   const t = today();
@@ -253,7 +278,7 @@ function addPhotos(input) {
   if (!files.length) return;
   const room = MAX_PHOTOS - photos.length;
   for (const file of files.slice(0, room)) photos.push({ file, url: URL.createObjectURL(file) });
-  renderPhotos(files.length > room ? `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어서 ${files.length - room}장은 뺐어요.` : '');
+  renderPhotos(files.length > room ? T`사진은 ${MAX_PHOTOS}장까지 올릴 수 있어서 ${files.length - room}장은 뺐어요.` : '');
 }
 function renderPhotos(msg = '') {
   const n = photos.length;
@@ -262,16 +287,16 @@ function renderPhotos(msg = '') {
   $('btnManualAfter').hidden = true;
   $('thumbs').replaceChildren(...photos.map((p, i) => {
     const d = document.createElement('div'); d.className = 'thumb';
-    const img = document.createElement('img'); img.src = p.url; img.alt = `고른 사진 ${i + 1}`;
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `사진 ${i + 1} 빼기`);
+    const img = document.createElement('img'); img.src = p.url; img.alt = T`고른 사진 ${i + 1}`;
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', T`사진 ${i + 1} 빼기`);
     b.innerHTML = '<span aria-hidden="true">×</span>';
     b.onclick = () => { URL.revokeObjectURL(p.url); photos = photos.filter((x) => x !== p); renderPhotos(); };
     d.append(img, b);
     return d;
   }));
-  $('photoMsg').textContent = msg || (n === 1 ? '바닥면이나 뒷면 사진을 더하면 기한을 더 잘 읽어요.' : '');
+  $('photoMsg').textContent = msg || (n === 1 ? tr('바닥면이나 뒷면 사진을 더하면 기한을 더 잘 읽어요.') : '');
   $('photoMsg').hidden = !$('photoMsg').textContent;
-  $('btnRecognize').textContent = n > 1 ? `사진 ${n}장 인식하기` : '인식하기';
+  $('btnRecognize').textContent = n > 1 ? T`사진 ${n}장 인식하기` : tr('인식하기');
   setAddable(n < MAX_PHOTOS);
 }
 function setAddable(on) {
@@ -286,7 +311,7 @@ function setBusy(on) {
 }
 
 // AI가 답한 결과를 보여 주는 곳(인식 결과 확인, 화장품이 아니라는 안내)에 꼭 함께 보여요 (선민 2026-12-23)
-const AI_DISCLAIMER = 'AI가 만든 답변이며 틀릴 수 있습니다';
+const AI_DISCLAIMER = tr('AI가 만든 답변이며 틀릴 수 있습니다');
 async function recognizePhotos() {
   if (!photos.length) return;
   const my = ++recToken;
@@ -311,7 +336,7 @@ async function recognizePhotos() {
       // 화장품이 아니면 확인 화면으로 넘어가지 않고 여기서 알려요 (아무 값도 채우지 않음)
       setBusy(false);
       $('recErr').hidden = false;
-      $('recErr').textContent = '화장품이 아닌 것 같아요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요. 화장품이 맞다면 다른 사진으로 다시 하거나 직접 입력해 주세요.';
+      $('recErr').textContent = tr('화장품이 아닌 것 같아요. 연고·안약 같은 의약품, 치약·가글 같은 구강용품, 도구·기기는 등록할 수 없어요. 화장품이 맞다면 다른 사진으로 다시 하거나 직접 입력해 주세요.');
       if (!useDemo()) { const n = document.createElement('small'); n.className = 'aidisc'; n.textContent = AI_DISCLAIMER; $('recErr').append(n); }
       $('btnManualAfter').hidden = false;
       return;
@@ -322,7 +347,7 @@ async function recognizePhotos() {
     if (my !== recToken) return;
     setBusy(false); // 고른 사진은 남겨 둬서 바로 다시 시도할 수 있어요
     $('recErr').hidden = false;
-    $('recErr').textContent = `${err.message || '인식에 실패했어요'}. 다시 시도하거나 직접 입력해 주세요.`;
+    $('recErr').textContent = T`${err.message || tr('인식에 실패했어요')}. 다시 시도하거나 직접 입력해 주세요.`;
     $('btnManualAfter').hidden = false;
   } finally {
     clearTimeout(soft); clearTimeout(hard);
@@ -330,7 +355,7 @@ async function recognizePhotos() {
 }
 
 // ---------- 화면 3. 확인·수정 ----------
-$('fCat').innerHTML = '<option value="">선택해 주세요</option>' + CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join('');
+$('fCat').innerHTML = tr('<option value="">선택해 주세요</option>') + CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(tr(c))}</option>`).join('');
 
 let catAuto = false;
 // ---- 개봉 후 사용기간: 용기에서 못 읽으면 종류별 기본값 ----
@@ -339,10 +364,10 @@ function setPaoNote(html, kind) {
   $('paoNote').innerHTML = html; $('paoNote').hidden = !html;
   $('paoNote').className = 'paonote' + (kind ? ' ' + kind : '');
 }
-const ETC_PAO_NOTE = "<span>'기타' 종류는 기본 사용기간이 없어요. 용기에 적힌 개봉 후 사용기간(예: 12M)이나 사용기한을 <b>직접 입력해 주세요</b>.</span>";
+const ETC_PAO_NOTE = tr("<span>'기타' 종류는 기본 사용기간이 없어요. 용기에 적힌 개봉 후 사용기간(예: 12M)이나 사용기한을 <b>직접 입력해 주세요</b>.</span>");
 function defaultNote() {
   const cat = $('fCat').value || '기타';
-  return `<span>${esc(cat)} 종류의 기본값(${getDefaultPao(cat) ?? '-'}개월)이에요. 용기에 적힌 숫자(예: 12M)를 <b>확인해 주세요</b>.</span>`;
+  return T`<span>${esc(tr(cat))} 종류의 기본값(${getDefaultPao(cat) ?? '-'}개월)이에요. 용기에 적힌 숫자(예: 12M)를 <b>확인해 주세요</b>.</span>`;
 }
 // 비어 있거나 기본값이 들어 있을 때만 채워요. 읽은 값이나 직접 입력한 값은 바꾸지 않아요
 function fillDefaultPao() {
@@ -361,6 +386,7 @@ function fillDefaultPao() {
   setPaoNote(defaultNote(), 'est');
   readForm(); refreshEdit();
 }
+let catalogName = ''; // 둘러보기에서 고른 제품의 이름
 let photoNotCosmetic = null; // 사진에서 화장품 아님으로 나온 때의 제품명
 const nameVerdict = new Map(); // 이름별 AI 판단 결과 (같은 이름은 다시 안 물어봄)
 function setCosWarn(on) {
@@ -372,6 +398,7 @@ function setCosWarn(on) {
 async function isCosmeticName(name) {
   name = (name || '').trim();
   if (photoNotCosmetic !== null && name === photoNotCosmetic) return false;
+  if (draft?.obf_barcode && name === catalogName) return true; // 둘러보기에서 고른 화장품
   if (!name) return true; // 이름이 없으면 판단할 수 없으니 막지 않음
   const local = localCosmeticCheck(name);
   if (local !== 'unknown') return local === 'yes';
@@ -397,7 +424,8 @@ async function refreshCosWarn() {
   return ok;
 }
 function openEdit(existing, recognized) {
-  mismatchOk = '';
+  mismatchOk = ''; catalogName = '';
+  $('catHead').hidden = true;
   editingId = existing?.id ?? null;
   if (existing) draft = { ...existing, needs_check: [...(existing.needs_check || [])] };
   else {
@@ -423,15 +451,15 @@ function openEdit(existing, recognized) {
   // 사진 인식에서 화장품이 아니라고 나왔으면, 이름을 바꾸기 전까지 저장 막음
   paoManual = !!existing && existing.pao_months != null && existing.pao_source !== 'search';
   draft.pao_source = existing?.pao_source ?? (recognized?.pao_months ? 'label' : null);
-  setPaoNote(existing?.pao_source === 'search' ? '검색으로 찾은 값이에요.' : existing?.pao_source === 'default' ? defaultNote() : '', existing?.pao_source === 'default' ? 'est' : existing?.pao_source === 'search' ? 'ok' : '');
+  setPaoNote(existing?.pao_source === 'search' ? tr('검색으로 찾은 값이에요.') : existing?.pao_source === 'default' ? defaultNote() : '', existing?.pao_source === 'default' ? 'est' : existing?.pao_source === 'search' ? 'ok' : '');
   if (recognized?.pao_months) paoManual = true; // 용기에서 읽은 값이 있으면 기본값을 안 씀
   photoNotCosmetic = !existing && recognized?.is_cosmetic === false ? (draft.product_name || '') : null;
   setCosWarn(photoNotCosmetic !== null);
   catAuto = !existing && (!draft.category || draft.category === guessCategory(draft.product_name) || draft.category === '기타');
-  $('editTitle').textContent = existing ? '제품 수정' : recognized ? '인식 결과 확인' : '직접 입력';
+  $('editTitle').textContent = existing ? tr('제품 수정') : recognized ? tr('인식 결과 확인') : tr('직접 입력');
   $('aiNote').hidden = !recognized;
   // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
-  $('aiNote').innerHTML = `<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? '데모 결과라서 실제 사진과 다를 수 있어요.' : 'AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.'}${useDemo() ? '' : `<small class="aidisc">${AI_DISCLAIMER}</small>`}`;
+  $('aiNote').innerHTML = T`<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? tr('데모 결과라서 실제 사진과 다를 수 있어요.') : tr('AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.')}${useDemo() ? '' : `<small class="aidisc">${AI_DISCLAIMER}</small>`}`;
   $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
@@ -441,11 +469,37 @@ function openEdit(existing, recognized) {
   $('fOpen').disabled = !draft.opened_date;
   $('fManual').value = draft.manual_expiry || '';
   $('btnDelete').hidden = !existing;
-  $('btnDelete').textContent = '삭제';
+  $('btnDelete').textContent = tr('삭제');
   $('formErr').hidden = true;
   go('edit');
   refreshEdit();
   if (!existing && photoNotCosmetic === null) fillDefaultPao();
+}
+
+// 둘러보기에서 고른 제품: 이름·종류·사용기간을 채우고, 용기와 비교하라고 안내해요
+function openCatalog(p) {
+  openEdit(null, null);
+  catAuto = false;
+  catalogName = productName(p).slice(0, 60).trim();
+  draft.obf_barcode = p.barcode;
+  $('fName').value = catalogName; $('fCat').value = p.category;
+  if (p.pao_months) {
+    $('fPao').value = p.pao_months; paoManual = true;
+    draft.pao_source = 'search';
+    setPaoNote(tr('Open Beauty Facts에 등록된 값이에요. 용기 표시와 같은지 확인해 주세요.'), 'ok');
+  } else fillDefaultPao();
+  mismatchOk = mismatchKey(catalogName, p.category);
+  $('editTitle').textContent = tr('이 제품이 맞나요?');
+  $('catHead').innerHTML = `${p.image_url ? `<img src="${esc(p.image_url)}" alt="" referrerpolicy="no-referrer">` : ''}<span><small>${esc(brandName(p))}</small><b>${esc(productName(p))}</b></span>`;
+  $('catHead').hidden = false;
+  readForm(); refreshEdit();
+}
+// 둘러보기에 없는 제품: 찾던 이름을 채운 채로 직접 입력 화면을 열어요
+function openManual(name) {
+  openEdit(null, null);
+  $('fName').value = String(name || '').slice(0, 60);
+  $('fCat').value = guessCategory(name) || '';
+  readForm(); fillDefaultPao(); refreshEdit();
 }
 
 // 가이드에서 고른 종류·개봉일을 채운 채로 직접 입력 화면을 열어요
@@ -483,8 +537,8 @@ function refreshEdit() {
   c.classList.toggle('pending', r.state !== 'ok');
   if (r.state === 'ok') {
     const s = statusOf(r.date, today());
-    c.innerHTML = `만료일 <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${esc(r.basis)} · 오늘 기준 ${esc(s.label)}</span>`;
-  } else c.innerHTML = `<b>${r.state === 'pending' ? '계산 대기' : '입력이 필요해요'}</b> ${r.state === 'pending' ? useTag('pending') : ''}<br><span class="basis">${esc(r.basis)}</span>`;
+    c.innerHTML = `${tr('만료일')} <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${esc(trBasis(r.basis))} · ${T`오늘 기준 ${esc(trBasis(s.label))}`}</span>`;
+  } else c.innerHTML = `<b>${r.state === 'pending' ? tr('계산 대기') : tr('입력이 필요해요')}</b> ${r.state === 'pending' ? useTag('pending') : ''}<br><span class="basis">${esc(trBasis(r.basis))}</span>`;
 }
 
 const fieldOf = { fName: 'product_name', fCat: 'category', fExp: 'expiry_date', fPao: 'pao_months', fOpen: 'opened_date', fManual: 'manual_expiry' };
@@ -528,8 +582,8 @@ function formError(msg, fixCat) {
     const row = document.createElement('div');
     row.className = 'fixrow';
     row.append(
-      btn(`'${fixCat}'로 바꾸기`, 'fixcat', () => { $('fCat').value = fixCat; catAuto = false; $('formErr').hidden = true; readForm(); refreshEdit(); }),
-      btn(editingId ? '이대로 저장하기' : '이대로 등록하기', 'fixcat keep', () => {
+      btn(T`'${tr(fixCat)}'로 바꾸기`, 'fixcat', () => { $('fCat').value = fixCat; catAuto = false; $('formErr').hidden = true; readForm(); refreshEdit(); }),
+      btn(editingId ? tr('이대로 저장하기') : tr('이대로 등록하기'), 'fixcat keep', () => {
         readForm();
         mismatchOk = mismatchKey(draft.product_name, draft.category);
         $('formErr').hidden = true;
@@ -544,28 +598,28 @@ function formError(msg, fixCat) {
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   readForm();
-  if (!draft.category) return formError('카테고리를 골라 주세요.');
+  if (!draft.category) return formError(tr('카테고리를 골라 주세요.'));
   if (!(await refreshCosWarn())) return formError(NOT_COSMETIC_MSG);
   // 제품명과 카테고리가 안 맞아 보이면 한 번 안내하고, 사용자가 원하면 그대로 저장 (이름만으로 한 추측은 틀릴 수 있음)
   const saved = editingId ? products.find((p) => p.id === editingId) : null;
   const key = mismatchKey(draft.product_name, draft.category);
   const confirmed = key === mismatchOk || (saved && key === mismatchKey(saved.product_name, saved.category));
   const g = guessCategory(draft.product_name);
-  if (!confirmed && g && g !== '기타' && g !== draft.category) return formError(`제품명을 보면 '${g}' 같은데 '${draft.category}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
-  if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 0 && draft.pao_months <= 60)) return formError('PAO는 0~60 사이의 개월 수로 입력해 주세요. (0 = 개봉 당일 만료)');
-  if (draft.opened_date && draft.opened_date > today()) return formError('개봉일이 오늘보다 뒤예요. 날짜를 확인해 주세요.');
+  if (!confirmed && g && g !== '기타' && g !== draft.category) return formError(T`제품명을 보면 '${tr(g)}' 같은데 '${tr(draft.category)}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
+  if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 0 && draft.pao_months <= 60)) return formError(tr('PAO는 0~60 사이의 개월 수로 입력해 주세요. (0 = 개봉 당일 만료)'));
+  if (draft.opened_date && draft.opened_date > today()) return formError(tr('개봉일이 오늘보다 뒤예요. 날짜를 확인해 주세요.'));
   // 화장품 최대 사용기간: 개봉일(없으면 오늘)에서 4년까지만
   const capBase = draft.opened_date || today(), cap = maxExpiryFrom(capBase);
-  for (const [k, label] of [['expiry_date', '사용기한'], ['manual_expiry', '만료일']]) {
+  for (const [k, label] of [['expiry_date', tr('사용기한')], ['manual_expiry', tr('만료일')]]) {
     const v = draft[k];
-    if (v && !isDate(v)) return formError(`${label} 날짜 형식이 이상해요. 다시 골라 주세요.`);
-    if (v && v > cap) return formError(`${label}이 ${draft.opened_date ? '개봉일' : '오늘'}보다 ${MAX_SHELF_YEARS}년 넘게 뒤예요. 화장품은 최대 ${MAX_SHELF_YEARS}년까지만 쓸 수 있어요. 날짜를 확인해 주세요. (최대 ${cap})`);
-    if (v && v < '2000-01-01') return formError(`${label}이 너무 옛날이에요. 날짜를 확인해 주세요.`);
+    if (v && !isDate(v)) return formError(T`${label} 날짜 형식이 이상해요. 다시 골라 주세요.`);
+    if (v && v > cap) return formError(T`${label}이 ${draft.opened_date ? tr('개봉일') : tr('오늘')}보다 ${MAX_SHELF_YEARS}년 넘게 뒤예요. 화장품은 최대 ${MAX_SHELF_YEARS}년까지만 쓸 수 있어요. 날짜를 확인해 주세요. (최대 ${cap})`);
+    if (v && v < '2000-01-01') return formError(T`${label}이 너무 옛날이에요. 날짜를 확인해 주세요.`);
   }
   const r = computeExpiry(draft);
   if (r.state === 'need_input') return formError(draft.category === '기타'
-    ? "'기타' 종류는 기본 사용기간이 없어요. 용기를 보고 사용기한이나 개봉 후 사용기간(PAO)을 입력하거나, 만료일을 직접 입력해 주세요."
-    : '사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.');
+    ? tr("'기타' 종류는 기본 사용기간이 없어요. 용기를 보고 사용기한이나 개봉 후 사용기간(PAO)을 입력하거나, 만료일을 직접 입력해 주세요.")
+    : tr('사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.'));
 
   const prev = editingId ? products.find((p) => p.id === editingId) : null;
   const item = {
@@ -582,16 +636,17 @@ $('form').addEventListener('submit', async (e) => {
     basis: r.basis,
     basis_state: r.state,
     needs_check: draft.needs_check,
+    obf_barcode: draft.obf_barcode || null,
     notified_d7: prev && prev.computed_expiry === r.date ? prev.notified_d7 : false,
     notified_d0: prev && prev.computed_expiry === r.date ? prev.notified_d0 : false,
     created_at: prev?.created_at ?? new Date().toISOString(),
   };
   const saveBtn = $('form').querySelector('[type=submit]');
-  saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
+  saveBtn.disabled = true; saveBtn.textContent = tr('저장 중…');
   const took = startTimer();
   try { await remote.saveProduct(item, { keepNotified: !!prev && prev.computed_expiry === item.computed_expiry }); }
-  catch (err) { return formError(`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
-  finally { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
+  catch (err) { return formError(T`${err.message}. 인터넷 연결을 확인하고 다시 눌러 주세요.`); }
+  finally { saveBtn.disabled = false; saveBtn.textContent = tr('저장'); }
   sendLog(prev ? 'product_update' : 'product_create', { durationMs: took() });
   products = prev ? products.map((p) => (p.id === item.id ? item : p)) : [...products, item];
 
@@ -608,15 +663,15 @@ let doneTimer = 0, doneId = null;
 function hideDone() { clearTimeout(doneTimer); if ($('done').open) $('done').close(); }
 function showDone(item) {
   doneId = item.id;
-  $('doneName').textContent = item.product_name || item.category;
-  $('doneDate').textContent = item.computed_expiry ? `만료일 ${item.computed_expiry}` : '개봉 전 · 계산 대기';
+  $('doneName').textContent = item.product_name || tr(item.category);
+  $('doneDate').textContent = item.computed_expiry ? T`만료일 ${item.computed_expiry}` : tr('개봉 전 · 계산 대기');
   $('done').showModal();
   countDone(DONE_SECONDS);
 }
 // 안내문의 남은 시간이 1초마다 줄어들고, 0이 되면 목록으로 넘어가요
 function countDone(left) {
   if (!left) return leaveDone();
-  $('doneNote').textContent = `${left}초 뒤 넘어가요`;
+  $('doneNote').textContent = T`${left}초 뒤 넘어가요`;
   doneTimer = setTimeout(countDone, 1000, left - 1);
 }
 const leaveDone = () => focusProduct(doneId); // 화면을 옮기면서 알림도 닫혀요
@@ -631,7 +686,7 @@ $('btnDelete').onclick = async () => {
   catch (err) { $('formErr').textContent = err.message; $('formErr').hidden = false; return; }
   finally { b.disabled = false; }
   go('items');
-  showSnack('휴지통으로 옮겼어요', [id]);
+  showSnack(tr('휴지통으로 옮겼어요'), [id]);
 };
 
 // ---------- 휴지통 ----------
@@ -671,19 +726,19 @@ $('snackUndo').onclick = async () => {
   try { await restore(ids); } catch (e) { showSnack(e.message); return; }
   if (current === 'items') renderItems();
   if (current === 'trash') renderTrash();
-  showSnack('목록으로 되돌렸어요');
+  showSnack(tr('목록으로 되돌렸어요'));
 };
 
-const EMPTY_TRASH = '비우기', PURGE = '완전히 삭제';
+const EMPTY_TRASH = tr('비우기'), PURGE = tr('완전히 삭제');
 function trashError(msg) { $('trashErr').hidden = !msg; $('trashErr').textContent = msg || ''; }
 function renderTrash() {
   $('btnEmptyTrash').hidden = !trash.length;
   $('btnEmptyTrash').textContent = EMPTY_TRASH;
   $('trashList').innerHTML = trash.map((p) => `<div class="tcard" data-id="${esc(p.id)}">
-      <span class="name">${esc(p.product_name || p.category)}</span>
-      <span class="meta">${esc(p.category)} · ${esc(trashInfo(p.discarded_at).text)}</span>
-      <span class="tacts"><button type="button" class="secondary" data-act="restore"><i class="fi fi-rr-undo" aria-hidden="true"></i>되돌리기</button><button type="button" class="secondary" data-act="purge">${PURGE}</button></span></div>`).join('')
-    || '<p class="blank">휴지통이 비어 있어요</p>';
+      <span class="name">${esc(p.product_name || tr(p.category))}</span>
+      <span class="meta">${esc(tr(p.category))} · ${esc(trashInfo(p.discarded_at).text)}</span>
+      <span class="tacts"><button type="button" class="secondary" data-act="restore"><i class="fi fi-rr-undo" aria-hidden="true"></i>${tr('되돌리기')}</button><button type="button" class="secondary" data-act="purge">${PURGE}</button></span></div>`).join('')
+    || `<p class="blank">${tr('휴지통이 비어 있어요')}</p>`;
 }
 async function openTrash() {
   const my = ++trashLoad;
@@ -691,7 +746,7 @@ async function openTrash() {
   $('trashGuest').hidden = !isGuest(session);
   if (!session) { trash = []; renderTrash(); return; }
   if (trash.length) renderTrash();
-  else { $('btnEmptyTrash').hidden = true; $('trashList').innerHTML = '<p class="blank">불러오는 중…</p>'; }
+  else { $('btnEmptyTrash').hidden = true; $('trashList').innerHTML = `<p class="blank">${tr('불러오는 중…')}</p>`; }
   try {
     const items = await remote.loadTrash();
     if (my !== trashLoad) return;
@@ -699,7 +754,7 @@ async function openTrash() {
   } catch (e) {
     if (my !== trashLoad) return;
     trashError(e.message);
-    if (!trash.length) $('trashList').innerHTML = '<button type="button" class="secondary big" data-act="reload">다시 불러오기</button>';
+    if (!trash.length) $('trashList').innerHTML = `<button type="button" class="secondary big" data-act="reload">${tr('다시 불러오기')}</button>`;
   }
 }
 // 되돌릴 수 없는 버튼은 두 번 눌러야 실행돼요. 첫 번째로 누르면 문구를 바꾸고 false
@@ -721,8 +776,8 @@ $('trashList').onclick = (e) => {
   if (!b) return;
   if (b.dataset.act === 'reload') { openTrash(); return; }
   const id = b.closest('.tcard').dataset.id;
-  if (b.dataset.act === 'restore') changeTrash(b, () => restore([id]), '목록으로 되돌렸어요');
-  else if (confirmed(b, PURGE, '한 번 더 누르기')) changeTrash(b, () => purge([id]), '완전히 삭제했어요');
+  if (b.dataset.act === 'restore') changeTrash(b, () => restore([id]), tr('목록으로 되돌렸어요'));
+  else if (confirmed(b, PURGE, tr('한 번 더 누르기'))) changeTrash(b, () => purge([id]), tr('완전히 삭제했어요'));
 };
 async function purge(ids) {
   const took = startTimer();
@@ -732,16 +787,16 @@ async function purge(ids) {
 }
 $('btnEmptyTrash').onclick = () => {
   const b = $('btnEmptyTrash');
-  if (confirmed(b, EMPTY_TRASH, '한 번 더 누르면 비워요')) changeTrash(b, () => purge(trash.map((p) => p.id)), '휴지통을 비웠어요');
+  if (confirmed(b, EMPTY_TRASH, tr('한 번 더 누르면 비워요'))) changeTrash(b, () => purge(trash.map((p) => p.id)), tr('휴지통을 비웠어요'));
 };
 
 // ---------- 설정 ----------
 function permText() {
-  if (pushOn) return '알림: 켜짐 — 만료 7일 전과 당일 오전 8시에 알려 드려요 (앱을 열지 않아도 와요)';
+  if (pushOn) return tr('알림: 켜짐 — 만료 7일 전과 당일 오전 8시에 알려 드려요 (앱을 열지 않아도 와요)');
   const s = pushSupport();
-  if (!s.ok) return `알림: 꺼짐 — ${s.reason}. 앱을 열면 앱 안 알림 카드로 알려 드려요`;
-  if (permission() === 'denied') return '알림: 차단됨 — 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 눌러 주세요';
-  return '알림: 꺼짐 — 켜면 만료 7일 전과 당일 오전 8시에 알려 드려요';
+  if (!s.ok) return T`알림: 꺼짐 — ${s.reason}. 앱을 열면 앱 안 알림 카드로 알려 드려요`;
+  if (permission() === 'denied') return tr('알림: 차단됨 — 기기 설정에서 이 앱의 알림을 허용한 뒤 다시 눌러 주세요');
+  return tr('알림: 꺼짐 — 켜면 만료 7일 전과 당일 오전 8시에 알려 드려요');
 }
 function showPushUI() {
   $('sPerm').textContent = permText();
@@ -752,7 +807,7 @@ function showPushUI() {
   const install = needsInstall();
   $('pushBanner').hidden = pushOn || !(install || pushSupport().ok) || settings.pushOff || (!install && permission() === 'denied') || !products.length;
   $('pushBannerBtn').hidden = install;
-  if (install) $('pushBannerText').textContent = `만료 알림을 받으려면 공유 버튼 → "홈 화면에 추가"를 누르고, 추가된 앱에서 알림을 켜 주세요. ${isGuest(session) ? '지금 등록한 제품은 홈 화면 앱으로 옮겨지지 않아요. Google로 시작하면 같은 목록을 볼 수 있어요.' : '같은 Google 계정으로 로그인하면 목록이 그대로 보여요.'}`;
+  if (install) $('pushBannerText').textContent = T`만료 알림을 받으려면 공유 버튼 → "홈 화면에 추가"를 누르고, 추가된 앱에서 알림을 켜 주세요. ${isGuest(session) ? tr('지금 등록한 제품은 홈 화면 앱으로 옮겨지지 않아요. Google로 시작하면 같은 목록을 볼 수 있어요.') : tr('같은 Google 계정으로 로그인하면 목록이 그대로 보여요.')}`;
 }
 async function refreshPush() {
   pushOn = settings.pushOff ? false : await syncPush();
@@ -760,7 +815,7 @@ async function refreshPush() {
 }
 async function turnOnPush(btn) {
   const label = btn.textContent;
-  btn.disabled = true; btn.textContent = '켜는 중…';
+  btn.disabled = true; btn.textContent = tr('켜는 중…');
   try {
     const took = startTimer();
     await enablePush(); // 버튼을 누른 순간 바로 권한 창을 띄워야 해서 다른 작업보다 먼저 불러요
@@ -772,14 +827,19 @@ async function turnOnPush(btn) {
     $('pushBannerText').textContent = e.message;
   } finally { btn.disabled = false; btn.textContent = label; }
 }
-const WIPE = '모든 데이터 지우기';
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { if (b.dataset.lang !== lang) setLang(b.dataset.lang); };
+$('langLink').textContent = isEn ? '한국어' : 'English';
+$('langLink').lang = isEn ? 'ko' : 'en';
+$('langLink').onclick = () => setLang(isEn ? 'ko' : 'en');
+const WIPE = tr('모든 데이터 지우기');
 function renderSettings() {
-  $('sAuth').textContent = authText(); $('sLogout').textContent = '로그아웃';
+  $('sAuth').textContent = authText(); $('sLogout').textContent = tr('로그아웃');
   $('sToday').value = today();
   $('sMode').value = settings.recognizeMode;
-  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? 'AI 서버 연결됨' : 'AI 서버는 있지만 API 키가 없어요 (.env 확인)') : backend.unreachable ? 'AI 서버에 아직 연결하지 못했어요 (사진을 인식할 때 다시 연결해요)' : 'AI 서버 없음: 데모로 동작해요';
+  $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? tr('AI 서버 연결됨') : tr('AI 서버는 있지만 API 키가 없어요 (.env 확인)')) : backend.unreachable ? tr('AI 서버에 아직 연결하지 못했어요 (사진을 인식할 때 다시 연결해요)') : tr('AI 서버 없음: 데모로 동작해요');
   showPushUI();
   $('sWipe').textContent = WIPE;
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
 $('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
 $('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings(settings); $('sToday').value = localToday(); };
@@ -788,10 +848,10 @@ $('sPermBtn').onclick = () => turnOnPush($('sPermBtn'));
 $('pushBannerBtn').onclick = () => turnOnPush($('pushBannerBtn'));
 $('sPushTest').onclick = async () => {
   const b = $('sPushTest');
-  b.disabled = true; b.textContent = '보내는 중…';
-  try { const took = startTimer(); await sendTestPush(); sendLog('push_test', { durationMs: took() }); $('sPerm').textContent = '테스트 알림을 보냈어요. 몇 초 안에 도착해요'; }
+  b.disabled = true; b.textContent = tr('보내는 중…');
+  try { const took = startTimer(); await sendTestPush(); sendLog('push_test', { durationMs: took() }); $('sPerm').textContent = tr('테스트 알림을 보냈어요. 몇 초 안에 도착해요'); }
   catch (e) { $('sPerm').textContent = e.message; }
-  finally { b.disabled = false; b.textContent = '테스트 알림 보내기'; }
+  finally { b.disabled = false; b.textContent = tr('테스트 알림 보내기'); }
 };
 $('sPushOff').onclick = async () => {
   $('sPushOff').disabled = true;
@@ -804,19 +864,19 @@ $('sPushOff').onclick = async () => {
 $('sResetNotif').onclick = () => {
   for (const p of products) { p.notified_d7 = false; p.notified_d0 = false; }
   resetShown(); $('toasts').innerHTML = '';
-  saveQuietly(products); $('sResetNotif').textContent = '초기화했어요';
-  setTimeout(() => ($('sResetNotif').textContent = '알림 기록 초기화 (다시 받아보기)'), 1500);
+  saveQuietly(products); $('sResetNotif').textContent = tr('초기화했어요');
+  setTimeout(() => ($('sResetNotif').textContent = tr('알림 기록 초기화 (다시 받아보기)')), 1500);
 };
 // 예시 제품. sunDays: 선크림이 며칠 뒤 만료되는지
 function sampleProducts(t, sunDays = 9) {
   const mk = (o) => { const r = computeExpiry(o); return { id: store.newId(), product_name: null, expiry_date: null, expiry_precision: null, pao_months: null, manual_expiry: null, needs_check: [], notified_d7: false, notified_d0: false, created_at: new Date().toISOString(), ...o, computed_expiry: r.date, basis: r.basis, basis_state: r.state }; };
   const samples = [
-    mk({ product_name: '수분 크림', category: '로션·크림', expiry_date: addMonths(t, 20), expiry_precision: 'day', pao_months: 12, opened_date: addMonths(t, -11) }),
-    mk({ product_name: '볼륨 마스카라', category: '마스카라', pao_months: 6, opened_date: addMonths(t, -7) }),
-    mk({ product_name: '데일리 선크림', category: '선크림', expiry_date: addDays(t, sunDays), expiry_precision: 'day', opened_date: addMonths(t, -2) }),
-    mk({ product_name: '톤업 쿠션', category: '파운데이션·쿠션', expiry_date: addMonths(t, 4).slice(0, 8) + '01', expiry_precision: 'month', opened_date: addMonths(t, -1), needs_check: ['expiry_date'] }),
-    mk({ product_name: '약산성 토너', category: '스킨·토너', expiry_date: addMonths(t, 18), expiry_precision: 'day', opened_date: addMonths(t, -3) }),
-    mk({ product_name: '새 쿠션 (미개봉)', category: '파운데이션·쿠션', pao_months: 12, opened_date: null }),
+    mk({ product_name: tr('수분 크림'), category: '로션·크림', expiry_date: addMonths(t, 20), expiry_precision: 'day', pao_months: 12, opened_date: addMonths(t, -11) }),
+    mk({ product_name: tr('볼륨 마스카라'), category: '마스카라', pao_months: 6, opened_date: addMonths(t, -7) }),
+    mk({ product_name: tr('데일리 선크림'), category: '선크림', expiry_date: addDays(t, sunDays), expiry_precision: 'day', opened_date: addMonths(t, -2) }),
+    mk({ product_name: tr('톤업 쿠션'), category: '파운데이션·쿠션', expiry_date: addMonths(t, 4).slice(0, 8) + '01', expiry_precision: 'month', opened_date: addMonths(t, -1), needs_check: ['expiry_date'] }),
+    mk({ product_name: tr('약산성 토너'), category: '스킨·토너', expiry_date: addMonths(t, 18), expiry_precision: 'day', opened_date: addMonths(t, -3) }),
+    mk({ product_name: tr('새 쿠션 (미개봉)'), category: '파운데이션·쿠션', pao_months: 12, opened_date: null }),
   ];
   for (const s of samples) if (s.pao_months != null) s.pao_source = 'label';
   return samples;
@@ -831,12 +891,12 @@ $('sSample').onclick = async () => {
 // 목록의 제품만 모두 휴지통으로 옮겨요. 휴지통은 휴지통의 '비우기'로 따로 비워요 (선민 2026-12-24)
 $('sWipe').onclick = async () => {
   const b = $('sWipe');
-  if (b.textContent === WIPE) { b.textContent = '한 번 더 누르면 모두 휴지통으로 가요'; return; }
+  if (b.textContent === WIPE) { b.textContent = tr('한 번 더 누르면 모두 휴지통으로 가요'); return; }
   const ids = products.map((p) => p.id);
   try { await moveToTrash(ids); }
   catch (err) { b.textContent = err.message; return; }
   go('items');
-  showSnack(ids.length ? `${ids.length}개를 휴지통으로 옮겼어요` : '목록에 제품이 없어요', ids);
+  showSnack(ids.length ? T`${ids.length}개를 휴지통으로 옮겼어요` : tr('목록에 제품이 없어요'), ids);
 };
 
 // ---------- 알림 클릭 → 목록에서 해당 제품 강조 ----------
@@ -880,7 +940,7 @@ async function enterApp(s) {
   session = s; trash = [];
   $('login').hidden = true;
   $('boot').hidden = false; $('boot').classList.remove('err');
-  $('bootMsg').textContent = '내 화장품을 불러오는 중…'; $('bootRetry').hidden = true;
+  $('bootMsg').textContent = tr('내 화장품을 불러오는 중…'); $('bootRetry').hidden = true;
   try {
     products = await remote.loadProducts();
   } catch (e) {
@@ -914,7 +974,7 @@ async function connect() {
 const hasSavedLogin = () => { try { return Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)); } catch { return false; } };
 async function startAuth() {
   $('boot').hidden = false; $('boot').classList.remove('err');
-  $('bootMsg').textContent = '불러오는 중…'; $('bootRetry').hidden = true;
+  $('bootMsg').textContent = tr('불러오는 중…'); $('bootRetry').hidden = true;
   try {
     const s = await connect();
     if (s) await enterApp(s); else enterVisitor();
@@ -922,7 +982,7 @@ async function startAuth() {
     // 로그인한 적이 없으면 서버에 연결하지 못해도 가이드는 볼 수 있어요
     if (!hasSavedLogin()) return enterVisitor();
     $('boot').classList.add('err');
-    $('bootMsg').textContent = e.message || '연결에 실패했어요';
+    $('bootMsg').textContent = e.message || tr('연결에 실패했어요');
     $('bootRetry').hidden = false;
   }
 }
@@ -939,22 +999,22 @@ $('btnBrowse').onclick = async () => {
 };
 $('guestLogin').onclick = async () => {
   const b = $('guestLogin');
-  if (b.textContent === 'Google로 시작하기') { b.textContent = '지금 등록한 제품은 옮겨지지 않아요. 한 번 더 누르면 이동해요'; return; }
+  if (b.textContent === tr('Google로 시작하기')) { b.textContent = tr('지금 등록한 제품은 옮겨지지 않아요. 한 번 더 누르면 이동해요'); return; }
   await disablePush(); pushOn = false;
   sendLog('logout');
   await signOut();
   showLogin();
-  b.textContent = 'Google로 시작하기';
+  b.textContent = tr('Google로 시작하기');
 };
 $('sLogout').onclick = async () => {
   const b = $('sLogout');
-  if (isGuest(session) && b.textContent === '로그아웃') { b.textContent = '등록한 제품은 다시 볼 수 없어요. 한 번 더 누르면 나가요'; return; }
+  if (isGuest(session) && b.textContent === tr('로그아웃')) { b.textContent = tr('등록한 제품은 다시 볼 수 없어요. 한 번 더 누르면 나가요'); return; }
   await disablePush(); pushOn = false; // 다른 사람이 이 기기로 로그인해도 내 알림이 가지 않게
   sendLog('logout');
   await signOut();
 };
-const authText = () => !session ? '로그인하면 제품을 등록하고 만료 알림을 받을 수 있어요'
-  : isGuest(session) ? '로그인 없이 쓰는 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)'
-  : 'Google로 로그인됨';
+const authText = () => !session ? tr('로그인하면 제품을 등록하고 만료 알림을 받을 수 있어요')
+  : isGuest(session) ? tr('로그인 없이 쓰는 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)')
+  : tr('Google로 로그인됨');
 startAuth();
 }

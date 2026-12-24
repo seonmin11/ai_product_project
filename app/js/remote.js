@@ -4,11 +4,12 @@
 import { supabase } from './supabase.js';
 import { computeExpiry, setDefaultPao } from './expiry.js';
 import { logApiError } from './logger.js';
+import { tr, T } from './i18n.js';
 
 // 로그에는 오류 분류만 남기고, 화면에 보여 줄 문구는 그대로 돌려줘요
-const fail = (source, msg, error) => { logApiError(source, error); return new Error(msg + error.message); };
+const fail = (source, msg, error) => { logApiError(source, error); return new Error(tr(msg) + error.message); };
 
-const COLS = 'id, product_name, category_id, expiry_date, expiry_precision, pao_months, pao_source, opened_date, manual_expiry, computed_expiry, basis, needs_check, notified_d7, notified_d0, created_at';
+const COLS = 'id, product_name, category_id, expiry_date, expiry_precision, pao_months, pao_source, opened_date, manual_expiry, computed_expiry, basis, needs_check, notified_d7, notified_d0, created_at, obf_barcode';
 
 // ---- 카테고리 이름 ↔ ID, 카테고리 기본 PAO ----
 // 기본 PAO의 기준값은 DB categories.default_pao_months 한 곳이에요. 불러오면 expiry.js에 넘겨요.
@@ -51,6 +52,7 @@ export function toRow(item, catId) {
     notified_d7: !!item.notified_d7,
     notified_d0: !!item.notified_d0,
     created_at: item.created_at,
+    obf_barcode: item.obf_barcode || null, // 둘러보기에서 고른 제품
   };
 }
 
@@ -70,6 +72,7 @@ export function fromRow(row, catName) {
     notified_d7: row.notified_d7,
     notified_d0: row.notified_d0,
     created_at: row.created_at,
+    obf_barcode: row.obf_barcode,
   };
   const r = computeExpiry(p);
   return { ...p, computed_expiry: r.date, basis: r.basis, basis_state: r.state };
@@ -90,7 +93,7 @@ export async function saveProducts(items, { keepNotified = false } = {}) {
   await categories();
   const rows = items.map((it) => {
     const id = catByName.get(it.category) ?? catByName.get('기타');
-    if (id == null) throw new Error(`'${it.category}' 카테고리가 DB에 없어요`);
+    if (id == null) throw new Error(T`'${it.category}' 카테고리가 DB에 없어요`);
     const row = toRow(it, id);
     if (keepNotified) { delete row.notified_d7; delete row.notified_d0; }
     return row;

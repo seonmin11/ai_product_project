@@ -4,6 +4,7 @@
 //                  서비스 데이터는 user_id(무작위 ID)로만 연결돼요.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
 import { initLogger, setLogToken, logApiError } from './logger.js';
+import { tr } from './i18n.js';
 
 export let supabase = null;
 export let appConfig = {}; // /api/config 결과 (공개 값만)
@@ -14,9 +15,9 @@ export async function connectSupabase() {
   try {
     const r = await fetch('/api/config', { cache: 'no-store' });
     cfg = await r.json();
-  } catch { logApiError('config', 'network'); throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
+  } catch { logApiError('config', 'network'); throw new Error(tr('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요')); }
   if (!cfg?.ok) logApiError('config', 'missing');
-  if (!cfg?.ok) throw new Error(cfg?.error || 'Supabase 설정을 읽지 못했어요');
+  if (!cfg?.ok) throw new Error(tr(cfg?.error) || tr('Supabase 설정을 읽지 못했어요'));
   appConfig = cfg;
   initLogger(cfg.supabaseUrl, cfg.supabaseKey);
 
@@ -31,7 +32,7 @@ export async function connectSupabase() {
 
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) logApiError('auth', error);
-  if (error) throw new Error('로그인 상태를 확인하지 못했어요: ' + error.message);
+  if (error) throw new Error(tr('로그인 상태를 확인하지 못했어요: ') + error.message);
   setLogToken(session?.access_token);
   cleanAuthParams();
   return session;
@@ -57,7 +58,7 @@ export async function signInWithGoogle() {
     },
   });
   if (error) logApiError('auth', error);
-  if (error) throw new Error('Google 로그인을 시작하지 못했어요: ' + error.message);
+  if (error) throw new Error(tr('Google 로그인을 시작하지 못했어요: ') + error.message);
 }
 
 // 3) 로그인 없이 둘러보기: 익명 로그인 (버튼을 여러 번 눌러도 한 번만 만들어요)
@@ -70,8 +71,8 @@ export function browseWithoutLogin() {
     if (error) {
       logApiError('auth', error);
       const m = String(error.message || '');
-      if (/anonymous.*disabled/i.test(m)) throw new Error('지금은 둘러보기를 쓸 수 없어요. Google로 시작해 주세요');
-      throw new Error('둘러보기를 시작하지 못했어요: ' + m);
+      if (/anonymous.*disabled/i.test(m)) throw new Error(tr('지금은 둘러보기를 쓸 수 없어요. Google로 시작해 주세요'));
+      throw new Error(tr('둘러보기를 시작하지 못했어요: ') + m);
     }
     return data.session;
   })().finally(() => { anonPending = null; });

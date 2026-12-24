@@ -94,7 +94,7 @@ export default async function handler(req, res) {
       let ok = false;
       for (const s of list) {
         try {
-          const status = await sendPush(s, { ...text, id: p.id }, vapid);
+          const status = await sendPush(s, { ...text, id: p.id, name, expiry: p.computed_expiry, last: isToday }, vapid);
           if (status === 404 || status === 410) gone.add(s.id);
           else if (status >= 200 && status < 300) { ok = true; sent++; }
           else failed++;

@@ -3,6 +3,7 @@
 // 알림을 끄거나 로그아웃하면 이 기기의 등록을 지워요.
 import { supabase, appConfig } from './supabase.js';
 import { logApiError } from './logger.js';
+import { tr, T } from './i18n.js';
 
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -12,10 +13,10 @@ export const needsInstall = () => isIOS() && !isStandalone();
 
 export function pushSupport() {
   if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) {
-    if (needsInstall()) return { ok: false, reason: '아이폰은 Safari 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서만 알림을 받을 수 있어요' };
-    return { ok: false, reason: '이 브라우저는 알림을 지원하지 않아요' };
+    if (needsInstall()) return { ok: false, reason: tr('아이폰은 Safari 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서만 알림을 받을 수 있어요') };
+    return { ok: false, reason: tr('이 브라우저는 알림을 지원하지 않아요') };
   }
-  if (!appConfig.vapidPublicKey) return { ok: false, reason: '서버 알림 설정(VAPID_PUBLIC_KEY)이 아직 없어요' };
+  if (!appConfig.vapidPublicKey) return { ok: false, reason: tr('서버 알림 설정(VAPID_PUBLIC_KEY)이 아직 없어요') };
   return { ok: true };
 }
 
@@ -38,7 +39,7 @@ async function subscribe(reg) {
   const j = sub.toJSON();
   const { error } = await supabase.rpc('register_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
   if (error) logApiError('push', error);
-  if (error) throw new Error('알림 등록을 저장하지 못했어요: ' + error.message);
+  if (error) throw new Error(tr('알림 등록을 저장하지 못했어요: ') + error.message);
   return sub;
 }
 
@@ -47,7 +48,7 @@ export async function enablePush() {
   const s = pushSupport();
   if (!s.ok) throw new Error(s.reason);
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error(perm === 'denied' ? '알림이 차단돼 있어요. 기기 설정에서 이 앱의 알림을 허용해 주세요' : '알림을 허용하지 않았어요');
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? tr('알림이 차단돼 있어요. 기기 설정에서 이 앱의 알림을 허용해 주세요') : tr('알림을 허용하지 않았어요'));
   await subscribe(await registration());
 }
 
@@ -72,7 +73,7 @@ export async function disablePush() {
 export async function sendTestPush() {
   const sub = await (await registration()).pushManager.getSubscription();
   const { data: { session } } = await supabase.auth.getSession();
-  if (!sub || !session) throw new Error('알림을 껐다가 다시 켜 주세요');
+  if (!sub || !session) throw new Error(tr('알림을 껐다가 다시 켜 주세요'));
   let r;
   try {
     r = await fetch('/api/test-push', {
@@ -80,10 +81,10 @@ export async function sendTestPush() {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ endpoint: sub.endpoint }),
     });
-  } catch { logApiError('test_push', 'network'); throw new Error('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요'); }
+  } catch { logApiError('test_push', 'network'); throw new Error(tr('서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요')); }
   const j = await r.json().catch(() => ({}));
   if (!j.ok) logApiError('test_push', r.ok ? 'unknown' : r);
-  if (!j.ok) throw new Error(j.error || '테스트 알림을 보내지 못했어요');
+  if (!j.ok) throw new Error(tr(j.error) || tr('테스트 알림을 보내지 못했어요'));
 }
 
 // 이 기기가 지금 서버 알림을 받는 중인지

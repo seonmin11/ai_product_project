@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     const [sub] = await r.json();
     if (!sub) return res.status(404).json({ ok: false, error: '이 기기의 알림 등록을 찾지 못했어요. 알림을 껐다가 다시 켜 주세요' });
 
-    const status = await sendPush(sub, { title: '테스트 알림이에요', body: '만료 7일 전과 당일에 이렇게 알려 드려요', id: null }, vapid);
+    const status = await sendPush(sub, { title: '테스트 알림이에요', body: '만료 7일 전과 당일에 이렇게 알려 드려요', id: null, test: true }, vapid);
     if (status >= 200 && status < 300) return res.status(200).json({ ok: true });
     console.error('[test-push] 푸시 서버 응답', status);
     if (status === 404 || status === 410) return res.status(410).json({ ok: false, error: '이 기기의 알림 등록이 만료됐어요. 알림을 껐다가 다시 켜 주세요' });

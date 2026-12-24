@@ -10,11 +10,11 @@ export const EVENTS = {
   push_enable: ['info'], push_disable: ['info'], push_test: ['info'],
   api_error: PROBLEM, js_error: ['error'],
 };
-export const PAGES = ['boot', 'home', 'items', 'trash', 'login', 'guide', 'sample', 'capture', 'edit', 'settings'];
+export const PAGES = ['boot', 'home', 'items', 'trash', 'login', 'guide', 'sample', 'capture', 'edit', 'settings', 'browse', 'product'];
 export const API_SOURCES = ['config', 'ai_status', 'recognize', 'name_check', 'auth', 'db_load', 'db_save', 'db_delete', 'push', 'test_push'];
 const API_CODE = new RegExp(`^(${API_SOURCES.join('|')}):(network|timeout|decode|missing|unknown|http_[1-5]\\d{2}|pg_[0-9a-z]{5}|pgrst\\d{3})$`);
 const JS_CODE = /^js:(error|typeerror|referenceerror|rangeerror|syntaxerror|urierror|evalerror|domexception|unknown)$/;
-export const FILES = ['app', 'categorize', 'config', 'cosmetic', 'expiry', 'guide-data', 'guide', 'logger', 'notify', 'push', 'recognize', 'remote', 'sanitize', 'storage', 'supabase', 'trash'];
+export const FILES = ['app', 'browse', 'categorize', 'config', 'cosmetic', 'en', 'expiry', 'guide-data', 'guide', 'i18n', 'logger', 'notify', 'push', 'recognize', 'remote', 'sanitize', 'storage', 'supabase', 'trash'];
 const LOC = new RegExp(`^(${FILES.join('|')})\\.js:\\d{1,6}$`);
 
 const FIELDS = ['event_name', 'level', 'page', 'duration_ms', 'error_code', 'source_loc', 'occurred_at'];

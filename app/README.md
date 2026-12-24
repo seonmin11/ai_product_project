@@ -41,7 +41,9 @@ npm test
 
 | 파일 | 역할 |
 |---|---|
-| `index.html`, `style.css` | 화면(하단 메뉴: 홈(내 제품 목록) · 정보 · 설정, 휴지통 · 가이드 · 로그인 · 사진 등록 · 확인·수정) |
+| `index.html`, `style.css` | 화면(하단 메뉴: 홈(내 제품 목록) · 둘러보기 · 정보 · 설정, 휴지통 · 가이드 · 로그인 · 사진 등록 · 확인·수정) |
+| `js/browse.js` | 둘러보기 — 제품 사진 목록, 검색, 분류별 보기, 제품 자세히 보기 |
+| `js/i18n.js`, `js/en.js` | 한국어·영어 화면. 영어 문장은 `js/en.js` 한 곳에 있어요 |
 | `js/config.js` | **설정을 한 곳에** — 카테고리 목록, 최대 사용기간 4년, 알림 기준 7일, 사진 최대 3장, 인식 시간 제한 |
 | `js/expiry.js` | 만료일 계산 규칙, D-day, 상태 색상 |
 | `js/sanitize.js` | AI 응답 검사 (제조번호를 날짜로 받지 않기, 연·월만이면 1일로 채우고 확인 필요) |
@@ -63,6 +65,20 @@ npm test
 | `sw.js`, `manifest.webmanifest` | 오프라인 실행, 홈 화면 추가, 알림 클릭 처리 |
 | `tests/` | 단위 테스트 |
 | `fonts/` | Absans(영문·숫자), Grandiflora One(한글). 둘 다 SIL OFL |
+
+## 둘러보기
+
+- [Open Beauty Facts](https://world.openbeautyfacts.org/) 제품을 사진으로 구경하고, 내가 쓰는 제품을 찾아 바로 등록해요. 로그인하지 않아도 볼 수 있어요.
+- 이름·브랜드(한글, 영어, 원래 이름)와 바코드로 찾아요. 띄어쓰기는 없어도 돼요. 한글 이름이 없는 해외 제품도 찾도록 `더블세럼`은 `doubleserum`으로도 함께 찾아요.
+- 고른 제품은 이름·분류·개봉 후 사용기간이 채워진 채로 확인 화면이 열려요. 없는 제품은 사진이나 직접 입력으로 등록해요.
+- 검색은 Supabase 함수 `browse_products`가 해요. `obf_products` 표를 새로 만들면 [`supabase/migrations/20261224050000_browse_products.sql`](../supabase/migrations/20261224050000_browse_products.sql)을 다시 실행해야 해요.
+- 사진은 Open Beauty Facts 서버에서 바로 불러와요(CC BY-SA 3.0, 화면에 출처 표시). 첫 화면에 먼저 보여 줄 제품은 `js/config.js`의 `BROWSE_FIRST`에서 바꿔요.
+
+## 영어 화면
+
+- 정보 화면 오른쪽 위의 **English**나 설정의 **언어 · Language**에서 바꿔요. 고른 언어는 기기에 저장돼요.
+- 제품 목록에는 언어와 상관없이 같은 값(한국어 분류 이름)을 저장하고, 보여 줄 때만 번역해요.
+- 화면 문장을 추가하거나 고치면 `js/en.js`에도 같은 한국어 문장과 영어 문장을 넣어 주세요. 빠지면 `npm test`가 알려 줘요.
 
 ## 휴지통
 

@@ -37,3 +37,7 @@ export const IMAGE_MAX_SIDE = 1600;
 export const IMAGE_MAX_SIDE_MULTI = 1280;
 // 한 제품에 함께 올릴 수 있는 사진 수 (앱과 서버가 같이 씀)
 export const MAX_PHOTOS = 3;
+
+// 둘러보기: 한 번에 불러오는 제품 수, 첫 화면에 먼저 보여 줄 제품(사진이 깔끔한 것)의 바코드
+export const BROWSE_PAGE = 24;
+export const BROWSE_FIRST = ['3380810149661', '3380810108996', '3052503706283', '3401399372346', '3660005251530', '3052503900674', '3282770100747'];
