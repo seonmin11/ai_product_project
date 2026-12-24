@@ -1,6 +1,6 @@
 -- 둘러보기: 국가별로 보기 (2026-12-24)
 -- 국가는 바코드 앞 세 자리(GS1 접두어)로 정해요. 바코드를 등록한 회사가 있는 국가라서, 만든 나라와 다를 수 있어요.
--- 표 출처: https://www.gs1.org/standards/id-keys/company-prefix
+-- 표 출처: https://gs1.org/prefixes
 -- 20261224050000_browse_products.sql 다음에 실행해요. obf_products를 새로 만들면 두 파일을 차례로 다시 실행해 주세요.
 
 -- 1) 바코드 → 국가 코드(ISO 두 글자). 매장·회사 안에서만 쓰는 번호처럼 국가를 알 수 없으면 null
