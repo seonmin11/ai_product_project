@@ -202,6 +202,16 @@
   </nav>
   <div id="snack" class="snack" role="status" aria-live="polite" hidden><span id="snackMsg"></span><button id="snackUndo" type="button">되돌리기</button></div>
 
+  <!-- 등록 성공 알림 -->
+  <dialog id="done" class="done" aria-labelledby="doneTitle" aria-describedby="doneName doneDate">
+    <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30"/><path d="M18 31l8.5 8.5L43 22.5"/></svg>
+    <h2 id="doneTitle">등록 성공!</h2>
+    <p id="doneName" class="donename"></p>
+    <p id="doneDate" class="donedate"></p>
+    <button id="doneGo" class="primary big" type="button">목록 보기</button>
+    <p class="donenote">2초 뒤 목록으로 이동해요</p>
+  </dialog>
+
   <!-- 설정 -->
   <div id="sheet" class="sheet" hidden>
     <div class="sheetbody" role="dialog" aria-labelledby="setTitle">
