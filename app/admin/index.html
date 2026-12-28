@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>관리자 대시보드 · 화장품 기한 알리미</title>
+<link rel="icon" href="/icons/icon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<!-- 주소가 /admin이라 파일 경로는 모두 /로 시작해요. 이 파일에는 로그 데이터가 없고, 관리자로 확인된 뒤 DB에서 받아와요 -->
+<header class="head">
+  <div><h1>관리자 대시보드</h1><p id="updated" class="fine" hidden></p></div>
+  <a href="/">앱으로 돌아가기</a>
+</header>
+
+<main id="gate" class="gate" aria-live="polite">
+  <h2 id="gateTitle">확인하는 중…</h2>
+  <p id="gateText"></p>
+  <button id="gateBtn" class="primary" type="button" hidden></button>
+</main>
+
+<main id="dash" hidden>
+  <div class="controls">
+    <label>기간 <select id="days"><option value="7">최근 7일</option><option value="14" selected>최근 14일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select></label>
+    <button id="refresh" type="button">새로고침</button>
+    <span class="fine">날짜는 한국 시간 기준</span>
+  </div>
+  <p id="error" class="error" role="alert" hidden></p>
+  <div id="content">
+    <section class="cards" id="cards" aria-label="주요 지표"></section>
+    <div class="grid">
+      <section class="panel"><h2>사진 인식 결과</h2><div id="recognition"></div></section>
+      <section class="panel"><h2>일별 제품 등록 건수</h2><div id="daily" class="plot"></div>
+        <details><summary>날짜별 표로 보기</summary><div class="scroll short"><table><thead><tr><th>날짜</th><th class="num">제품 등록</th><th class="num">평균 저장 시간</th><th class="num">비로그인 시작</th></tr></thead><tbody id="dailyRows"></tbody></table></div></details>
+      </section>
+    </div>
+    <section class="panel"><h2>오류 코드</h2><div class="scroll"><table><thead><tr><th>오류 코드</th><th class="num">최근 24시간</th><th class="num">선택한 기간</th><th>마지막 발생</th></tr></thead><tbody id="errorRows"></tbody></table></div></section>
+    <section class="panel">
+      <div class="panelhead"><h2>최근 로그</h2>
+        <div class="controls">
+          <label>레벨 <select id="level"><option value="">전체</option><option value="error">error</option><option value="warn">warn</option><option value="info">info</option></select></label>
+          <label class="check"><input id="hideViews" type="checkbox" checked> 화면 이동 기록(page_view) 숨기기</label>
+        </div>
+      </div>
+      <p class="fine">위의 기간과 관계없이 최신순으로 최대 50건을 보여 줘요. <span id="logCount"></span></p>
+      <div class="scroll"><table><thead><tr><th>발생 시각</th><th>이벤트</th><th>레벨</th><th>화면</th><th>오류 코드</th><th class="num">처리 시간</th><th>사용자 유형</th></tr></thead><tbody id="logRows"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

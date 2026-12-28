@@ -841,9 +841,18 @@ function renderSettings() {
   $('sMode').value = settings.recognizeMode;
   $('sModeInfo').textContent = backend.ok ? (backend.hasKey ? tr('AI 서버 연결됨') : tr('AI 서버는 있지만 API 키가 없어요 (.env 확인)')) : backend.unreachable ? tr('AI 서버에 아직 연결하지 못했어요 (사진을 인식할 때 다시 연결해요)') : tr('AI 서버 없음: 데모로 동작해요');
   showPushUI();
+  showAdminLink();
   $('sWipe').textContent = WIPE;
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
+// 관리자에게만 대시보드 버튼을 보여 줘요. 버튼을 숨기는 것은 편의용이고, 로그 접근은 DB 함수가 막아요
+async function showAdminLink() {
+  const s = session;
+  $('sAdmin').hidden = true;
+  if (!s || isGuest(s)) return;
+  try { const { data } = await supabase.rpc('is_admin'); if (session === s) $('sAdmin').hidden = data !== true; } catch { /* 확인하지 못하면 숨긴 채로 둬요 */ }
+}
+$('sAdminGo').onclick = () => { location.href = '/admin'; };
 $('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
 $('sTodayReset').onclick = () => { settings.testToday = null; store.saveSettings(settings); $('sToday').value = localToday(); };
 $('sMode').onchange = (e) => { settings.recognizeMode = e.target.value; store.saveSettings(settings); };
