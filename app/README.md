@@ -64,6 +64,7 @@ npm test
 | `api/config.js` | 브라우저에 공개해도 되는 Supabase 설정 전달 |
 | `api/uv.js` | 오늘의 자외선 지수 (`GET /api/uv?lat=37.6&lon=127.0`, 좌표가 없으면 서울). 날씨는 Open-Meteo(CC BY 4.0, 비상업용 무료) |
 | `api/expiry.js` | 사용기한 계산 공개 API (`GET /api/expiry?category=마스카라&opened=2026-12-28`, 선택: `pao`, `expiry`). 계산 규칙은 `js/expiry.js`, 기본 사용기간은 DB `categories` |
+| `developers/index.html` | 개발자센터(`/developers`): `/api/expiry` 사용 설명서와 바로 호출해 보기 |
 | `api/send-push.js`, `api/test-push.js` | 오전 8시 푸시 보내기, 테스트 알림 보내기 |
 | `lib/webpush.js` | 웹 푸시 암호화와 전송 |
 | `sw.js`, `manifest.webmanifest` | 오프라인 실행, 홈 화면 추가, 알림 클릭 처리 |

@@ -1,6 +1,8 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import handler from '../api/expiry.js';
+import { readFileSync } from 'node:fs';
+import handler, { CATEGORY_EN } from '../api/expiry.js';
+import { CATEGORIES } from '../js/config.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -28,6 +30,7 @@ test('용기의 사용기간이 기본값보다 먼저고, DB를 부르지 않�
 test('용기 사용기한과 비교해 빠른 날을 골라요', async () => {
   const a = await call({ category: '선크림', opened: '2026-12-28', expiry: '2027-05-01' });
   assert.equal(a.json.expiry_date, '2027-05-01'); assert.equal(a.json.basis, '용기 사용기한');
+  assert.equal(a.json.pao_months, null); assert.equal(a.json.pao_source, null); // 계산에 쓰지 않은 기본값은 알리지 않아요
   const b = await call({ category: '선크림', opened: '2026-12-28', expiry: '2029-05-01' });
   assert.equal(b.json.expiry_date, '2027-12-28'); assert.match(b.json.basis, /기본값\(선크림 12개월\)/);
 });
@@ -54,4 +57,19 @@ test('잘못된 값은 400이고 DB를 부르지 않아요', async () => {
 test('GET이 아니면 405, DB 오류는 502', async () => {
   assert.equal((await call({}, { method: 'POST' })).code, 405);
   assert.equal((await call({ category: '마스카라', opened: '2026-12-28' }, { reply: () => new Response('', { status: 500 }) })).code, 502);
+});
+test('영어 종류 이름도 받아요', async () => {
+  for (const c of ['mascara', 'Mascara']) {
+    const { json } = await call({ category: c, opened: '2026-12-28' });
+    assert.equal(json.category, '마스카라'); assert.equal(json.expiry_date, '2027-03-28');
+  }
+  assert.deepEqual(Object.values(CATEGORY_EN), CATEGORIES);
+  assert.equal((await call({ category: 'constructor', opened: '2026-12-28' })).code, 400);
+});
+test('개발자센터 문서에 입력·응답 항목과 종류가 모두 있어요', async () => {
+  const html = readFileSync(new URL('../developers/index.html', import.meta.url), 'utf8');
+  const { json } = await call({ category: '마스카라', opened: '2026-12-28' });
+  for (const w of [...Object.keys(json), 'error', 'category', 'opened', 'pao', 'expiry', ...CATEGORIES, ...Object.keys(CATEGORY_EN), '400', '405', '502']) {
+    assert.ok(html.includes(`<code>${w}</code>`) || html.includes(`<td>${w}</td>`), w);
+  }
 });

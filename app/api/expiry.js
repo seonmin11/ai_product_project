@@ -1,18 +1,27 @@
 // 화장품 사용기한 계산 API (다른 서비스나 AI가 불러 쓰는 공개 API)
 // 예) GET /api/expiry?category=마스카라&opened=2026-12-28  → 만료일 2027-03-28
-//   category: 화장품 종류 (js/config.js의 CATEGORIES)
+//   category: 화장품 종류 (js/config.js의 CATEGORIES 또는 아래 영어 이름)
 //   opened  : 개봉일 YYYY-MM-DD
 //   pao     : (선택) 용기에 적힌 개봉 후 사용기간, 0~60개월. 없으면 종류별 기본값을 써요
 //   expiry  : (선택) 용기에 적힌 사용기한 YYYY-MM-DD. 있으면 둘 중 빠른 날이 만료일이에요
+// 사용 설명서: /developers (developers/index.html). 입력이나 응답을 바꾸면 그 문서도 같이 고쳐요.
 // 계산 규칙은 앱과 같은 js/expiry.js를 써요. 입력값은 저장하거나 로그에 남기지 않아요.
 import { CATEGORIES } from '../js/config.js';
 import { computeExpiry, getDefaultPao, isDate, statusOf } from '../js/expiry.js';
 
+// 영어로 보내도 되는 종류 이름 (대소문자는 구분하지 않아요)
+export const CATEGORY_EN = {
+  toner: '스킨·토너', cream: '로션·크림', serum: '에센스·세럼', sunscreen: '선크림', cleanser: '클렌저', foundation: '파운데이션·쿠션',
+  mascara: '마스카라', eyeliner: '아이라이너', lip: '립', powder: '파우더·섀도', other: '기타',
+};
+const toCategory = (v) => (Object.hasOwn(CATEGORY_EN, v.toLowerCase()) ? CATEGORY_EN[v.toLowerCase()] : v);
+
 // 요청 값을 검사해요. 문제가 있으면 { error }를 돌려줘요
 export function readInput(params) {
   const get = (k) => params.get(k)?.trim() || null;
-  const category = get('category'), opened = get('opened'), expiry = get('expiry'), paoText = get('pao');
-  if (category && !CATEGORIES.includes(category)) return { error: `category는 다음 중 하나로 보내 주세요: ${CATEGORIES.join(', ')}` };
+  const categoryText = get('category'), category = categoryText && toCategory(categoryText);
+  const opened = get('opened'), expiry = get('expiry'), paoText = get('pao');
+  if (category && !CATEGORIES.includes(category)) return { error: `category는 다음 중 하나로 보내 주세요: ${CATEGORIES.join(', ')} (영어: ${Object.keys(CATEGORY_EN).join(', ')})` };
   if (opened && !isDate(opened)) return { error: 'opened(개봉일)는 2026-12-28 같은 실제 날짜로 보내 주세요' };
   if (expiry && !isDate(expiry)) return { error: 'expiry(용기 사용기한)는 2026-12-28 같은 실제 날짜로 보내 주세요' };
   if (paoText && !(/^\d{1,2}$/.test(paoText) && Number(paoText) <= 60)) return { error: 'pao(개봉 후 사용기간)는 0~60 사이 정수로 보내 주세요' };
@@ -52,14 +61,16 @@ export default async function handler(req, res) {
   const r = computeExpiry({ category, opened_date: opened, expiry_date: expiry, pao_months: usedPao }, {});
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
   const { days, status } = statusOf(r.date, today);
+  const byPao = r.basis.startsWith('개봉일'); // 개봉 후 사용기간으로 정해진 만료일인지 (아니면 용기 사용기한)
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
     ok: true,
+    category,
     expiry_date: r.date,
     days_left: days,                       // 오늘(한국 날짜)부터 남은 일수. 지났으면 음수
     expired: status === 'expired',
-    basis: basis && r.basis.startsWith('개봉일') ? basis : r.basis,
-    pao_months: opened ? usedPao : pao,
-    pao_source: pao !== null ? 'given' : basis ? 'default' : null, // default면 제품 표시가 아니라 종류별 기본값이에요
+    basis: byPao && basis ? basis : r.basis,
+    pao_months: byPao ? usedPao : null,    // 만료일 계산에 쓴 사용기간만 알려요
+    pao_source: byPao ? (basis ? 'default' : 'given') : null, // default면 제품 표시가 아니라 종류별 기본값이에요
   });
 }
