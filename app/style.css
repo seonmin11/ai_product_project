@@ -841,3 +841,14 @@ html[lang=en] .tacts button,html[lang=en] .setpair button{font-size:14px;line-he
 .gphotorow ul{margin:0;padding-left:18px;font-size:15px}
 .guide .gfaq p{margin:0 0 12px}
 #gHowAdd{margin-top:12px}
+
+/* 홈: 오늘의 자외선 + 내 선크림 */
+.uvcard{margin:12px 16px 0;padding:12px 14px;background:var(--soft,#f6f4f2);border:1px solid var(--line,#e6e1dc);border-radius:14px;color:var(--ink);word-break:keep-all}
+.uvcard p{margin:0;line-height:1.5}
+.uvcard small{font-size:13px;opacity:.75}
+.uvtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.uvmine{overflow-wrap:anywhere}
+.uvmsg{font-size:14px}
+.uvfoot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.uvfoot small{margin-left:auto}
+.uvfoot .link{font-weight:700}

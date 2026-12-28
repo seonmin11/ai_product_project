@@ -254,4 +254,14 @@ export const EN = {
   // ---- 저장·불러오기 ----
   '내 화장품을 불러오는 중…': 'Loading your cosmetics…', '카테고리를 불러오지 못했어요: ': 'Could not load categories: ', '제품 목록을 불러오지 못했어요: ': 'Could not load your products: ', '저장하지 못했어요: ': 'Could not save: ',
   '휴지통으로 옮기지 못했어요: ': 'Could not move to trash: ', '되돌리지 못했어요: ': 'Could not restore: ', '휴지통을 불러오지 못했어요: ': 'Could not load the trash: ', '지우지 못했어요: ': 'Could not delete: ', "'{0}' 카테고리가 DB에 없어요": 'Category "{0}" is not in the database',
+  // 오늘의 자외선 + 내 선크림 (js/uv.js)
+  '오늘의 자외선': "Today's UV", '내 위치로 보기': 'Use my location', '날씨:': 'Weather:', '서울 기준': 'Seoul', '내 위치 기준': 'Your area',
+  '낮음': 'low', '보통': 'moderate', '높음': 'high', '매우높음': 'very high', '위험': 'extreme',
+  '오늘 자외선 {0} ({1})': "Today's UV: {0} ({1})",
+  '등록한 선크림이 없어요. 쓰는 선크림을 등록해 보세요': 'No sunscreen added yet. Add the one you use',
+  '{0}: 아직 만료일을 계산하지 못했어요': '{0}: no expiry date yet',
+  '{0}: 만료됐어요. 새 선크림을 준비해 주세요': '{0}: expired. Time for a new sunscreen',
+  '{0}: 오늘까지 쓸 수 있어요': '{0}: last day to use it',
+  '{0}: {1}일 뒤 만료돼요': '{0}: expires in {1} days',
+  '내 위치의 자외선을 불러오지 못해 서울 기준으로 보여 드려요': "Couldn't get UV for your location, so this shows Seoul",
 };

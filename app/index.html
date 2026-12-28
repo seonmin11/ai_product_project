@@ -72,6 +72,13 @@
       <button id="alertBtn" class="alertbtn i-bell" aria-expanded="false"><span class="chip"><i class="fi fi-rr-bell ic" aria-hidden="true"></i></span><span class="dot"></span><span id="alertTxt"></span><span id="alertArrow">펼치기</span></button>
       <div id="toasts" class="toasts" aria-live="polite" hidden></div>
     </div>
+    <!-- 오늘의 자외선 + 내 선크림 (js/uv.js) -->
+    <section id="uvCard" class="uvcard" aria-label="오늘의 자외선" hidden>
+      <p class="uvtop"><b id="uvNow"></b><small id="uvPlace"></small></p>
+      <p id="uvMine" class="uvmine"></p>
+      <p id="uvMsg" class="uvmsg" role="status" hidden></p>
+      <p class="uvfoot"><button id="uvLocate" class="link" type="button">내 위치로 보기</button><small>날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></p>
+    </section>
     <h2 id="listTitle" class="sect">만료일이 가까운 순서</h2>
     <main id="list" class="list"></main>
     <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>

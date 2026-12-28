@@ -11,6 +11,7 @@ import { connectSupabase, signInWithGoogle, browseWithoutLogin, signOut, deleteA
 import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { trashInfo } from './trash.js';
+import { renderUv, useMyPlace } from './uv.js';
 import { initGuide, openGuide, shelfNote } from './guide.js';
 import { initBrowse, showBrowse, renderProduct, productName, brandName } from './browse.js';
 import { tr, T, trBasis, isEn, lang, setLang, shareLang, translatePage, monthName } from './i18n.js';
@@ -122,6 +123,9 @@ function cardHTML(p, t, tag = 'button') {
       <span class="cat c-${catGroup(p.category)}">${esc(tr(p.category))}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(trBasis(s.label))}</span>` : ''}</span><br><span class="basis">${esc(trBasis(p.basis || ''))}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? tr(' · 검색으로 찾은 값') : p.pao_source === 'ai' ? tr(' · AI가 알려 준 값') : p.pao_source === 'default' ? tr(' · 종류별 기본값') : '') : ''}</span></span>
       <span class="dday">${p.basis_state === 'need_input' ? tr('입력 필요') : s.status === 'expired' ? tr('사용금지') : tr('사용가능')}</span></${tag}>`;
 }
+// 자외선 카드에 넘겨주는 지금 상태 (js/uv.js)
+const uvState = () => ({ products, today: today(), loggedIn: !!session });
+$('uvLocate').onclick = () => useMyPlace(uvState);
 function renderItems(highlightId) {
   const real = today();
   const t = real;
@@ -134,6 +138,8 @@ function renderItems(highlightId) {
   renderWeek(real);
   $('testBanner').hidden = !settings.testToday;
   $('testBanner').textContent = T`테스트 날짜 사용 중: 오늘 = ${t}`;
+
+  renderUv(uvState);
 
   $('listTitle').hidden = !list.length;
   if (!list.length) { $('list').innerHTML = EMPTY_LIST; return; }
