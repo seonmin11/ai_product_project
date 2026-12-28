@@ -180,7 +180,7 @@ export const EN = {
   '휴지통으로 옮겼어요': 'Moved to trash', '목록으로 되돌렸어요': 'Restored', '완전히 삭제했어요': 'Deleted forever', '휴지통을 비웠어요': 'Trash emptied', '{0}개를 휴지통으로 옮겼어요': 'Moved {0} to trash', '목록에 제품이 없어요': 'There are no products in your list',
 
   // ---- 설정 ----
-  '계정': 'Account', '알림': 'Alerts', '내 데이터': 'My data', '테스트 도구': 'Test tools',
+  '계정': 'Account', '관리자': 'Admin', '관리자 대시보드 열기': 'Open admin dashboard', '알림': 'Alerts', '내 데이터': 'My data', '테스트 도구': 'Test tools',
   '로그인하면 제품을 등록하고 만료 알림을 받을 수 있어요': 'Sign in to add products and get expiry alerts', '로그인 없이 쓰는 중 (이 기기에서만 보이고, 30일 후 자동 삭제돼요)': 'Not signed in (visible only on this device, deleted after 30 days)', 'Google로 로그인됨': 'Signed in with Google',
   '등록한 제품은 다시 볼 수 없어요. 한 번 더 누르면 나가요': "You won't be able to see your products again. Tap again to sign out",
   '알림 켜기': 'Turn on alerts', '알림 끄기': 'Turn off alerts', '켜는 중…': 'Turning on…', '보내는 중…': 'Sending…', '테스트 알림 보내기': 'Send a test alert',

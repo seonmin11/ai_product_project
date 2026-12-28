@@ -1,0 +1,54 @@
+/* 관리자 대시보드. 앱(style.css)은 휴대폰 폭에 맞춰져 있어서 따로 둬요 */
+:root{color-scheme:light;--ink:#1d1d1f;--muted:#62626a;--line:#e7e7ea;--bg:#f6f6f8;--card:#fff;--p:#a840d6;--red:#b3261e;--amber:#8a4b00}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+h1{font-size:24px;line-height:1.3;margin:0}
+h2{font-size:17px;margin:0}
+.fine{margin:0;color:var(--muted);font-size:14px}
+.head,main{max-width:1120px;margin:0 auto;padding:0 20px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:16px}
+.head a{color:var(--p);padding:6px 0;white-space:nowrap}
+main{padding-bottom:48px}
+.gate{max-width:480px;text-align:center;padding-top:72px}
+.gate h2{font-size:20px}
+.gate p{color:var(--muted)}
+.primary{background:var(--p);border-color:var(--p);color:#fff;padding:0 24px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.controls label{display:inline-flex;align-items:center;gap:8px}
+.check input{width:20px;height:20px;accent-color:var(--p)}
+.error{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#fbeae9;color:var(--red)}
+#content{display:grid;gap:16px;margin-top:16px;transition:opacity .15s}
+#content.loading{opacity:.5}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:14px;font-weight:600;color:var(--muted)}
+.card strong{display:block;font-size:32px;line-height:1.25;margin:4px 0}
+.grid{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+.panel{display:grid;gap:14px;align-content:start}
+.panelhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.bars{display:grid;gap:16px;margin:0}
+.bars dt{display:flex;justify-content:space-between;gap:10px}
+.bars dd{margin:6px 0 0;height:16px;border-bottom:0;border-left:1px solid #c9c9cf}
+.bars i{display:block;height:100%;background:var(--p);border-radius:0 4px 4px 0}
+.plot{position:relative}
+.plot svg{display:block;width:100%;height:220px}
+.plot text{fill:var(--muted);font-size:12px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap}
+.scroll{overflow-x:auto}
+.short{max-height:260px;overflow-y:auto;margin-top:8px}
+summary{cursor:pointer;padding:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums;padding-right:20px}
+td.empty{color:var(--muted);text-align:center;padding:24px 0}
+.lv-error{color:var(--red);font-weight:700}
+.lv-warn{color:var(--amber);font-weight:700}
+@media (max-width:820px){.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media (max-width:480px){.head,main{padding-left:14px;padding-right:14px}.cards{gap:10px}.card{padding:14px}.card strong{font-size:26px}h1{font-size:21px}}

@@ -1,7 +1,7 @@
 # 서비스 로그 배포와 확인 방법
 
 앱(`sendLog()`) → Edge Function(`service-logs`) → DB 함수(`ingest_service_logs`) → `service_logs` 테이블 순서로 저장해요.
-일반 사용자는 테이블을 읽거나 쓸 수 없고, 로그는 Supabase 대시보드에서만 봐요.
+일반 사용자는 테이블을 읽거나 쓸 수 없고, 로그는 Supabase 대시보드와 관리자 화면([`/admin`](admin-dashboard.md))에서만 봐요.
 
 ## 기록하는 것
 
