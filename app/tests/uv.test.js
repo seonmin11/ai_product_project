@@ -25,8 +25,17 @@ test('좌표는 소수 첫째 자리로 줄여서 보내요', async () => {
   assert.equal(r.urls[0].searchParams.get('latitude'), '35.2');
   assert.equal(r.urls[0].searchParams.get('longitude'), '129.1');
 });
+test('해외 좌표도 받고, 그 지역 시간으로 오늘을 정해요', async () => {
+  for (const [lat, lon] of [['-33.9', '151.2'], ['40.7', '-74'], ['0', '0']]) {
+    const r = await call(`?lat=${lat}&lon=${lon}`);
+    assert.equal(r.code, 200);
+    assert.equal(r.urls[0].searchParams.get('latitude'), lat);
+    assert.equal(r.urls[0].searchParams.get('longitude'), lon);
+    assert.equal(r.urls[0].searchParams.get('timezone'), 'auto');
+  }
+});
 test('잘못된 좌표는 400이고 날씨 서버를 부르지 않아요', async () => {
-  for (const q of ['?lat=50&lon=127', '?lat=abc&lon=127', '?lat=37', '?lat=&lon=']) {
+  for (const q of ['?lat=91&lon=127', '?lat=37&lon=181', '?lat=abc&lon=127', '?lat=37', '?lat=&lon=']) {
     const r = await call(q);
     assert.equal(r.code, 400, q); assert.equal(r.urls.length, 0, q);
   }
