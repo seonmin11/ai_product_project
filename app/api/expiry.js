@@ -1,0 +1,65 @@
+// 화장품 사용기한 계산 API (다른 서비스나 AI가 불러 쓰는 공개 API)
+// 예) GET /api/expiry?category=마스카라&opened=2026-12-28  → 만료일 2027-03-28
+//   category: 화장품 종류 (js/config.js의 CATEGORIES)
+//   opened  : 개봉일 YYYY-MM-DD
+//   pao     : (선택) 용기에 적힌 개봉 후 사용기간, 0~60개월. 없으면 종류별 기본값을 써요
+//   expiry  : (선택) 용기에 적힌 사용기한 YYYY-MM-DD. 있으면 둘 중 빠른 날이 만료일이에요
+// 계산 규칙은 앱과 같은 js/expiry.js를 써요. 입력값은 저장하거나 로그에 남기지 않아요.
+import { CATEGORIES } from '../js/config.js';
+import { computeExpiry, getDefaultPao, isDate, statusOf } from '../js/expiry.js';
+
+// 요청 값을 검사해요. 문제가 있으면 { error }를 돌려줘요
+export function readInput(params) {
+  const get = (k) => params.get(k)?.trim() || null;
+  const category = get('category'), opened = get('opened'), expiry = get('expiry'), paoText = get('pao');
+  if (category && !CATEGORIES.includes(category)) return { error: `category는 다음 중 하나로 보내 주세요: ${CATEGORIES.join(', ')}` };
+  if (opened && !isDate(opened)) return { error: 'opened(개봉일)는 2026-12-28 같은 실제 날짜로 보내 주세요' };
+  if (expiry && !isDate(expiry)) return { error: 'expiry(용기 사용기한)는 2026-12-28 같은 실제 날짜로 보내 주세요' };
+  if (paoText && !(/^\d{1,2}$/.test(paoText) && Number(paoText) <= 60)) return { error: 'pao(개봉 후 사용기간)는 0~60 사이 정수로 보내 주세요' };
+  if (!opened && !expiry) return { error: 'opened(개봉일)나 expiry(용기 사용기한) 중 하나는 꼭 보내 주세요' };
+  if (!expiry && !paoText && (!category || category === '기타')) return { error: "pao(개봉 후 사용기간)를 보내 주세요. '기타'를 뺀 category를 보내면 기본값으로 계산해요" };
+  return { category, opened, expiry, pao: paoText === null ? null : Number(paoText) };
+}
+
+// 종류별 기본 사용기간. 기준값은 DB categories 한 곳이라 공개 키로 읽어 와요
+async function loadDefaults(env) {
+  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim();
+  const key = (env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
+  if (!url || !key) throw new Error('Supabase 설정이 없어요');
+  const r = await fetch(`${url}/rest/v1/categories?select=name,default_pao_months`, { headers: { apikey: key }, signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error(`Supabase 조회 실패 (${r.status})`);
+  return Object.fromEntries((await r.json()).map((c) => [c.name, c.default_pao_months]));
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*'); // 다른 사이트의 화면에서도 부를 수 있어요
+  if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'GET만 허용돼요' });
+  const input = readInput(new URL(req.url, 'http://x').searchParams);
+  if (input.error) return res.status(400).json({ ok: false, error: input.error });
+
+  const { category, opened, expiry, pao } = input;
+  let usedPao = pao, basis = null;
+  if (pao === null && opened && category) {
+    try { usedPao = getDefaultPao(category, await loadDefaults(process.env)); }
+    catch (e) {
+      console.error('[expiry]', e.name === 'TimeoutError' ? 'timeout' : e.message);
+      return res.status(502).json({ ok: false, error: '종류별 기본 사용기간을 불러오지 못했어요. pao를 직접 보내면 계산할 수 있어요' });
+    }
+    if (usedPao === null && !expiry) return res.status(502).json({ ok: false, error: '이 종류의 기본 사용기간이 없어요. pao를 직접 보내 주세요' });
+    if (usedPao !== null) basis = `개봉일 + 기본값(${category} ${usedPao}개월)`;
+  }
+
+  const r = computeExpiry({ category, opened_date: opened, expiry_date: expiry, pao_months: usedPao }, {});
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+  const { days, status } = statusOf(r.date, today);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({
+    ok: true,
+    expiry_date: r.date,
+    days_left: days,                       // 오늘(한국 날짜)부터 남은 일수. 지났으면 음수
+    expired: status === 'expired',
+    basis: basis && r.basis.startsWith('개봉일') ? basis : r.basis,
+    pao_months: opened ? usedPao : pao,
+    pao_source: pao !== null ? 'given' : basis ? 'default' : null, // default면 제품 표시가 아니라 종류별 기본값이에요
+  });
+}
