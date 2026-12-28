@@ -37,6 +37,7 @@ test('용기 사용기한과 비교해 빠른 날을 골라요', async () => {
 test('개봉 전이면 용기 사용기한, 말일은 그 달 말일로 맞춰요', async () => {
   assert.equal((await call({ expiry: '2028-03-15' })).json.expiry_date, '2028-03-15');
   assert.equal((await call({ opened: '2027-01-31', pao: '1' })).json.expiry_date, '2027-02-28');
+  assert.equal((await call({ opened: '2024-02-29', pao: '12' })).json.expiry_date, '2025-02-28');
 });
 test('지난 제품은 expired와 음수 일수로 알려요', async () => {
   const { json } = await call({ opened: '2020-01-01', pao: '6' });
