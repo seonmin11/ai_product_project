@@ -42,9 +42,9 @@
       <thead><tr><th>이름</th><th>형식·범위</th><th>설명</th></tr></thead>
       <tbody>
         <tr><td><code>category</code></td><td>아래 종류 중 하나</td><td><code>pao</code>가 없을 때 종류별 기본 사용기간을 찾는 데 써요</td></tr>
-        <tr><td><code>opened</code></td><td>YYYY-MM-DD</td><td>개봉일. 없으면 개봉 전으로 보고 용기 사용기한을 만료일로 알려요</td></tr>
+        <tr><td><code>opened</code></td><td>YYYY-MM-DD, 2000-01-01부터 오늘(한국 날짜)까지</td><td>개봉일. 없으면 개봉 전으로 보고 용기 사용기한을 만료일로 알려요</td></tr>
         <tr><td><code>pao</code></td><td>0~60 정수</td><td>용기에 적힌 개봉 후 사용기간(개월). 12M이면 12</td></tr>
-        <tr><td><code>expiry</code></td><td>YYYY-MM-DD</td><td>용기에 적힌 사용기한. 개봉일로 계산한 날과 비교해 빠른 날을 골라요</td></tr>
+        <tr><td><code>expiry</code></td><td>YYYY-MM-DD, 2000-01-01~2099-12-31. 개봉일(없으면 오늘)부터 4년까지</td><td>용기에 적힌 사용기한. 개봉일로 계산한 날과 비교해 빠른 날을 골라요</td></tr>
       </tbody>
     </table></div>
     <h3>화장품 종류</h3>
@@ -102,7 +102,7 @@
     <div class="scroll"><table>
       <thead><tr><th>상태</th><th>언제</th><th>해결 방법</th></tr></thead>
       <tbody>
-        <tr><td>400</td><td>없는 종류나 날짜, 범위를 벗어난 사용기간, 필요한 값이 빠짐</td><td>안내에 맞게 값을 고쳐 보내요</td></tr>
+        <tr><td>400</td><td>없는 종류나 날짜, 범위를 벗어난 날짜나 사용기간, 미래 개봉일, 필요한 값이 빠짐</td><td>안내에 맞게 값을 고쳐 보내요</td></tr>
         <tr><td>405</td><td>GET이 아닌 메서드로 부름</td><td>GET으로 불러요</td></tr>
         <tr><td>502</td><td>기본 사용기간을 불러오지 못함</td><td>잠시 뒤 다시 부르거나 <code>pao</code>를 직접 보내요</td></tr>
       </tbody>
