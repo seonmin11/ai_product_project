@@ -80,8 +80,11 @@ export function fromRow(row, catName) {
 
 // ---- 읽기·쓰기 ----
 export async function loadProducts() {
-  await categories();
-  const { data, error } = await supabase.from('products').select(COLS).eq('status', 'active').order('created_at');
+  // 서버까지 오가는 시간이 길어서 두 요청을 동시에 보내요. 만료일 계산에 카테고리 기본 PAO가 필요해서 둘 다 받은 뒤에 바꿔요
+  const [{ data, error }] = await Promise.all([
+    supabase.from('products').select(COLS).eq('status', 'active').order('created_at'),
+    categories(),
+  ]);
   if (error) throw fail('db_load', '제품 목록을 불러오지 못했어요: ', error);
   return data.map((r) => fromRow(r, catById.get(r.category_id)));
 }
