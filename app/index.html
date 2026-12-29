@@ -49,7 +49,7 @@
         <button class="link js-login" type="button" hidden>로그인</button>
       </div>
     </header>
-    <p class="intro">가지고 있는 화장품 등록 후 사용 기한이 만료되면 알림을 받아볼 수 있어요. 아래 정보를 참고하세요.</p>
+    <p class="intro">화장품을 등록하면 만료 7일 전과 당일에 알려 드려요</p>
     <h2 class="sect">화장품, 언제까지 써도 될까요?</h2>
     <main id="starter" class="list"></main>
     <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
@@ -90,7 +90,7 @@
   <!-- 하단 메뉴 '둘러보기': 제품 구경·검색 (로그인 없이 볼 수 있어요) -->
   <section id="browse" class="screen tabscreen" hidden>
     <header class="top">
-      <div class="bar"><h1>둘러보기</h1></div>
+      <div class="bar"><button id="bBack" class="back ghost" type="button" data-go="back" aria-label="뒤로" hidden><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h1>둘러보기</h1></div>
       <form id="bForm" role="search"><input id="bSearch" type="search" aria-label="제품 검색" placeholder="내가 쓰는 제품이 있나 찾아보세요" maxlength="60" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></form>
       <div id="bCats" class="bcats" role="group" aria-label="종류"></div>
     </header>
@@ -222,7 +222,7 @@
         </section>
         <section class="gsec gfaq">
           <h3>이럴 때는 이렇게 하세요</h3>
-          <p><b>날짜를 찾을 수 없어요</b><small>‘개봉일로 계산하기’에서 언제 열었는지 고르면 카테고리별 기본 기간으로 계산해 드려요. ‘기타’는 기본 기간이 없어서 직접 입력해 주세요.</small></p>
+          <p><b>날짜를 찾을 수 없어요</b><small>언제 열었는지 고르면 카테고리별 기본 기간으로 계산해 드려요. ‘기타’는 기본 기간이 없어서 직접 입력해 주세요.</small></p>
           <p><b>아직 뜯지 않았어요</b><small>‘아직 안 열었어요’를 체크하고, 뜯은 날 개봉일을 입력해 주세요.</small></p>
           <p><b>로그인해야 하나요?</b><small>로그인하지 않아도 돼요. 다만 이 기기에서만 보이고 30일 후 자동 삭제돼요.</small></p>
         </section>
@@ -273,30 +273,38 @@
   <section id="edit" class="screen" hidden>
     <header class="sub"><button id="editBack" type="button" class="back ghost" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
     <form id="form" class="pad form" novalidate>
+      <div id="expBox" class="expbox" hidden>
+        <p id="expName" class="expname"></p>
+        <p class="exptitle">사용기한이 지났어요. 사용을 멈춰 주세요</p>
+        <p id="expWhen" class="expwhen"></p>
+        <button type="button" id="btnTossed" class="primary big">버렸어요</button>
+        <button type="button" id="btnRebuy" class="secondary big">새로 샀어요</button>
+      </div>
+      <button type="button" id="fieldsToggle" class="foldbtn" aria-expanded="false" aria-controls="fields" hidden>제품 정보 고치기</button>
+      <div id="fields" class="form">
       <div id="catHead" class="cathead" hidden></div>
       <p id="aiNote" class="badge checknote" role="note" hidden></p>
       <div class="field" data-f="product_name"><div class="lab"><label for="fName">제품명</label><em>필수</em></div><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
       <div class="field" data-f="category"><div class="lab"><label for="fCat">카테고리</label><em>필수</em></div><select id="fCat"></select></div>
       <div class="field" data-f="expiry_date"><div class="lab"><label for="fExp">사용기한</label><button type="button" class="infobtn" data-info="iExp" aria-expanded="false" aria-controls="iExp" aria-label="사용기한 설명"><span aria-hidden="true">i</span></button></div><p id="iExp" class="infotext" hidden>용기에 적힌 날짜예요. 바닥면이나 뒷면에 있을 수 있어요.</p><input id="fExp" type="date"></div>
-      <!-- 사용기한 외의 칸은 필요할 때만 펼쳐요 (선민 2026-12-29) -->
+      <!-- 개봉일 버튼은 항상 보이고, 개봉 후 사용기간은 접어 둬요 (선민 2026-12-29) -->
+      <div class="field" data-f="opened_date"><div class="lab"><label id="lOpen" for="fOpen">언제 열었나요?</label></div>
+        <div id="openAgo" class="gago" role="group" aria-labelledby="lOpen"><button type="button" data-ago="0">오늘</button><button type="button" data-ago="3">3개월 전</button><button type="button" data-ago="6">6개월 전</button><button type="button" data-ago="12">1년 전</button></div>
+        <div class="openrow"><label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label><button id="openPick" class="link" type="button" aria-expanded="false" aria-controls="fOpen">다른 날짜</button></div>
+        <input id="fOpen" type="date" hidden></div>
       <details id="more" class="more">
-        <summary><span>개봉일로 계산하기<small id="moreNote"></small></span></summary>
-        <div class="field" data-f="opened_date"><div class="lab"><label for="fOpen">언제 열었나요?</label></div>
-          <div id="openAgo" class="gago" role="group" aria-label="언제 열었나요?"><button type="button" data-ago="0">오늘</button><button type="button" data-ago="3">3개월 전</button><button type="button" data-ago="6">6개월 전</button><button type="button" data-ago="12">1년 전</button></div>
-          <input id="fOpen" type="date">
-          <label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label></div>
-        <div class="field" data-f="pao_months"><div class="lab"><label for="fPao">개봉 후 사용기간</label><button type="button" class="infobtn" data-info="iPao" aria-expanded="false" aria-controls="iPao" aria-label="개봉 후 사용기간 설명"><span aria-hidden="true">i</span></button></div><p id="iPao" class="infotext" hidden>뚜껑 열린 통 그림 안의 숫자예요. 12M이면 개봉 후 12개월까지 쓸 수 있어요. PAO라고도 해요.</p><div class="unit"><input id="fPao" type="number" inputmode="numeric" min="0" max="60" placeholder="예: 12"><span>개월</span></div><p id="paoNote" class="paonote" hidden></p><p id="shelfNote" class="shelfnote"></p></div>
+        <summary><span>개봉 후 사용기간<small id="moreNote"></small></span></summary>
+        <div class="field" data-f="pao_months"><div class="lab"><label for="fPao">개월 수</label><button type="button" class="infobtn" data-info="iPao" aria-expanded="false" aria-controls="iPao" aria-label="개봉 후 사용기간 설명"><span aria-hidden="true">i</span></button></div><p id="iPao" class="infotext" hidden>뚜껑 열린 통 그림 안의 숫자예요. 12M이면 개봉 후 12개월까지 쓸 수 있어요. PAO라고도 해요.</p><div class="unit"><input id="fPao" type="number" inputmode="numeric" min="0" max="60" placeholder="예: 12"><span>개월</span></div><p id="paoNote" class="paonote" hidden></p><p id="shelfNote" class="shelfnote"></p></div>
         <div class="field" id="manualBox" data-f="manual_expiry" hidden><div class="lab"><label for="fManual">만료일 직접 입력</label></div><input id="fManual" type="date"></div>
       </details>
       <div id="calc" class="calc"></div>
-      <p class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요 <button id="spoilLink" class="link" type="button">변질 정보 보러가기</button></p>
+      </div>
       <p id="formErr" class="err" hidden></p>
       <div class="actions">
         <button id="btnSave" type="submit" class="primary big">저장</button>
-        <button type="button" id="btnTossed" class="primary big" hidden>버렸어요</button>
-        <button type="button" id="btnRebuy" class="secondary big" hidden>새로 샀어요</button>
         <button type="button" id="btnDelete" class="danger big" hidden>삭제</button>
       </div>
+      <p id="spoilNote" class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요 <button id="spoilLink" class="link" type="button">변질 정보 보러가기</button></p>
     </form>
   </section>
 

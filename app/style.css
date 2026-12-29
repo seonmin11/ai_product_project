@@ -888,9 +888,9 @@ html[lang=en] .field.need>.lab::after{content:"Please check"}
 .more[open] summary::after{transform:rotate(-90deg)}
 .more summary small{display:block;font-size:14px;font-weight:500;color:var(--muted)}
 .more .field{margin:4px 0 16px}
-.more .gago{margin:0;display:grid;grid-template-columns:repeat(4,1fr)}
-.more .gago button{padding:8px 2px;font-size:14px}
-.more .gago button[aria-pressed=true]{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+.form .gago{margin:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.form .gago button{padding:8px 2px;font-size:14px}
+.form .gago button[aria-pressed=true]{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
 #leaveAsk h2{font-size:20px;line-height:1.45;margin-bottom:20px;word-break:keep-all}
 #leaveAsk .secondary{width:100%;margin:10px 0 0}
 .form [hidden]{display:none!important}
@@ -900,3 +900,20 @@ html[lang=en] .field.need>.lab::after{content:"Please check"}
 .uvcard summary::-webkit-details-marker{display:none}
 .uvcard summary::after{content:"\203A";margin-left:auto;color:var(--muted);transform:rotate(90deg)}
 .uvcard[open] summary::after{transform:rotate(-90deg)}
+/* 개봉일은 항상 보이고 개봉 후 사용기간만 접어요. 만료된 제품은 안내와 버튼이 맨 위 (2026-12-29 두 번째) */
+.openrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.openrow .link{min-height:44px;padding:0 4px}
+.more.need:not([open]) summary small::after{content:"확인 필요";margin-left:6px;font-size:12px;font-weight:700;color:#1d1d1f;background:#ff922b;border-radius:999px;padding:2px 8px}
+html[lang=en] .more.need:not([open]) summary small::after{content:"Please check"}
+.expbox{display:grid;gap:10px;padding:18px 16px;border:1.5px solid var(--expired,#4a4a52);border-radius:18px}
+.expbox p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.expname{font-size:20px;font-weight:700}
+.exptitle{font-size:16px;line-height:1.5}
+.expwhen{font-size:15px;color:var(--muted)}
+.expbox .primary{margin-top:6px}
+.foldbtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:8px 14px;border:1px solid var(--line2);border-radius:18px;background:#fff;color:var(--ink);font-weight:700;text-align:left}
+.foldbtn::after{content:"\203A";font-size:20px;color:var(--muted);transform:rotate(90deg)}
+.foldbtn[aria-expanded=true]::after{transform:rotate(-90deg)}
+#fields{padding:0}
+#browse .bar{justify-content:flex-start}
+.nowrap{white-space:nowrap}

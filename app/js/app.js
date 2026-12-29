@@ -14,6 +14,7 @@ import { trashInfo } from './trash.js';
 import { renderUv, useMyPlace } from './uv.js';
 import { initGuide, openGuide, shelfNote } from './guide.js';
 import { initBrowse, showBrowse, renderProduct, productName, brandName } from './browse.js';
+import { createNav } from './nav.js';
 import { tr, T, trBasis, isEn, lang, setLang, shareLang, translatePage, monthName } from './i18n.js';
 import { sendLog, logPageView, setLogPage, setLogToken, startTimer } from './logger.js';
 
@@ -52,16 +53,35 @@ const TABS = ['items', 'browse', 'home', 'settings'];
 const PARENT = { trash: 'items', guide: 'home', product: 'browse', leave: 'settings' }; // 메뉴 안쪽 화면인데 하단 메뉴 바도 함께 보이는 화면
 // 배포된 로그 함수가 아직 browse·product 화면 이름을 받지 않아서 '정보'로 적어요. service-logs를 새로 배포하면 이 줄의 내용을 비워도 돼요
 const LOG_PAGE = { browse: 'home', product: 'home', leave: 'settings' };
-let lastTab = 'home'; // 안쪽 화면(등록·가이드 등)에서 '뒤로'를 누르면 돌아갈 메뉴
 let current = '';     // 지금 보이는 화면
-function go(name) {
-  if (name === 'back') name = lastTab;
+const nav = createNav({ hist: history, roots: TABS, onBack: phoneBack });
+try { history.scrollRestoration = 'manual'; } catch { /* 지원하지 않는 브라우저 */ }
+addEventListener('popstate', () => nav.popstate());
+// name이 'back'이면 이전 화면으로 가요. how: 'push' = 지나온 화면이어도 위에 새로 열기, 'reset' = 이동 기록을 비우고 열기
+function go(name, how) {
+  if (name === 'back') return goBack();
+  if (how === 'reset') nav.reset(name); else if (how === 'push') nav.push(name); else nav.to(name);
+  show(name);
+}
+function goBack() {
+  const fromLogin = nav.top() === 'login';
+  const name = nav.back();
+  if (fromLogin) { setIntent(null); hideLogin(); restoreLogPage(); } else show(name);
+}
+// 휴대폰의 뒤로 가기: 화면의 뒤로 버튼과 똑같이 움직여요. 그대로 있을 때는 false
+function phoneBack() {
+  if ($('done').open) return leaveDone();
+  if ($('leaveAsk').open) { $('leaveAsk').close(); return false; }
+  if (nav.top() === 'edit' && askLeave()) return false;
+  goBack();
+}
+function show(name) {
   const from = current;
   current = name;
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== name;
-  if (TABS.includes(name)) lastTab = name;
+  if (from === 'capture' && name !== 'capture') { recToken++; setBusy(false); } // 화면을 떠나면 인식을 멈춰요. 고른 사진은 남겨 둬요
   // 등록 중에 연 가이드에서는 메뉴 바를 숨겨요 (입력하던 내용을 두고 다른 메뉴로 가지 않게)
-  const tab = TABS.includes(name) ? name : name === 'guide' && guideFrom === 'edit' ? null : PARENT[name];
+  const tab = TABS.includes(name) ? name : name === 'guide' && nav.under() === 'edit' ? null : PARENT[name];
   $('tabbar').hidden = !tab;
   for (const b of $('tabbar').querySelectorAll('[data-tab]')) {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -71,6 +91,8 @@ function go(name) {
   logPageView(LOG_PAGE[name] || name);
   if (name === 'items') renderItems();
   if (name === 'trash') openTrash();
+  if (name === 'guide') $('gRegister').hidden = $('gHowAdd').hidden = nav.under() === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
+  if (name === 'browse') $('bBack').hidden = nav.under() !== 'capture'; // 등록 화면에서 검색하러 왔을 때
   if (name === 'browse') { showBrowse(); if (from === 'product') window.scrollTo(0, browseScroll); }
   if (name === 'settings') renderSettings();
   if (name === 'leave') renderLeave();
@@ -232,15 +254,8 @@ $('pAgain').onclick = registerViewing;
 
 // ---------- 가이드 · 예시 (로그인 없이) ----------
 initGuide({ today, onRegister: startRegister });
-// from: 가이드에서 '뒤로'를 누르면 돌아갈 화면. 등록 중에 열었으면 입력하던 내용이 그대로 있는 등록 화면으로 돌아가요
-let guideFrom = 'back';
-function showGuide(opts, from = 'back') {
-  guideFrom = from;
-  document.querySelector('#guide .back').dataset.go = from;
-  $('gRegister').hidden = $('gHowAdd').hidden = from === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
-  go('guide'); openGuide(opts);
-}
-$('spoilLink').onclick = () => showGuide({ tab: 'spoil' }, 'edit');
+function showGuide(opts) { go('guide', 'push'); openGuide(opts); }
+$('spoilLink').onclick = () => showGuide({ tab: 'spoil' });
 document.addEventListener('click', (e) => {
   const start = e.target.closest('[data-start]')?.dataset.start;
   if (start === 'period') showGuide({ tab: 'period' });
@@ -259,7 +274,7 @@ function openSample() {
   go('sample');
 }
 $('btnManual').onclick = () => openEdit(null, null);
-$('btnSearch').onclick = () => { go('browse'); $('bSearch').focus(); };
+$('btnSearch').onclick = () => { go('browse', 'push'); $('bSearch').focus(); };
 $('btnManualAfter').onclick = () => { recToken++; openEdit(null, null); };
 $('fileCam').onchange = (e) => addPhotos(e.target);
 $('fileAlbum').onchange = (e) => addPhotos(e.target);
@@ -379,6 +394,7 @@ function fillDefaultPao() {
     // '기타'처럼 기본값이 없는 종류: 다른 종류에서 채워 둔 기본값은 지우고 직접 입력하도록 안내
     if (draft.pao_source === 'default') { $('fPao').value = ''; draft.pao_source = null; }
     setPaoNote(cat === '기타' ? ETC_PAO_NOTE : '', 'est');
+    if (cat === '기타' && !$('fExp').value) $('more').open = true; // 기본값이 없어서 직접 넣어야 해요
     readForm(); refreshEdit();
     return;
   }
@@ -460,7 +476,7 @@ function openEdit(existing, recognized) {
   $('editTitle').textContent = existing ? tr('제품 수정') : recognized ? tr('인식 결과 확인') : tr('직접 입력');
   $('aiNote').hidden = !recognized;
   // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
-  $('aiNote').innerHTML = T`<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>${useDemo() ? tr('데모 결과라서 실제 사진과 다를 수 있어요.') : tr('AI가 읽은 이름은 용기와 조금 다를 수 있어요. 다르면 용기에 적힌 대로 고쳐 주세요.')}${useDemo() ? '' : `<small class="aidisc">${AI_DISCLAIMER}</small>`}`;
+  $('aiNote').innerHTML = T`<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b>${useDemo() ? `<br>${tr('데모 결과라서 실제 사진과 다를 수 있어요.')}` : `<small class="aidisc">${AI_DISCLAIMER}</small>`}`;
   $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
@@ -469,7 +485,7 @@ function openEdit(existing, recognized) {
   $('fOpen').value = draft.opened_date || '';
   $('fManual').value = draft.manual_expiry || '';
   $('btnDelete').textContent = tr('삭제');
-  $('more').open = (!!existing || fromPhoto) && !draft.expiry_date;
+  $('more').open = !!existing && !draft.expiry_date && draft.pao_months == null; pickDate = false; fieldsOpen = false;
   closeInfo();
   $('formErr').hidden = true;
   go('edit');
@@ -494,7 +510,6 @@ function openCatalog(p) {
   $('editTitle').textContent = tr('이 제품이 맞나요?');
   $('catHead').innerHTML = `${p.image_url ? `<img src="${esc(p.image_url)}" alt="" referrerpolicy="no-referrer">` : ''}<span><small>${esc(brandName(p))}</small><b>${esc(productName(p))}</b></span>`;
   $('catHead').hidden = false;
-  $('more').open = true;
   readForm(); markClean();
 }
 // 둘러보기에 없는 제품: 찾던 이름을 채운 채로 직접 입력 화면을 열어요
@@ -514,7 +529,6 @@ function openPrefilled({ category, opened_date, pao_months }) {
   if (opened_date) $('fOpen').value = opened_date;
   draft.pao_source = 'default';
   setPaoNote(defaultNote(), 'est');
-  $('more').open = true;
   readForm(); markClean();
 }
 // 만료된 제품에서 '새로 샀어요': 같은 제품 정보로 새로 등록해요. 저장하면 이전 제품은 휴지통으로 옮겨요 (선민 2026-12-29)
@@ -527,7 +541,6 @@ function openRebuy(p) {
   if (p.pao_months != null && p.pao_source !== 'default') { $('fPao').value = p.pao_months; paoManual = true; draft.pao_source = p.pao_source; }
   mismatchOk = mismatchKey(p.product_name, p.category);
   $('editTitle').textContent = tr('새 제품 등록');
-  $('more').open = true;
   readForm(); fillDefaultPao(); markClean();
 }
 
@@ -538,23 +551,34 @@ let cleanForm = '';     // 화면을 열었을 때의 내용
 const formKey = () => ['fName', 'fCat', 'fExp', 'fPao', 'fOpen', 'fManual'].map((id) => $(id).value).join('|') + $('fUnopened').checked;
 const isDirty = () => formKey() !== cleanForm;
 function markClean() { cleanForm = formKey(); refreshEdit(); }
-function leaveEdit() { if (fromPhoto) openCapture(); else go('back'); }
-$('editBack').onclick = () => {
-  if (!fromPhoto && !isDirty()) return leaveEdit();
+// 사라질 내용이 있으면 안내를 띄우고 true를 돌려줘요. 화면의 뒤로 버튼과 휴대폰의 뒤로 가기가 함께 써요
+function askLeave() {
+  if (!fromPhoto && !isDirty()) return false;
   $('leaveTitle').textContent = fromPhoto ? tr('뒤로 가면 인식된 내용이 사라져요') : tr('뒤로 가면 입력한 내용이 사라져요');
   $('leaveAsk').showModal();
-};
+  return true;
+}
+$('editBack').onclick = () => { if (!askLeave()) go('back'); };
 $('leaveStay').onclick = () => $('leaveAsk').close();
-$('leaveGo').onclick = () => { $('leaveAsk').close(); leaveEdit(); };
-// 만료된 제품은 '버렸어요'와 '새로 샀어요'만 보여 줘요. 날짜를 잘못 넣은 경우를 위해, 내용을 고치면 '저장'이 나와요
+$('leaveGo').onclick = () => { $('leaveAsk').close(); go('back'); };
+// 만료된 제품: 맨 위에 만료 안내와 '버렸어요', '새로 샀어요'를 두고 입력 칸은 접어요.
+// 날짜를 잘못 넣은 경우를 위해, 펼쳐서 내용을 고치면 '저장'이 나와요
+let fieldsOpen = false; // 만료된 제품에서 입력 칸을 펼쳤는지
 function showActions() {
   const saved = editingId && products.find((p) => p.id === editingId);
-  const expired = !!saved && statusOf(saved.computed_expiry, today()).status === 'expired';
-  const choose = expired && !isDirty();
-  $('btnSave').hidden = choose;
-  $('btnTossed').hidden = $('btnRebuy').hidden = !choose;
+  const st = saved && statusOf(saved.computed_expiry, today());
+  const expired = st?.status === 'expired';
+  $('expBox').hidden = $('fieldsToggle').hidden = !expired;
+  $('spoilNote').hidden = expired;
+  $('fields').hidden = expired && !fieldsOpen;
+  $('fieldsToggle').setAttribute('aria-expanded', String(fieldsOpen));
+  $('btnSave').hidden = expired && !isDirty();
   $('btnDelete').hidden = !editingId || expired;
+  if (!expired) return;
+  $('expName').textContent = saved.product_name || tr(saved.category);
+  $('expWhen').textContent = T`만료일 ${saved.computed_expiry}` + ` · ${T`${-st.days}일 지났어요`}`;
 }
+$('fieldsToggle').onclick = () => { fieldsOpen = !fieldsOpen; showActions(); };
 // 정보 아이콘: 누르면 설명을 보여 줘요
 function closeInfo() {
   for (const b of document.querySelectorAll('[data-info]')) { b.setAttribute('aria-expanded', 'false'); $(b.dataset.info).hidden = true; }
@@ -573,9 +597,13 @@ $('openAgo').onclick = (e) => {
   $('fUnopened').checked = false;
   $('fOpen').value = addMonths(today(), -Number(b.dataset.ago));
   draft.needs_check = draft.needs_check.filter((x) => x !== 'opened_date');
+  pickDate = false;
   $('formErr').hidden = true;
   readForm(); refreshEdit();
 };
+// 버튼에 없는 날짜는 '다른 날짜'를 눌러 골라요
+let pickDate = false;
+$('openPick').onclick = () => { pickDate = !pickDate; refreshEdit(); if (pickDate) $('fOpen').focus(); };
 // 언제 열었는지 아직 답하지 않았는지 (미개봉이라고 답한 것과 달라요)
 const openUnknown = () => !draft.opened_date && !$('fUnopened').checked;
 
@@ -598,16 +626,21 @@ function refreshEdit() {
   for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
   const r = computeExpiry({ ...draft, category: draft.category || '기타' });
   for (const b of $('openAgo').children) b.setAttribute('aria-pressed', String(!!draft.opened_date && draft.opened_date === addMonths(today(), -Number(b.dataset.ago))));
-  $('moreNote').textContent = draft.expiry_date ? tr('이미 열었다면 더 빨리 만료될 수 있어요') : tr('사용기한을 모를 때 눌러 주세요');
+  const other = !!draft.opened_date && ![...$('openAgo').children].some((b) => b.getAttribute('aria-pressed') === 'true');
+  $('fOpen').hidden = !pickDate && !other;
+  $('openPick').setAttribute('aria-expanded', String(!$('fOpen').hidden));
+  $('moreNote').textContent = draft.pao_months === '' || draft.pao_months == null ? tr('용기에 적혀 있으면 넣어 주세요')
+    : T`${draft.pao_months}개월` + (draft.pao_source === 'default' ? tr(' · 종류별 기본값') : '');
+  $('more').classList.toggle('need', draft.needs_check.includes('pao_months'));
   showActions();
   $('manualBox').hidden = !(r.state === 'need_input' || (r.basis === '직접 입력한 만료일'));
   const c = $('calc');
   c.classList.toggle('pending', r.state !== 'ok');
   if (r.state === 'ok') {
     const s = statusOf(r.date, today());
-    c.innerHTML = `${tr('만료일')} <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${esc(trBasis(openUnknown() && draft.expiry_date ? '용기 사용기한' : r.basis))} · ${T`오늘 기준 ${esc(trBasis(s.label))}`}</span>`;
+    c.innerHTML = `${tr('만료일')} <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${openUnknown() && draft.expiry_date ? tr('이미 열었다면 더 빨리 만료될 수 있어요') : esc(trBasis(r.basis))} · <span class="nowrap">${T`오늘 기준 ${esc(trBasis(s.label))}`}</span></span>`;
   } else if (openUnknown()) {
-    c.innerHTML = `<b>${tr('만료일을 계산할게요')}</b><br><span class="basis">${$('more').open && r.state === 'pending' ? tr('언제 열었는지 골라 주세요') : tr('사용기한을 입력하거나, 모르면 개봉일로 계산해 주세요')}</span>`;
+    c.innerHTML = `<b>${tr('만료일을 계산할게요')}</b><br><span class="basis">${tr('사용기한을 넣거나, 언제 열었는지 골라 주세요')}</span>`;
   } else c.innerHTML = `<b>${r.state === 'pending' ? tr('계산 대기') : tr('입력이 필요해요')}</b> ${r.state === 'pending' ? useTag('pending') : ''}<br><span class="basis">${esc(trBasis(r.basis))}</span>`;
 }
 
@@ -636,7 +669,6 @@ $('form').addEventListener('input', (e) => {
 });
 $('form').addEventListener('change', () => { readForm(); refreshEdit(); });
 $('fCat').addEventListener('change', () => $('fCat').blur());
-$('more').addEventListener('toggle', () => { if (draft) refreshEdit(); });
 $('fName').addEventListener('blur', async () => { await refreshCosWarn(); fillDefaultPao(); });
 
 // 제품명과 카테고리가 달라 보여도 사용자가 "이대로 등록"을 고른 조합 (이름이나 카테고리를 바꾸면 다시 안내)
@@ -690,7 +722,7 @@ $('form').addEventListener('submit', async (e) => {
     if (v && v < '2000-01-01') return formError(T`${label}이 너무 옛날이에요. 날짜를 확인해 주세요.`);
   }
   const r = computeExpiry(draft);
-  if (r.state !== 'ok') $('more').open = true;
+  if (r.state === 'need_input') $('more').open = true;
   if (r.state === 'pending' && openUnknown()) return formError(tr('사용기한이 없으면 언제 열었는지 골라 주세요.'));
   // 개봉일을 답하지 않고 저장하면 '확인 필요'로 남겨서, 다음에 열었을 때 미개봉으로 보이지 않게 해요
   draft.needs_check = [...draft.needs_check.filter((x) => x !== 'opened_date'), ...(openUnknown() ? ['opened_date'] : [])];
@@ -1018,6 +1050,7 @@ detectBackend().then((b) => { if (backend.unreachable) backend = b; });
 // ---------- 로그인 (Google로 시작 / 로그인 없이 둘러보기) ----------
 // 개인정보 최소화: 이메일·이름·프로필 사진은 화면에 보여 주지 않고, 콘솔에도 남기지 않아요.
 function showLogin(msg) {
+  nav.push('login');
   $('boot').hidden = true;
   $('app').hidden = true;
   $('login').hidden = false;
@@ -1026,7 +1059,8 @@ function showLogin(msg) {
   $('loginErr').textContent = msg || '';
   $('btnGoogle').disabled = false; $('btnBrowse').disabled = false;
 }
-$('loginBack').onclick = () => { setIntent(null); $('login').hidden = true; $('app').hidden = false; restoreLogPage(); };
+function hideLogin() { $('login').hidden = true; $('app').hidden = false; }
+$('loginBack').onclick = () => go('back');
 // 계정에 따라 달라지는 위쪽 표시
 function showAccountUI() {
   for (const b of document.querySelectorAll('.js-member')) b.hidden = !session;
@@ -1040,7 +1074,7 @@ function enterVisitor() {
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   $('toasts').innerHTML = ''; updateAlerts();
   showAccountUI(); showPushUI(); showAdminLink();
-  go('home');
+  go('home', 'reset');
 }
 async function enterApp(s) {
   session = s; trash = [];
@@ -1059,11 +1093,11 @@ async function enterApp(s) {
   $('app').hidden = false;
   showAccountUI();
   // 등록한 제품이 있으면 만료일을 바로 볼 수 있게 홈부터, 없으면 정보부터 보여 줘요
-  go(products.length ? 'items' : 'home');
+  go(products.length ? 'items' : 'home', 'reset');
   if (focusParam) renderItems(focusParam);
   const intent = takeIntent();
   if (intent) startRegister(intent.prefill);
-  if (focusParam) history.replaceState(null, '', location.pathname);
+  if (focusParam) history.replaceState(history.state, '', location.pathname);
   showAdminLink();
   await refreshPush();
   runChecks();
