@@ -16,9 +16,18 @@ const WORDS = Object.entries({
   샴푸: 'shampoo', 컨디셔너: 'conditioner', 바디: 'body', 핸드: 'hand', 헤어: 'hair', 페이스: 'face', 데오드란트: 'deo', 샤워: 'shower', 비누: 'soap', 향수: 'parfum',
   레티놀: 'retinol', 비타민: 'vitamin', 콜라겐: 'collagen', 히알루론: 'hyaluron', 알로에: 'aloe', 하이드라: 'hydra', 센시티브: 'sensitive', 나이트: 'night', 데이: 'day', 맨: 'men',
 }).sort((a, b) => b[0].length - a[0].length);
+// DB의 한글 이름 칸(brand_ko)이 국내 브랜드는 거의 비어 있어서, 한글 브랜드 이름을 DB에 있는 영어 이름으로 바꿔 찾아요 (선민 2026-12-29)
+const BRANDS = Object.entries({
+  아누아: 'anua', 메디힐: 'mediheal', 라네즈: 'laneige', 코스알엑스: 'cosrx', 조선미녀: 'beautyofjoseon', 구달: 'goodal', 바이오던스: 'biodance', 메디큐브: 'medicube', 에르보리앙: 'erborian',
+  네이처리퍼블릭: 'naturerepublic', 롬앤드: 'romnd', 롬앤: 'romnd', 스킨1004: 'skin1004', 설화수: 'sulwhasoo', 빌리프: 'belif', 한스킨: 'hanskin', 이니스프리: 'innisfree', 쿤달: 'kundal', 토니모리: 'tonymoly',
+  홀리카홀리카: 'holikaholika', 딘토: 'dinto', 퓨리토: 'purito', 이즈앤트리: 'isntree', 아비브: 'abib', 더샘: 'thesaem', 토리든: 'torriden', 미즌: 'mizon', 스킨푸드: 'skinfood', 어퓨: 'apieu',
+  에뛰드하우스: 'etude', 에뛰드: 'etude', 믹순: 'mixsoon', 더페이스샵: 'thefaceshop', 일리윤: 'illiyoon', 라운드랩: 'roundlab', 닥터자르트: 'drjart', 바닐라코: 'banilaco', 아임프롬: 'imfrom', 디어클레어스: 'klairs', 클레어스: 'klairs',
+  헤이미쉬: 'heimish', 미샤: 'missha', 듀이트리: 'dewytree', 하루하루원더: 'haruharuwonder', 스킨79: 'skin79', 메이크프렘: 'makeprem', 브링그린: 'bringgreen', 댕기머리: 'daenggimeori',
+}).sort((a, b) => b[0].length - a[0].length);
 export function altQuery(q) {
   const s = String(q || '').trim();
-  const out = WORDS.reduce((t, [ko, en]) => t.replaceAll(ko, en), s);
+  const brand = BRANDS.reduce((t, [ko, en]) => t.replace(new RegExp(`(^|\\s)${ko}`, 'g'), `$1${en} `), s);
+  const out = WORDS.reduce((t, [ko, en]) => t.replaceAll(ko, en), brand).trim().replace(/\s+/g, ' ');
   return out === s ? null : out;
 }
 
@@ -130,7 +139,7 @@ export function renderProduct(p, owned) {
   $('pOriginal').hidden = !$('pOriginal').textContent;
   $('pPao').textContent = p.pao_months ? T`${p.pao_months}개월` : tr('등록된 정보 없음');
   $('pCountry').textContent = countryName(p.country);
-  $('pCountryRow').hidden = $('pCountryNote').hidden = !p.country;
+  $('pCountryRow').hidden = !p.country;
   $('pHave').textContent = owned ? tr('내 화장품에서 보기') : tr('나도 있어요');
   $('pAgain').hidden = !owned;
 }

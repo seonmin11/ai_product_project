@@ -1,6 +1,6 @@
 // 만료일 계산 (화장품법 제10조, 시행규칙 별표4 기준)
 // 날짜는 모두 'YYYY-MM-DD' 문자열로 다룹니다.
-import { ALERT_DAYS_BEFORE, UNOPENED_MONTHS, MAX_SHELF_YEARS } from './config.js';
+import { SOON_DAYS, UNOPENED_MONTHS, MAX_SHELF_YEARS } from './config.js';
 
 // 카테고리 기본 PAO(개월). 기준값은 DB categories.default_pao_months 한 곳이에요.
 // remote.js가 카테고리를 불러올 때 setDefaultPao()로 채워요. 불러오기 전에는 비어 있어요.
@@ -89,11 +89,11 @@ export function computeExpiry(p, defaults = defaultPao) {
 }
 
 // 오늘 기준 상태: expired(빨강) / soon(주황) / ok(초록) / pending(회색)
-export function statusOf(expiryDate, today, alertDays = ALERT_DAYS_BEFORE) {
+export function statusOf(expiryDate, today, soonDays = SOON_DAYS) {
   if (!expiryDate) return { status: 'pending', days: null, label: '계산 대기' };
   const days = daysBetween(today, expiryDate);
   const label = days > 0 ? `D-${days}` : days === 0 ? 'D-day' : `만료 +${-days}일`;
-  const status = days < 0 ? 'expired' : days <= alertDays ? 'soon' : 'ok';
+  const status = days < 0 ? 'expired' : days <= soonDays ? 'soon' : 'ok';
   return { status, days, label };
 }
 

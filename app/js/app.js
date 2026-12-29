@@ -36,7 +36,7 @@ let recToken = 0;          // 진행 중인 인식 요청 구분용
 
 const addDays = (s, n) => { const d = parseYMD(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // 만료일 옆 사용 가능 여부: 만료일 당일까지는 사용가능, 다음 날부터 사용금지. 계산 대기(미개봉)도 사용가능.
-const useTag = (status) => status === 'expired' ? `<span class="use no">${tr('사용금지')}</span>` : `<span class="use ok">${tr('사용가능')}</span>`;
+const useTag = (status) => status === 'soon' ? `<span class="use soon">${tr('곧 만료')}</span>` : status === 'expired' ? `<span class="use no">${tr('사용금지')}</span>` : `<span class="use ok">${tr('사용가능')}</span>`;
 const today = () => (settings.testToday && isDate(settings.testToday) ? settings.testToday : localToday());
 // 데모는 직접 고른 때, 또는 서버가 '없다/키가 없다'고 확실히 답한 때만 써요.
 // 서버가 늦게 답하거나 연결이 안 된 것(unreachable)은 데모로 바꾸지 않아요 → 아무 사진에나 예시 값이 채워지던 버그 방지
@@ -66,7 +66,7 @@ function go(name) {
   for (const b of $('tabbar').querySelectorAll('[data-tab]')) {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
-  hideSnack(); hideDone();
+  hideSnack(); hideDone(); if ($('leaveAsk').open) $('leaveAsk').close();
   window.scrollTo(0, 0);
   logPageView(LOG_PAGE[name] || name);
   if (name === 'items') renderItems();
@@ -89,15 +89,7 @@ function sortKey(p) {
   if (p.computed_expiry) return p.computed_expiry;
   return '9999-99-99';
 }
-// 카테고리 묶음별 색 (Royal Stranger 참고: 하늘·빨강·금색·회베이지)
-function catGroup(c) {
-  if (['스킨·토너', '로션·크림', '에센스·세럼', '클렌저'].includes(c)) return 'skin';
-  if (c === '선크림') return 'sun';
-  if (c === '립') return 'lip';
-  if (['파운데이션·쿠션', '파우더·섀도', '마스카라', '아이라이너'].includes(c)) return 'make';
-  return 'etc';
-}
-const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>${tr('관리 중')}</span><span class="stat p-soon"><b>${soon}</b>${tr('곧 만료')}</span><span class="stat p-exp"><b>${exp}</b>${tr('만료')}</span>`;
+const summaryHTML = (all, soon, exp) => `<span class="stat p-all"><b>${all}</b>${tr('관리 중')}</span><span class="stat p-soon${soon ? ' on' : ''}"><b>${soon}</b>${tr('곧 만료')}</span><span class="stat p-exp"><b>${exp}</b>${tr('만료')}</span>`;
 // 정보: 등록하지 않아도 볼 수 있는 가이드와 예시. 로그인 전후에 같은 화면이에요 (선민 2026-12-24)
 const row = (start, title, sub) => `<button type="button" class="rowbtn" data-start="${start}"><span>${title}<small>${sub}</small></span></button>`;
 const SAMPLE_ROW = row('sample', tr('등록 예시 보기'), tr('등록하면 어떻게 보이는지 미리 봐요'));
@@ -114,14 +106,13 @@ const EMPTY_LIST = `<p class="blank"><b>${tr('아직 등록한 제품이 없어�
 // 제품 카드 한 장 (tag: 목록에서는 누를 수 있는 button, 예시 화면에서는 div)
 function cardHTML(p, t, tag = 'button') {
   const s = statusOf(p.computed_expiry, t);
-  const chk = (p.needs_check?.length ? `<span class="chk">${tr('확인 필요')}</span>` : '') + (p.pao_source === 'default' || String(p.basis || '').includes('기본값') ? `<span class="est">${tr('추정값')}</span>` : '');
-  const date = p.computed_expiry ? T`만료일 ${p.computed_expiry}` : (p.basis_state === 'need_input' ? tr('만료일 입력 필요') : tr('개봉 전 · 계산 대기'));
-  const left = p.computed_expiry ? `<b>${esc(s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : tr('만료'))}</b><small>${esc(p.computed_expiry.slice(5).replace('-', '.'))}</small>` : `<b>—</b><small>${tr('대기')}</small>`;
+  // 카드에는 이름, 남은 날, 상태만 보여 줘요. 날짜와 계산 근거는 눌러서 봐요 (선민 2026-12-29)
+  const left = p.computed_expiry ? (s.days > 0 ? 'D-' + s.days : s.days === 0 ? 'D-day' : tr('만료')) : p.basis_state === 'need_input' ? '—' : tr('개봉 전');
+  const state = p.basis_state === 'need_input' ? tr('입력 필요') : s.status === 'expired' ? tr('사용금지') : s.status === 'soon' ? tr('곧 만료') : tr('사용가능');
   return `<${tag} class="card s-${s.status}" data-id="${esc(p.id)}">
-      <span class="stripe">${left}</span>
-      <span><span class="name">${esc(p.product_name || tr(p.category))} ${chk}</span>
-      <span class="cat c-${catGroup(p.category)}">${esc(tr(p.category))}</span><br><span class="meta">${esc(date)} ${p.computed_expiry ? `<span class="dtag">${esc(trBasis(s.label))}</span>` : ''}</span><br><span class="basis">${esc(trBasis(p.basis || ''))}${String(p.basis || '').includes('PAO') ? (p.pao_source === 'search' ? tr(' · 검색으로 찾은 값') : p.pao_source === 'ai' ? tr(' · AI가 알려 준 값') : p.pao_source === 'default' ? tr(' · 종류별 기본값') : '') : ''}</span></span>
-      <span class="dday">${p.basis_state === 'need_input' ? tr('입력 필요') : s.status === 'expired' ? tr('사용금지') : tr('사용가능')}</span></${tag}>`;
+      <span class="stripe"><b>${esc(left)}</b></span>
+      <span class="name">${esc(p.product_name || tr(p.category))}</span>
+      <span class="dday">${state}</span></${tag}>`;
 }
 // 자외선 카드에 넘겨주는 지금 상태 (js/uv.js)
 const uvState = () => ({ products, today: today(), loggedIn: !!session });
@@ -268,6 +259,7 @@ function openSample() {
   go('sample');
 }
 $('btnManual').onclick = () => openEdit(null, null);
+$('btnSearch').onclick = () => { go('browse'); $('bSearch').focus(); };
 $('btnManualAfter').onclick = () => { recToken++; openEdit(null, null); };
 $('fileCam').onchange = (e) => addPhotos(e.target);
 $('fileAlbum').onchange = (e) => addPhotos(e.target);
@@ -373,10 +365,10 @@ function setPaoNote(html, kind) {
   $('paoNote').innerHTML = html; $('paoNote').hidden = !html;
   $('paoNote').className = 'paonote' + (kind ? ' ' + kind : '');
 }
-const ETC_PAO_NOTE = tr("<span>'기타' 종류는 기본 사용기간이 없어요. 용기에 적힌 개봉 후 사용기간(예: 12M)이나 사용기한을 <b>직접 입력해 주세요</b>.</span>");
+const ETC_PAO_NOTE = tr("<span>'기타' 종류는 기본 사용기간이 없어요. 용기에 적힌 개봉 후 사용기간이나 사용기한을 <b>직접 입력해 주세요</b>.</span>");
 function defaultNote() {
   const cat = $('fCat').value || '기타';
-  return T`<span>${esc(tr(cat))} 종류의 기본값(${getDefaultPao(cat) ?? '-'}개월)이에요. 용기에 적힌 숫자(예: 12M)를 <b>확인해 주세요</b>.</span>`;
+  return T`<span>${esc(tr(cat))} 종류의 기본값 ${getDefaultPao(cat) ?? '-'}개월이에요. 용기에 적힌 숫자를 <b>확인해 주세요</b>.</span>`;
 }
 // 비어 있거나 기본값이 들어 있을 때만 채워요. 읽은 값이나 직접 입력한 값은 바꾸지 않아요
 function fillDefaultPao() {
@@ -433,7 +425,7 @@ async function refreshCosWarn() {
   return ok;
 }
 function openEdit(existing, recognized) {
-  mismatchOk = ''; catalogName = '';
+  mismatchOk = ''; catalogName = ''; replacing = null; fromPhoto = !existing && !!recognized;
   $('catHead').hidden = true;
   editingId = existing?.id ?? null;
   if (existing) draft = { ...existing, needs_check: [...(existing.needs_check || [])] };
@@ -442,10 +434,10 @@ function openEdit(existing, recognized) {
     draft = {
       product_name: r.product_name ?? '', category: r.category ?? '', expiry_date: r.expiry_date ?? '',
       expiry_precision: r.expiry_precision ?? null, pao_months: r.pao_months ?? '',
-      opened_date: today(), manual_expiry: '', needs_check: [...(r.uncertain_fields || [])],
+      opened_date: null, manual_expiry: '', needs_check: [...(r.uncertain_fields || [])],
     };
     // 사진에서 읽은 사용기한이 개봉일(등록일)보다 4년 넘게 뒤면 잘못 읽은 것으로 보고 비워요
-    if (draft.expiry_date && draft.expiry_date > maxExpiryFrom(draft.opened_date)) {
+    if (draft.expiry_date && draft.expiry_date > maxExpiryFrom(today())) {
       draft.expiry_date = ''; draft.expiry_precision = null;
       if (!draft.needs_check.includes('expiry_date')) draft.needs_check.push('expiry_date');
     }
@@ -473,16 +465,17 @@ function openEdit(existing, recognized) {
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
   $('fPao').value = draft.pao_months ?? '';
-  $('fUnopened').checked = !draft.opened_date;
+  $('fUnopened').checked = !!existing && !draft.opened_date && !draft.needs_check.includes('opened_date');
   $('fOpen').value = draft.opened_date || '';
-  $('fOpen').disabled = !draft.opened_date;
   $('fManual').value = draft.manual_expiry || '';
-  $('btnDelete').hidden = !existing;
   $('btnDelete').textContent = tr('삭제');
+  $('more').open = (!!existing || fromPhoto) && !draft.expiry_date;
+  closeInfo();
   $('formErr').hidden = true;
   go('edit');
   refreshEdit();
   if (!existing && photoNotCosmetic === null) fillDefaultPao();
+  markClean();
 }
 
 // 둘러보기에서 고른 제품: 이름·종류·사용기간을 채우고, 용기와 비교하라고 안내해요
@@ -501,14 +494,15 @@ function openCatalog(p) {
   $('editTitle').textContent = tr('이 제품이 맞나요?');
   $('catHead').innerHTML = `${p.image_url ? `<img src="${esc(p.image_url)}" alt="" referrerpolicy="no-referrer">` : ''}<span><small>${esc(brandName(p))}</small><b>${esc(productName(p))}</b></span>`;
   $('catHead').hidden = false;
-  readForm(); refreshEdit();
+  $('more').open = true;
+  readForm(); markClean();
 }
 // 둘러보기에 없는 제품: 찾던 이름을 채운 채로 직접 입력 화면을 열어요
 function openManual(name) {
   openEdit(null, null);
   $('fName').value = String(name || '').slice(0, 60);
   $('fCat').value = guessCategory(name) || '';
-  readForm(); fillDefaultPao(); refreshEdit();
+  readForm(); fillDefaultPao(); markClean();
 }
 
 // 가이드에서 고른 종류·개봉일을 채운 채로 직접 입력 화면을 열어요
@@ -520,8 +514,70 @@ function openPrefilled({ category, opened_date, pao_months }) {
   if (opened_date) $('fOpen').value = opened_date;
   draft.pao_source = 'default';
   setPaoNote(defaultNote(), 'est');
-  readForm(); refreshEdit();
+  $('more').open = true;
+  readForm(); markClean();
 }
+// 만료된 제품에서 '새로 샀어요': 같은 제품 정보로 새로 등록해요. 저장하면 이전 제품은 휴지통으로 옮겨요 (선민 2026-12-29)
+function openRebuy(p) {
+  openEdit(null, null);
+  replacing = p.id; catAuto = false;
+  draft.obf_barcode = p.obf_barcode || null;
+  if (draft.obf_barcode) catalogName = p.product_name || '';
+  $('fName').value = p.product_name || ''; $('fCat').value = p.category;
+  if (p.pao_months != null && p.pao_source !== 'default') { $('fPao').value = p.pao_months; paoManual = true; draft.pao_source = p.pao_source; }
+  mismatchOk = mismatchKey(p.product_name, p.category);
+  $('editTitle').textContent = tr('새 제품 등록');
+  $('more').open = true;
+  readForm(); fillDefaultPao(); markClean();
+}
+
+// ---- 뒤로 갈 때 안내, 만료된 제품의 버튼 (선민 2026-12-29) ----
+let replacing = null;   // '새로 샀어요'로 바꾸는 이전 제품 id
+let fromPhoto = false;  // 사진 인식 결과를 확인하는 중인지
+let cleanForm = '';     // 화면을 열었을 때의 내용
+const formKey = () => ['fName', 'fCat', 'fExp', 'fPao', 'fOpen', 'fManual'].map((id) => $(id).value).join('|') + $('fUnopened').checked;
+const isDirty = () => formKey() !== cleanForm;
+function markClean() { cleanForm = formKey(); refreshEdit(); }
+function leaveEdit() { if (fromPhoto) openCapture(); else go('back'); }
+$('editBack').onclick = () => {
+  if (!fromPhoto && !isDirty()) return leaveEdit();
+  $('leaveTitle').textContent = fromPhoto ? tr('뒤로 가면 인식된 내용이 사라져요') : tr('뒤로 가면 입력한 내용이 사라져요');
+  $('leaveAsk').showModal();
+};
+$('leaveStay').onclick = () => $('leaveAsk').close();
+$('leaveGo').onclick = () => { $('leaveAsk').close(); leaveEdit(); };
+// 만료된 제품은 '버렸어요'와 '새로 샀어요'만 보여 줘요. 날짜를 잘못 넣은 경우를 위해, 내용을 고치면 '저장'이 나와요
+function showActions() {
+  const saved = editingId && products.find((p) => p.id === editingId);
+  const expired = !!saved && statusOf(saved.computed_expiry, today()).status === 'expired';
+  const choose = expired && !isDirty();
+  $('btnSave').hidden = choose;
+  $('btnTossed').hidden = $('btnRebuy').hidden = !choose;
+  $('btnDelete').hidden = !editingId || expired;
+}
+// 정보 아이콘: 누르면 설명을 보여 줘요
+function closeInfo() {
+  for (const b of document.querySelectorAll('[data-info]')) { b.setAttribute('aria-expanded', 'false'); $(b.dataset.info).hidden = true; }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-info]');
+  if (!b) return;
+  const box = $(b.dataset.info);
+  box.hidden = !box.hidden;
+  b.setAttribute('aria-expanded', String(!box.hidden));
+});
+// 개봉일 버튼: 오늘, 3개월 전, 6개월 전, 1년 전
+$('openAgo').onclick = (e) => {
+  const b = e.target.closest('[data-ago]');
+  if (!b) return;
+  $('fUnopened').checked = false;
+  $('fOpen').value = addMonths(today(), -Number(b.dataset.ago));
+  draft.needs_check = draft.needs_check.filter((x) => x !== 'opened_date');
+  $('formErr').hidden = true;
+  readForm(); refreshEdit();
+};
+// 언제 열었는지 아직 답하지 않았는지 (미개봉이라고 답한 것과 달라요)
+const openUnknown = () => !draft.opened_date && !$('fUnopened').checked;
 
 function readForm() {
   draft.product_name = $('fName').value.trim();
@@ -541,18 +597,24 @@ function refreshEdit() {
   $('shelfNote').textContent = shelfNote(draft.category);
   for (const f of document.querySelectorAll('#form .field[data-f]')) f.classList.toggle('need', draft.needs_check.includes(f.dataset.f));
   const r = computeExpiry({ ...draft, category: draft.category || '기타' });
+  for (const b of $('openAgo').children) b.setAttribute('aria-pressed', String(!!draft.opened_date && draft.opened_date === addMonths(today(), -Number(b.dataset.ago))));
+  $('moreNote').textContent = draft.expiry_date ? tr('이미 열었다면 더 빨리 만료될 수 있어요') : tr('사용기한을 모를 때 눌러 주세요');
+  showActions();
   $('manualBox').hidden = !(r.state === 'need_input' || (r.basis === '직접 입력한 만료일'));
   const c = $('calc');
   c.classList.toggle('pending', r.state !== 'ok');
   if (r.state === 'ok') {
     const s = statusOf(r.date, today());
-    c.innerHTML = `${tr('만료일')} <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${esc(trBasis(r.basis))} · ${T`오늘 기준 ${esc(trBasis(s.label))}`}</span>`;
+    c.innerHTML = `${tr('만료일')} <b>${esc(r.date)}</b> ${useTag(s.status)}<br><span class="basis">${esc(trBasis(openUnknown() && draft.expiry_date ? '용기 사용기한' : r.basis))} · ${T`오늘 기준 ${esc(trBasis(s.label))}`}</span>`;
+  } else if (openUnknown()) {
+    c.innerHTML = `<b>${tr('만료일을 계산할게요')}</b><br><span class="basis">${$('more').open && r.state === 'pending' ? tr('언제 열었는지 골라 주세요') : tr('사용기한을 입력하거나, 모르면 개봉일로 계산해 주세요')}</span>`;
   } else c.innerHTML = `<b>${r.state === 'pending' ? tr('계산 대기') : tr('입력이 필요해요')}</b> ${r.state === 'pending' ? useTag('pending') : ''}<br><span class="basis">${esc(trBasis(r.basis))}</span>`;
 }
 
 const fieldOf = { fName: 'product_name', fCat: 'category', fExp: 'expiry_date', fPao: 'pao_months', fOpen: 'opened_date', fManual: 'manual_expiry' };
 $('form').addEventListener('input', (e) => {
   const f = fieldOf[e.target.id];
+  if (e.target.id === 'fOpen' && e.target.value) $('fUnopened').checked = false;
   if (f) draft.needs_check = draft.needs_check.filter((x) => x !== f); // 직접 고친 값은 확인 완료로 봄
   if (e.target.id === 'fExp') draft.expiry_precision = 'day';
   if (e.target.id === 'fName') setCosWarn(false);
@@ -566,14 +628,15 @@ $('form').addEventListener('input', (e) => {
     draft.needs_check = draft.needs_check.filter((x) => x !== 'category');
   }
   if (e.target.id === 'fUnopened') {
-    $('fOpen').disabled = e.target.checked;
-    if (!e.target.checked && !$('fOpen').value) $('fOpen').value = today();
+    if (e.target.checked) $('fOpen').value = '';
+    draft.needs_check = draft.needs_check.filter((x) => x !== 'opened_date');
   }
   $('formErr').hidden = true;
   readForm(); refreshEdit();
 });
 $('form').addEventListener('change', () => { readForm(); refreshEdit(); });
 $('fCat').addEventListener('change', () => $('fCat').blur());
+$('more').addEventListener('toggle', () => { if (draft) refreshEdit(); });
 $('fName').addEventListener('blur', async () => { await refreshCosWarn(); fillDefaultPao(); });
 
 // 제품명과 카테고리가 달라 보여도 사용자가 "이대로 등록"을 고른 조합 (이름이나 카테고리를 바꾸면 다시 안내)
@@ -607,6 +670,7 @@ function formError(msg, fixCat) {
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   readForm();
+  if (!draft.product_name) return formError(tr('제품명을 입력해 주세요.'));
   if (!draft.category) return formError(tr('카테고리를 골라 주세요.'));
   if (!(await refreshCosWarn())) return formError(NOT_COSMETIC_MSG);
   // 제품명과 카테고리가 안 맞아 보이면 한 번 안내하고, 사용자가 원하면 그대로 저장 (이름만으로 한 추측은 틀릴 수 있음)
@@ -626,6 +690,10 @@ $('form').addEventListener('submit', async (e) => {
     if (v && v < '2000-01-01') return formError(T`${label}이 너무 옛날이에요. 날짜를 확인해 주세요.`);
   }
   const r = computeExpiry(draft);
+  if (r.state !== 'ok') $('more').open = true;
+  if (r.state === 'pending' && openUnknown()) return formError(tr('사용기한이 없으면 언제 열었는지 골라 주세요.'));
+  // 개봉일을 답하지 않고 저장하면 '확인 필요'로 남겨서, 다음에 열었을 때 미개봉으로 보이지 않게 해요
+  draft.needs_check = [...draft.needs_check.filter((x) => x !== 'opened_date'), ...(openUnknown() ? ['opened_date'] : [])];
   if (r.state === 'need_input') return formError(draft.category === '기타'
     ? tr("'기타' 종류는 기본 사용기간이 없어요. 용기를 보고 사용기한이나 개봉 후 사용기간(PAO)을 입력하거나, 만료일을 직접 입력해 주세요.")
     : tr('사용기한이나 PAO 중 하나를 입력하거나, 만료일을 직접 입력해 주세요.'));
@@ -663,6 +731,11 @@ $('form').addEventListener('submit', async (e) => {
   if (!pushOn && isDueDay(item, today()) && permission() === 'default') { await askPermission(); await refreshPush(); }
   runChecks();
   showPushUI();
+  if (replacing) {
+    const old = replacing; replacing = null;
+    try { await moveToTrash([old]); afterDone = () => showSnack(tr('이전 제품은 휴지통으로 옮겼어요'), [old]); }
+    catch (err) { afterDone = () => showSnack(err.message); }
+  }
   if (prev) focusProduct(item.id); else showDone(item);
 });
 
@@ -683,13 +756,14 @@ function countDone(left) {
   $('doneNote').textContent = T`${left}초 뒤 넘어가요`;
   doneTimer = setTimeout(countDone, 1000, left - 1);
 }
-const leaveDone = () => focusProduct(doneId); // 화면을 옮기면서 알림도 닫혀요
+let afterDone = null; // 목록으로 넘어간 뒤 보여 줄 안내
+const leaveDone = () => { focusProduct(doneId); afterDone?.(); afterDone = null; }; // 화면을 옮기면서 알림도 닫혀요
 $('doneGo').onclick = leaveDone;
 $('done').addEventListener('cancel', (e) => { e.preventDefault(); leaveDone(); }); // Esc, 안드로이드 뒤로 가기
 
 // 삭제: 한 번 누르면 휴지통으로 옮기고 '되돌리기'를 띄워요 (선민 2026-12-24)
-$('btnDelete').onclick = async () => {
-  const b = $('btnDelete'), id = editingId;
+$('btnDelete').onclick = $('btnTossed').onclick = async (e) => {
+  const b = e.currentTarget, id = editingId;
   b.disabled = true;
   try { await moveToTrash([id]); }
   catch (err) { $('formErr').textContent = err.message; $('formErr').hidden = false; return; }
@@ -697,6 +771,8 @@ $('btnDelete').onclick = async () => {
   go('items');
   showSnack(tr('휴지통으로 옮겼어요'), [id]);
 };
+
+$('btnRebuy').onclick = () => openRebuy(products.find((p) => p.id === editingId));
 
 // ---------- 휴지통 ----------
 let trash = [];
@@ -854,9 +930,21 @@ function renderSettings() {
 // 관리자에게만 대시보드 버튼을 보여 줘요. 버튼을 숨기는 것은 편의용이고, 로그 접근은 DB 함수가 막아요
 async function showAdminLink() {
   const s = session;
-  $('sAdmin').hidden = true;
-  if (!s || isGuest(s)) return;
-  try { const { data } = await supabase.rpc('is_admin'); if (session === s) $('sAdmin').hidden = data !== true; } catch { /* 확인하지 못하면 숨긴 채로 둬요 */ }
+  $('sAdmin').hidden = $('sTest').hidden = true;
+  if (!s || isGuest(s)) return resetTestTools();
+  try {
+    const { data } = await supabase.rpc('is_admin');
+    if (session !== s) return;
+    $('sAdmin').hidden = $('sTest').hidden = data !== true;
+    if (data === false) resetTestTools();
+  } catch { /* 확인하지 못하면 숨긴 채로 둬요 */ }
+}
+// 테스트 도구는 관리자에게만 보여요. 예전에 바꿔 둔 테스트 날짜나 인식 방식이 남아 있으면 되돌릴 수 없으니 원래대로 돌려놔요 (선민 2026-12-29)
+function resetTestTools() {
+  if (!settings.testToday && settings.recognizeMode === 'auto') return;
+  settings.testToday = null; settings.recognizeMode = 'auto'; store.saveSettings(settings);
+  if (current === 'items') renderItems();
+  if (session) runChecks();
 }
 $('sAdminGo').onclick = () => { location.href = '/admin'; };
 $('sToday').onchange = (e) => { settings.testToday = e.target.value && e.target.value !== localToday() ? e.target.value : null; store.saveSettings(settings); };
@@ -951,7 +1039,7 @@ function enterVisitor() {
   session = null; products = []; trash = [];
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   $('toasts').innerHTML = ''; updateAlerts();
-  showAccountUI(); showPushUI();
+  showAccountUI(); showPushUI(); showAdminLink();
   go('home');
 }
 async function enterApp(s) {
@@ -976,6 +1064,7 @@ async function enterApp(s) {
   const intent = takeIntent();
   if (intent) startRegister(intent.prefill);
   if (focusParam) history.replaceState(null, '', location.pathname);
+  showAdminLink();
   await refreshPush();
   runChecks();
 }

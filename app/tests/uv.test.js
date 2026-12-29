@@ -1,7 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import handler, { uvLevel } from '../api/uv.js';
-import { pickSunscreen, sunscreenText } from '../js/uv.js';
+import { pickSunscreen, sunscreenShort, sunscreenText } from '../js/uv.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -58,4 +58,9 @@ test('내 선크림 안내', () => {
   assert.match(sunscreenText([sun('A', '2026-12-01')], today), /만료됐어요/);
   assert.match(sunscreenText([sun('A', null)], today), /계산하지 못했어요/);
   assert.match(sunscreenText([], today), /등록한 선크림이 없어요/);
+});
+test('한 줄 요약용 선크림 안내', () => {
+  const s = (computed_expiry) => [{ category: '선크림', product_name: 'A', computed_expiry }];
+  assert.deepEqual(['2027-01-06', '2026-12-28', '2026-12-01', null].map((d) => sunscreenShort(s(d), '2026-12-28')), ['A D-9', 'A D-day', 'A 만료', 'A']);
+  assert.equal(sunscreenShort([], '2026-12-28'), '');
 });

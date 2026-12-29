@@ -24,3 +24,10 @@ test('국가 이름을 화면 언어로 보여 주고, 한국을 맨 앞에 둬�
   assert.equal(countryName(null), '');
   assert.deepEqual(countryList([{ country: 'FR', n: 7438 }, { country: 'US', n: 3803 }, { country: 'KR', n: 328 }, { country: 'MT', n: 1 }]).map((r) => r.country), ['KR', 'FR', 'US']);
 });
+test('국내 브랜드는 한글 이름을 DB의 영어 이름으로 바꿔 찾아요', () => {
+  assert.equal(altQuery('라네즈'), 'laneige');
+  assert.equal(altQuery('라네즈 크림'), 'laneige cream');
+  assert.equal(altQuery('롬앤드 틴트'), 'romnd 틴트');
+  assert.equal(altQuery('에뛰드하우스'), 'etude');
+  assert.equal(altQuery('순한스킨'), null); // 낱말 가운데에 든 브랜드 이름은 바꾸지 않아요
+});
