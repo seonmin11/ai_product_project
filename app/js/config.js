@@ -17,8 +17,11 @@ export const MAX_SHELF_YEARS = 4;
 // 안 연 화장품의 일반적인 사용기한(제조일부터 개월). 안내 문구에만 쓰고 계산에는 쓰지 않아요
 export const UNOPENED_MONTHS = 36;
 
-// 만료 며칠 전에 미리 알릴지 (그날 하루만 알림, 이 기간 안이면 "곧 만료"로 표시)
+// 만료 며칠 전에 미리 알릴지 (그날 하루만 알림)
 export const ALERT_DAYS_BEFORE = 7;
+
+// 이 기간 안에 만료되면 "곧 만료"(주황색)로 표시해요. 알림을 보내는 날(7일 전·당일)과는 따로예요 (선민 2026-12-29)
+export const SOON_DAYS = 30;
 
 // 휴지통 보관 기간(일). 바꾸려면 Supabase 예약 작업(db/trash.sql)도 함께 바꿔야 해요. (선민 2026-12-24)
 export const TRASH_DAYS = 30;

@@ -30,10 +30,12 @@
     <button id="btnBrowse" class="secondary big" type="button">로그인 없이 등록하기</button>
     <p id="loginErr" class="err" hidden></p>
     <div class="loginnote">
+      <p>로그인 없이 등록한 제품은 이 기기에서만 보이고, 30일 후 자동 삭제돼요.</p>
+      <details class="loginmore"><summary>로그인·개인정보 안내 더 보기</summary>
       <p><b>Google로 시작하면</b> 어느 기기에서 로그인해도 내 화장품 목록을 볼 수 있어요. 로그인 확인용 정보만 보관하고, 이름·이메일은 앱 화면과 제품 데이터에 쓰지 않아요.</p>
-      <p><b>로그인 없이 등록한 제품</b>은 이 기기에서만 보이고, <b>30일 후 자동 삭제</b>돼요.</p>
       <p>제품 인식을 위해 사진이 Google Gemini로 전송되며, 사진은 저장하지 않아요.</p>
       <p>알림을 켜면 알림 발송용 기기 정보만 저장하고, 알림을 끄거나 로그아웃하면 지워요.</p>
+      </details>
     </div>
   </div>
 </section>
@@ -47,6 +49,7 @@
         <button class="link js-login" type="button" hidden>로그인</button>
       </div>
     </header>
+    <p class="intro">화장품을 등록하면 만료 7일 전과 당일에 알려 드려요</p>
     <h2 class="sect">화장품, 언제까지 써도 될까요?</h2>
     <main id="starter" class="list"></main>
     <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
@@ -73,12 +76,12 @@
       <div id="toasts" class="toasts" aria-live="polite" hidden></div>
     </div>
     <!-- 오늘의 자외선 + 내 선크림 (js/uv.js) -->
-    <section id="uvCard" class="uvcard" aria-label="오늘의 자외선" hidden>
-      <p class="uvtop"><b id="uvNow"></b><small id="uvPlace"></small></p>
+    <details id="uvCard" class="uvcard" hidden>
+      <summary id="uvNow"></summary>
       <p id="uvMine" class="uvmine"></p>
       <p id="uvMsg" class="uvmsg" role="status" hidden></p>
-      <p class="uvfoot"><button id="uvLocate" class="link" type="button">내 위치로 보기</button><small>날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></p>
-    </section>
+      <p class="uvfoot"><button id="uvLocate" class="link" type="button">내 위치로 보기</button><small><span id="uvPlace"></span> · 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></p>
+    </details>
     <h2 id="listTitle" class="sect">만료일이 가까운 순서</h2>
     <main id="list" class="list"></main>
     <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
@@ -87,7 +90,7 @@
   <!-- 하단 메뉴 '둘러보기': 제품 구경·검색 (로그인 없이 볼 수 있어요) -->
   <section id="browse" class="screen tabscreen" hidden>
     <header class="top">
-      <div class="bar"><h1>둘러보기</h1></div>
+      <div class="bar"><button id="bBack" class="back ghost" type="button" data-go="back" aria-label="뒤로" hidden><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h1>둘러보기</h1></div>
       <form id="bForm" role="search"><input id="bSearch" type="search" aria-label="제품 검색" placeholder="내가 쓰는 제품이 있나 찾아보세요" maxlength="60" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></form>
       <div id="bCats" class="bcats" role="group" aria-label="종류"></div>
     </header>
@@ -116,11 +119,11 @@
       <div id="pPhoto" class="pbig"></div>
       <div><p id="pBrand" class="pmeta"></p><h3 id="pName"></h3><p id="pOriginal" class="fine" hidden></p></div>
       <p class="prow"><span>개봉 후 사용기간</span><b id="pPao"></b></p>
-      <p id="pCountryRow" class="prow"><span>국가 <small>(바코드 기준)</small></span><b id="pCountry"></b></p>
+      <p id="pCountryRow" class="prow"><span class="lab"><span>국가</span><button type="button" class="infobtn" data-info="pCountryNote" aria-expanded="false" aria-controls="pCountryNote" aria-label="국가 설명"><span aria-hidden="true">i</span></button></span><b id="pCountry"></b></p>
+      <p id="pCountryNote" class="infotext" hidden>국가는 제조국이 아닌, 바코드를 등록한 국가 기준이에요.</p>
       <button id="pHave" class="primary big" type="button"></button>
       <button id="pAgain" class="secondary big" type="button" hidden>하나 더 등록하기</button>
       <p class="credit">제품 정보·사진: <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener">Open Beauty Facts</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>)</p>
-      <p class="credit cnote" id="pCountryNote">국가는 제조국이 아닌, 바코드를 등록한 국가 기준이에요.</p>
     </main>
   </section>
 
@@ -198,7 +201,7 @@
           <ol>
             <li><div><b>둘러보기에서 제품을 검색해요</b><small>이름, 브랜드, 바코드로 찾을 수 있어요.</small></div></li>
             <li><div><b>제품을 누르고 ‘나도 있어요’를 눌러요</b><small>제품명과 카테고리가 자동으로 채워져요.</small></div></li>
-            <li><div><b>개봉일을 확인하고 저장해요</b><small>개봉일은 오늘 날짜로 들어가 있어요.</small></div></li>
+            <li><div><b>개봉일을 고르고 저장해요</b><small>언제 열었는지 버튼으로 고를 수 있어요.</small></div></li>
           </ol>
         </section>
         <section class="gway">
@@ -219,7 +222,7 @@
         </section>
         <section class="gsec gfaq">
           <h3>이럴 때는 이렇게 하세요</h3>
-          <p><b>날짜를 찾을 수 없어요</b><small>비워 두면 카테고리별 기본 기간으로 계산해 드려요. ‘기타’는 기본 기간이 없어서 직접 입력해 주세요.</small></p>
+          <p><b>날짜를 찾을 수 없어요</b><small>언제 열었는지 고르면 카테고리별 기본 기간으로 계산해 드려요. ‘기타’는 기본 기간이 없어서 직접 입력해 주세요.</small></p>
           <p><b>아직 뜯지 않았어요</b><small>‘아직 안 열었어요’를 체크하고, 뜯은 날 개봉일을 입력해 주세요.</small></p>
           <p><b>로그인해야 하나요?</b><small>로그인하지 않아도 돼요. 다만 이 기기에서만 보이고 30일 후 자동 삭제돼요.</small></p>
         </section>
@@ -247,7 +250,7 @@
     <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2>사진으로 등록</h2></header>
     <main class="pad">
       <p id="modeBadge" class="badge"></p>
-      <p class="tip">제품명, 날짜, 뚜껑 열린 통 그림(12M)이 함께 나오도록 올려주세요. 날짜는 바닥면에 있을 수 있어요. (최대 3장)</p>
+      <p class="tip">제품명, 날짜, 뚜껑 열린 통 그림이 함께 나오도록 올려주세요. 날짜는 바닥면에 있을 수 있어요. 사진은 3장까지 올릴 수 있어요.</p>
       <div class="two">
         <label class="tile filebtn i-cam"><span class="chip"><i class="fi fi-rr-camera ic" aria-hidden="true"></i></span>카메라로 찍기<input id="fileCam" type="file" accept="image/*" capture="environment"></label>
         <label class="tile filebtn i-img"><span class="chip"><i class="fi fi-rr-picture ic" aria-hidden="true"></i></span>앨범에서 선택<input id="fileAlbum" type="file" accept="image/*" multiple></label>
@@ -260,6 +263,7 @@
         <p id="recErr" class="err" hidden></p>
         <button id="btnManualAfter" class="secondary big" hidden>직접 입력하기</button>
       </div>
+      <button id="btnSearch" type="button" class="rowbtn"><span class="chip"><svg class="t-browse" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.8 15.8L21 21"/></svg></span>제품 검색하기</button>
       <button id="btnManual" class="rowbtn i-pen"><span class="chip"><i class="fi fi-rr-pencil ic" aria-hidden="true"></i></span>사진 없이 직접 입력하기</button>
       <p class="fine">사진은 인식에만 쓰고 저장하지 않아요.</p>
     </main>
@@ -267,24 +271,40 @@
 
   <!-- 화면 3. 확인·수정 -->
   <section id="edit" class="screen" hidden>
-    <header class="sub"><button class="back ghost" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
+    <header class="sub"><button id="editBack" type="button" class="back ghost" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h2 id="editTitle">내용 확인</h2></header>
     <form id="form" class="pad form" novalidate>
+      <div id="expBox" class="expbox" hidden>
+        <p id="expName" class="expname"></p>
+        <p class="exptitle">사용기한이 지났어요. 사용을 멈춰 주세요</p>
+        <p id="expWhen" class="expwhen"></p>
+        <button type="button" id="btnTossed" class="primary big">버렸어요</button>
+        <button type="button" id="btnRebuy" class="secondary big">새로 샀어요</button>
+      </div>
+      <button type="button" id="fieldsToggle" class="foldbtn" aria-expanded="false" aria-controls="fields" hidden>제품 정보 고치기</button>
+      <div id="fields" class="form">
       <div id="catHead" class="cathead" hidden></div>
       <p id="aiNote" class="badge checknote" role="note" hidden></p>
-      <div class="field" data-f="product_name"><label for="fName">제품명</label><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
-      <div class="field" data-f="category"><label for="fCat">카테고리 <em>필수</em></label><select id="fCat"></select></div>
-      <div class="field" data-f="expiry_date"><label for="fExp">사용기한 (용기에 적힌 날짜)</label><input id="fExp" type="date"></div>
-      <div class="field" data-f="pao_months"><label for="fPao">개봉 후 사용기간 (PAO, 개월)</label><input id="fPao" type="number" inputmode="numeric" min="0" max="60" placeholder="예: 12"><p id="paoNote" class="paonote" hidden></p><p id="shelfNote" class="shelfnote"></p></div>
-      <div class="field" data-f="opened_date"><label for="fOpen">개봉일 <em>등록한 날(구매일)로 자동 입력돼요</em></label><input id="fOpen" type="date">
-        <label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label></div>
-      <div class="field" id="manualBox" data-f="manual_expiry" hidden><label for="fManual">만료일 직접 입력</label><input id="fManual" type="date"></div>
+      <div class="field" data-f="product_name"><div class="lab"><label for="fName">제품명</label><em>필수</em></div><input id="fName" type="text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="60" placeholder="예: 수분 크림"><p id="cosWarn" class="coswarn" hidden></p></div>
+      <div class="field" data-f="category"><div class="lab"><label for="fCat">카테고리</label><em>필수</em></div><select id="fCat"></select></div>
+      <div class="field" data-f="expiry_date"><div class="lab"><label for="fExp">사용기한</label><button type="button" class="infobtn" data-info="iExp" aria-expanded="false" aria-controls="iExp" aria-label="사용기한 설명"><span aria-hidden="true">i</span></button></div><p id="iExp" class="infotext" hidden>용기에 적힌 날짜예요. 바닥면이나 뒷면에 있을 수 있어요.</p><input id="fExp" type="date"></div>
+      <!-- 개봉일 버튼은 항상 보이고, 개봉 후 사용기간은 접어 둬요 (선민 2026-12-29) -->
+      <div class="field" data-f="opened_date"><div class="lab"><label id="lOpen" for="fOpen">언제 열었나요?</label></div>
+        <div id="openAgo" class="gago" role="group" aria-labelledby="lOpen"><button type="button" data-ago="0">오늘</button><button type="button" data-ago="3">3개월 전</button><button type="button" data-ago="6">6개월 전</button><button type="button" data-ago="12">1년 전</button></div>
+        <div class="openrow"><label class="check"><input id="fUnopened" type="checkbox"> 아직 안 열었어요</label><button id="openPick" class="link" type="button" aria-expanded="false" aria-controls="fOpen">다른 날짜</button></div>
+        <input id="fOpen" type="date" hidden></div>
+      <details id="more" class="more">
+        <summary><span>개봉 후 사용기간<small id="moreNote"></small></span></summary>
+        <div class="field" data-f="pao_months"><div class="lab"><label for="fPao">개월 수</label><button type="button" class="infobtn" data-info="iPao" aria-expanded="false" aria-controls="iPao" aria-label="개봉 후 사용기간 설명"><span aria-hidden="true">i</span></button></div><p id="iPao" class="infotext" hidden>뚜껑 열린 통 그림 안의 숫자예요. 12M이면 개봉 후 12개월까지 쓸 수 있어요. PAO라고도 해요.</p><div class="unit"><input id="fPao" type="number" inputmode="numeric" min="0" max="60" placeholder="예: 12"><span>개월</span></div><p id="paoNote" class="paonote" hidden></p><p id="shelfNote" class="shelfnote"></p></div>
+        <div class="field" id="manualBox" data-f="manual_expiry" hidden><div class="lab"><label for="fManual">만료일 직접 입력</label></div><input id="fManual" type="date"></div>
+      </details>
       <div id="calc" class="calc"></div>
-      <p class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요 <button id="spoilLink" class="link" type="button">변질 정보 보러가기</button></p>
+      </div>
       <p id="formErr" class="err" hidden></p>
       <div class="actions">
-        <button type="submit" class="primary big">저장</button>
+        <button id="btnSave" type="submit" class="primary big">저장</button>
         <button type="button" id="btnDelete" class="danger big" hidden>삭제</button>
       </div>
+      <p id="spoilNote" class="warn">기한 전이라도 색·냄새·질감이 변했다면 사용을 멈추세요 <button id="spoilLink" class="link" type="button">변질 정보 보러가기</button></p>
     </form>
   </section>
 
@@ -318,7 +338,7 @@
         <p class="fine" id="sWipeNote">목록에 있는 데이터만 지워져요</p>
         <button id="sWipe" class="danger" aria-describedby="sWipeNote" type="button">모든 데이터 지우기</button>
       </section>
-      <section class="js-member">
+      <section id="sTest" hidden>
         <h2>테스트 도구</h2>
         <details class="settest">
           <summary><span>오늘 날짜, 사진 인식 방식, 샘플 제품<small>시험할 때만 쓰는 기능이에요</small></span></summary>
@@ -365,6 +385,13 @@
     <button type="button" data-tab="settings"><i class="fi t-set" aria-hidden="true"></i>설정</button>
   </nav>
   <div id="snack" class="snack" role="status" aria-live="polite" hidden><span id="snackMsg"></span><button id="snackUndo" type="button">되돌리기</button></div>
+
+  <!-- 등록·수정 화면에서 뒤로 갈 때 (선민 2026-12-29) -->
+  <dialog id="leaveAsk" class="done" aria-labelledby="leaveTitle">
+    <h2 id="leaveTitle"></h2>
+    <button id="leaveStay" class="primary big" type="button">계속 입력하기</button>
+    <button id="leaveGo" class="secondary big" type="button">뒤로 가기</button>
+  </dialog>
 
   <!-- 등록 성공 알림 -->
   <dialog id="done" class="done" aria-labelledby="doneTitle" aria-describedby="doneName doneDate">

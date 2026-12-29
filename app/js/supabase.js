@@ -45,7 +45,7 @@ function cleanAuthParams() {
   for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) {
     if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; }
   }
-  if (changed) history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+  if (changed) history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
 }
 
 // 2) Google로 시작하기: Google 화면으로 이동했다가 이 앱으로 돌아와요

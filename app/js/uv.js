@@ -25,6 +25,16 @@ export function sunscreenText(products, today) {
   return T`${name}: ${days}일 뒤 만료돼요`;
 }
 
+// 한 줄 요약에 붙이는 짧은 안내
+export function sunscreenShort(products, today) {
+  const p = pickSunscreen(products, today);
+  if (!p) return '';
+  const name = p.product_name || tr('선크림');
+  if (!p.computed_expiry) return name;
+  const days = daysBetween(today, p.computed_expiry);
+  return `${name} ${days < 0 ? tr('만료') : days ? 'D-' + days : 'D-day'}`;
+}
+
 async function load(place = myPlace) {
   const q = place ? `?lat=${place.lat}&lon=${place.lon}` : '';
   const r = await fetch('/api/uv' + q, { signal: AbortSignal.timeout(8000) });
@@ -42,7 +52,7 @@ export async function renderUv(getState) {
   $('uvCard').hidden = !data;
   if (!data) return;
   const { products, today, loggedIn } = getState();
-  $('uvNow').textContent = T`오늘 자외선 ${tr(data.level)} (${data.uv})`;
+  $('uvNow').textContent = [T`오늘 자외선 ${tr(data.level)} ${data.uv}`, loggedIn ? sunscreenShort(products, today) : ''].filter(Boolean).join(' · ');
   $('uvPlace').textContent = data.isDefault ? tr('서울 기준') : tr('내 위치 기준');
   $('uvMine').textContent = loggedIn ? sunscreenText(products, today) : '';
   $('uvMine').hidden = !loggedIn;

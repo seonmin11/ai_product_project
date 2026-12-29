@@ -6,7 +6,7 @@
 //   expiry  : (선택) 용기에 적힌 사용기한 YYYY-MM-DD. 있으면 둘 중 빠른 날이 만료일이에요
 // 사용 설명서: /developers (developers/index.html). 입력이나 응답을 바꾸면 그 문서도 같이 고쳐요.
 // 계산 규칙은 앱과 같은 js/expiry.js를 써요. 입력값은 저장하거나 로그에 남기지 않아요.
-import { CATEGORIES } from '../js/config.js';
+import { ALERT_DAYS_BEFORE, CATEGORIES } from '../js/config.js';
 import { computeExpiry, getDefaultPao, isDate, statusOf } from '../js/expiry.js';
 
 // 영어로 보내도 되는 종류 이름 (대소문자는 구분하지 않아요)
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
 
   const r = computeExpiry({ category, opened_date: opened, expiry_date: expiry, pao_months: usedPao }, {});
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
-  const { days, status } = statusOf(r.date, today);
+  const { days, status } = statusOf(r.date, today, ALERT_DAYS_BEFORE);
   const byPao = r.basis.startsWith('개봉일'); // 개봉 후 사용기간으로 정해진 만료일인지 (아니면 용기 사용기한)
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
