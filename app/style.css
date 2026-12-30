@@ -981,3 +981,119 @@ html[data-pal=m] .act .link{min-height:44px;padding:0;color:#8a2fb8;font-size:14
 .planresult small{font-size:13px;color:#5f6068}
 .plantwo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 html[data-pal=m] .planlist .link{min-height:44px;margin:-12px 0;padding:0 4px;color:#8a2fb8;font-size:14px;font-weight:700}
+
+
+/* ===== UI refresh: soft lavender / warm ivory (2026-12-30) ===== */
+:root{
+  --ink:#292536;
+  --muted:#777184;
+  --line:#ebe6f0;
+  --line2:#e9e2ef;
+  --bg:#faf8fc;
+  --card:#ffffff;
+  --soft:#f4f0f8;
+  --p:#8b6ab8;
+  --p-strong:#624585;
+  --m:#e9def4;
+  --l:#f7f2fb;
+  --green-d:#43866b;
+  --orange-m:#f3d9a8;
+  --expired:#c65b68;
+}
+html,body{background:var(--bg);color:var(--ink)}
+#app{background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.top{
+  background:linear-gradient(135deg,#f0e8f8 0%,#f8f3fb 72%,#fbf8fc 100%);
+  color:var(--ink);
+  padding:calc(24px + env(safe-area-inset-top)) 22px 18px;
+  border-bottom:1px solid #eee7f3;
+}
+.top h1{font-size:25px;letter-spacing:-.7px;font-weight:800}
+.top .link{color:var(--p-strong)}
+.top .ghost{background:#fff;border-color:#e7dff0;color:var(--ink)}
+.intro{margin:10px 22px 0;color:var(--muted);font-size:14px;line-height:1.6}
+.sect{margin:24px 22px 0;font-size:19px;letter-spacing:-.45px;font-weight:800}
+.summary{gap:8px;margin-top:16px}
+.pill{padding:6px 12px;border-radius:999px;background:#fff!important;border:1px solid #e9e2ef;color:#51485f!important;font-size:13px;font-weight:700}
+.p-all::before{background:#6da88b}
+.p-soon::before{background:#d89a43}
+.p-exp::before{background:#c65b68}
+.daterow{margin-top:10px}
+.week{color:var(--muted)}
+.trashbtn{border-radius:14px;background:#fff;border:1px solid var(--line)}
+.list{padding-left:18px;padding-right:18px;gap:12px}
+html[data-pal=m] .list{padding-left:18px;padding-right:18px;gap:12px}
+html[data-pal=m] .card,
+html[data-pal=m] .card.s-expired:first-child,
+html[data-pal=m] .card.s-soon:first-child{
+  background:#fff;border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 4px 14px rgba(55,39,75,.045);
+}
+html[data-pal=m] .card{grid-template-columns:58px minmax(0,1fr) auto;min-height:78px;padding:12px 14px 12px 0;gap:12px}
+html[data-pal=m] .card .stripe{border-right:1px solid var(--line);padding:4px 0}
+html[data-pal=m] .card .name{font-size:16px;line-height:1.4;color:var(--ink)}
+html[data-pal=m] .card .meta{font-size:13px;color:var(--muted);line-height:1.45}
+html[data-pal=m] .card .basis{font-size:12px;color:var(--muted)}
+html[data-pal=m] .dday{padding:6px 10px;border-radius:12px;font-size:13px;font-weight:800}
+html[data-pal=m] .s-ok .dday{background:#edf6f0;color:#34785a;border-color:#d9ebdf}
+html[data-pal=m] .s-soon .dday{background:#fff4e4;color:#9b6822;border-color:#f2e2c5}
+html[data-pal=m] .s-expired .dday{background:#fff0f1;color:#b34e5a;border-color:#f1d9dc}
+html[data-pal=m] .s-pending .dday{background:#f2f0f4;color:#777184;border-color:#e7e2eb}
+.alerts{margin:12px 18px 0}
+html[data-pal=m] .alertbtn{background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 12px}
+.uvcard{margin:12px 18px 0;background:#fff;border:1px solid var(--line);border-radius:18px}
+.plan{margin:14px 18px 0;padding:18px;border:1px solid #e6dced;border-radius:20px;background:linear-gradient(145deg,#fff 0%,#fbf8fd 100%);box-shadow:0 5px 18px rgba(72,48,100,.045)}
+.plan h2{font-size:19px;letter-spacing:-.4px}
+.plan .planreq{background:#f2eaf8;color:#674b83}
+.plan .plannote{background:#f7f3fa;color:var(--muted)}
+html[data-pal=m] .plango,html[data-pal=m] .planagain{border-radius:14px}
+html[data-pal=m] .plango.main:not(:disabled){background:var(--p);border-color:var(--p);color:#fff}
+.planlist li{border-color:var(--line)}
+.dock{background:linear-gradient(180deg,rgba(250,248,252,0),var(--bg) 34%)}
+.primary,html[data-pal=m] .primary{background:var(--p);color:#fff;border-radius:16px;box-shadow:0 5px 14px rgba(112,78,150,.18)}
+.primary:active{background:var(--p-strong)}
+.addbtn{min-height:58px;letter-spacing:-.2px}
+.addbtn .chip{background:rgba(255,255,255,.2);color:#fff}
+.secondary{background:#f3eef7!important;border:1px solid #e8deef!important;color:#554367!important;border-radius:14px}
+.danger{border-radius:14px}
+.tabbar{
+  background:rgba(255,255,255,.96);
+  border-top:1px solid #ece6f1;
+  box-shadow:0 -5px 20px rgba(48,34,65,.045);
+  backdrop-filter:blur(14px);
+}
+.tabbar button{color:#92899b;font-size:12px;gap:3px}
+.tabbar [aria-current]{color:var(--p-strong);font-weight:800}
+html[data-pal=m] .tabbar [aria-current] .fi{color:var(--p)!important}
+.sub{background:#fff;border-bottom:1px solid var(--line);color:var(--ink)}
+.pad{padding:20px}
+.form{gap:16px}
+.form .field{gap:8px}
+input[type=text],input[type=date],input[type=number],select,
+html[data-pal=m] input[type=text],html[data-pal=m] input[type=date],html[data-pal=m] input[type=number],html[data-pal=m] select{
+  border:1px solid #e3dce9!important;border-radius:13px;background:#fff!important;color:var(--ink);
+}
+input:focus,select:focus{border-color:var(--p)!important;box-shadow:0 0 0 3px rgba(139,106,184,.13)!important}
+.calc{border:1px solid #e6dced;background:#f8f4fb;border-radius:16px}
+.tip,.warn,.badge{border-radius:14px;background:#f5f0f8;color:#655b70;border:1px solid #ebe3f1}
+.tile,.rowbtn,.pcard,.bask,.gbox,.gway,.tcard,.more,.leave .leavelist{border-radius:18px;border-color:var(--line)}
+.pcard{box-shadow:0 3px 12px rgba(55,39,75,.04)}
+.pphoto,.pbig{background:#f4eff8}
+.pmine{background:var(--p-strong)}
+.gwayhead em,.gway ol li:before{background:#f0e8f7;color:var(--p-strong)}
+.gwayic{background:#f3eef7;color:var(--p-strong)}
+.setp section{padding:2px 0}
+.setp h2{font-size:17px;font-weight:800}
+.setp .secondary{min-height:48px}
+.empty{padding-top:56px}
+@media(min-width:600px){
+  body{background:#f0edf3}
+  #app{min-height:100vh;box-shadow:0 0 50px rgba(54,39,69,.06)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .card,.pcard,.primary,.secondary{transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
+  .card:active,.pcard:active{transform:scale(.99)}
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.pcard,.primary,.secondary{transition:none}
+}
