@@ -51,7 +51,7 @@ async function ensureBackend() {
 
 // ---------- 화면 전환 ----------
 // 화면 이름(id)은 서비스 로그에도 쓰여서 메뉴 이름이 바뀌어도 그대로 둬요: items = 홈, home = 정보 (선민 2026-12-24)
-const TABS = ['items', 'browse', 'home', 'settings'];
+const TABS = ['dashboard', 'items', 'browse', 'settings'];
 const PARENT = { trash: 'items', guide: 'home', product: 'browse', leave: 'settings' }; // 메뉴 안쪽 화면인데 하단 메뉴 바도 함께 보이는 화면
 // 배포된 로그 함수가 아직 browse·product 화면 이름을 받지 않아서 '정보'로 적어요. service-logs를 새로 배포하면 이 줄의 내용을 비워도 돼요
 const LOG_PAGE = { browse: 'home', product: 'home', leave: 'settings' };
@@ -91,6 +91,7 @@ function show(name) {
   hideSnack(); hideDone(); if ($('leaveAsk').open) $('leaveAsk').close();
   window.scrollTo(0, 0);
   logPageView(LOG_PAGE[name] || name);
+  if (name === 'dashboard') renderDashboard();
   if (name === 'items') renderItems();
   if (name === 'trash') openTrash();
   if (name === 'guide') $('gRegister').hidden = $('gHowAdd').hidden = nav.under() === 'edit'; // 등록 중에 새 등록을 시작해 입력한 내용이 사라지지 않게
@@ -170,28 +171,50 @@ async function undoApproved({ restore: back, remove }) {
   if (remove.length) await moveToTrash(remove); // 새로 등록했던 제품
   refreshAfterAgent();
 }
-function refreshAfterAgent() { runChecks(); showPushUI(); if (current === 'items') renderItems(); }
+function refreshAfterAgent() { runChecks(); showPushUI(); if (current === 'items') renderItems(); if (current === 'dashboard') renderDashboard(); }
+let itemCategory = 'all', itemQuery = '';
 function renderItems(highlightId) {
-  const real = today();
-  const t = real;
-  const list = [...products].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.created_at.localeCompare(b.created_at));
-  const st = list.map((p) => statusOf(p.computed_expiry, t).status);
-  const soon = st.filter((s) => s === 'soon').length, exp = st.filter((s) => s === 'expired').length;
+  const t = today();
+  const list = [...products].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (a.created_at || '').localeCompare(b.created_at || ''));
+  const states = list.map(p => statusOf(p.computed_expiry, t).status);
+  const soon = states.filter(s => s === 'soon').length, exp = states.filter(s => s === 'expired').length;
   $('summary').hidden = !products.length;
   $('summary').innerHTML = summaryHTML(products.length, soon, exp);
   $('dateRow').hidden = !session;
-  renderWeek(real);
+  renderWeek(t);
   $('testBanner').hidden = !settings.testToday;
   $('testBanner').textContent = T`테스트 날짜 사용 중: 오늘 = ${t}`;
-
-  renderUv(uvState);
-  plan.update(uvState());
-
+  renderUv(uvState); plan.update(uvState());
+  const cats = [...new Set(products.map(p => p.category).filter(Boolean))];
+  $('itemFilters').innerHTML = [['all','전체'], ...cats.map(c => [c,tr(c)])].map(([v,label]) => `<button type="button" class="${itemCategory === v ? 'active' : ''}" data-filter="${esc(v)}">${esc(label)}</button>`).join('');
+  const q = itemQuery.trim().toLocaleLowerCase();
+  const visible = list.filter(p => (itemCategory === 'all' || p.category === itemCategory) && (!q || (p.product_name || '').toLocaleLowerCase().includes(q)));
   $('listTitle').hidden = !list.length;
-  if (!list.length) { $('list').innerHTML = EMPTY_LIST; return; }
-  $('list').innerHTML = list.map((p) => cardHTML(p, t)).join('');
-  for (const c of $('list').querySelectorAll('.card')) c.onclick = () => openEdit(products.find((p) => p.id === c.dataset.id));
+  if (!list.length) $('list').innerHTML = EMPTY_LIST;
+  else if (!visible.length) $('list').innerHTML = '<p class="blank">조건에 맞는 제품이 없어요.</p>';
+  else $('list').innerHTML = visible.map(p => cardHTML(p,t)).join('');
+  for (const c of $('list').querySelectorAll('.card')) c.onclick = () => openEdit(products.find(p => p.id === c.dataset.id));
   if (highlightId) highlight(highlightId);
+}
+$('itemSearch').addEventListener('input', e => { itemQuery = e.target.value; renderItems(); });
+$('itemFilters').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; itemCategory = b.dataset.filter; renderItems(); });
+function renderDashboard() {
+  const t = today(), month = t.slice(0,7);
+  const sorted = [...products].sort((a,b) => sortKey(a).localeCompare(sortKey(b)));
+  const states = sorted.map(p => statusOf(p.computed_expiry,t).status);
+  $('dashAll').textContent = products.length;
+  $('dashSoon').textContent = states.filter(s => s === 'soon').length;
+  $('dashExpired').textContent = states.filter(s => s === 'expired').length;
+  const due = sorted.filter(p => p.computed_expiry && p.computed_expiry.slice(0,7) === month && statusOf(p.computed_expiry,t).status !== 'expired');
+  $('dashMonthCount').textContent = due.length + '개';
+  $('dashMonthList').innerHTML = due.length ? due.slice(0,4).map(p => {
+    const days = statusOf(p.computed_expiry,t).days;
+    return `<button type="button" class="dash-month-item" data-dash-id="${esc(p.id)}"><span class="dash-product-mark">✧</span><span><b>${esc(p.product_name || tr(p.category))}</b><small>${esc(p.computed_expiry)}까지</small></span><em>${days === 0 ? 'D-day' : 'D-' + days}</em></button>`;
+  }).join('') : '<p class="dash-empty">이번 달 만료 예정 제품이 없어요. ✨</p>';
+  const recent = sorted.slice(0,4);
+  $('dashRecent').innerHTML = recent.length ? recent.map(p => cardHTML(p,t)).join('') : '<p class="dash-empty">아직 등록한 제품이 없어요. 첫 제품을 등록해 보세요.</p>';
+  for (const c of $('dashRecent').querySelectorAll('.card')) c.onclick = () => openEdit(products.find(p => p.id === c.dataset.id));
+  for (const c of $('dashMonthList').querySelectorAll('[data-dash-id]')) c.onclick = () => openEdit(products.find(p => p.id === c.dataset.dashId));
 }
 // 맨 위 날짜 줄: 오늘을 가운데에 두고 앞뒤 3일
 // 위쪽 날짜: 오늘 날짜만 크게 보여 줘요
