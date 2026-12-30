@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_PUBLISHABLE_KEY: 'pk', GEMINI_API_KEY: 'test-key', GEMINI_MODEL: 'main-model', GEMINI_FALLBACK_MODELS: 'spare-model,third-model' });
-const { default: handler, checkPicks, rankByExpiry, LIMITS } = await import('../api/plan.js');
+const { default: handler, checkPicks, meansAll, rankByExpiry, LIMITS } = await import('../api/plan.js');
 
 const UID = '11111111-1111-4111-8111-111111111111';
 const jwt = (sub) => `Bearer h.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.s`;
@@ -74,6 +74,14 @@ test('조건이 모호하면 전체 제품으로 만들고 알려요. 조건이 
   assert.equal(r.plan.condition, 'unclear'); assert.equal(r.plan.picks.length, 3);
   const none = await call({ ai: [() => answer({ condition: 'applied', matches: [4] })] });
   assert.equal(none.plan.condition, 'none'); assert.equal(none.plan.picks[0].name, '급한 크림');
+});
+test('"모든 제품"은 전체로 만들어요. 일부만 뜻하는 말은 전체로 보지 않아요', async () => {
+  for (const s of ['모든 제품', '전체', '다', '전부 다 보여줘', '모든 화장품으로', '제품 전체', 'All products', 'everything']) assert.ok(meansAll(s), s);
+  for (const s of ['기초 제품만', '모든 립 제품', '전체 중 크림만', '립 빼고 다', '다 쓴 제품', '제품', 'ㅁㄴㅇ']) assert.ok(!meansAll(s), s);
+  const r = await call({ body: { condition: '모든 제품' }, ai: [() => answer({ condition: 'unclear' })] }); // AI가 못 알아들어도
+  assert.equal(r.plan.condition, 'all'); assert.deepEqual(names(r.plan.picks), ['급한 크림', '립밤', '여름 크림']);
+  assert.equal((await call({ body: { condition: '가리지 말고' }, ai: [() => answer({ condition: 'all' })] })).plan.condition, 'all');
+  assert.equal((await call({ body: { condition: '전체' }, ai: [() => new Response('{}', { status: 503 })] })).plan.condition, 'all');
 });
 test('AI가 쓴 이유에 다른 숫자나 날짜가 있으면 쓰지 않아요', () => {
   const usable = [{ id: 'a', name: 'a', days: 3, expiry: '2027-01-02' }];

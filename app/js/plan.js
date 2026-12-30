@@ -65,7 +65,7 @@ export function planHTML(plan, condition = '') {
     if (plan.condition === 'unclear') notes.push(tr('조건을 이해하지 못해 전체 제품으로 만들었어요.'));
     if (!plan.urgent) notes.push(plan.condition === 'applied' ? tr('조건에 맞는 제품 중 7일 안에 만료되는 것은 없어요. 급하지 않으니 만료일이 가까운 순서로 쓰세요.') : tr('7일 안에 만료되는 제품이 없어요. 급하지 않으니 만료일이 가까운 순서로 쓰세요.'));
   }
-  return (plan.condition === 'applied' ? `<span class="plancond">${T`조건: ${esc(condition)}`}</span>` : '')
+  return (['applied', 'all'].includes(plan.condition) ? `<span class="plancond">${T`조건: ${esc(condition)}`}</span>` : '')
     + notes.map(note).join('')
     + section(tr('먼저 쓸 제품'), picks.map((p) => useRow(p, plan.ai)))
     + section(tr('만료된 제품'), expired.map(expRow))
