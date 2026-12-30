@@ -13,6 +13,7 @@ import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestP
 import { trashInfo } from './trash.js';
 import { renderUv, useMyPlace } from './uv.js';
 import { initPlan } from './plan.js';
+import { execute } from './agent.js';
 import { initGuide, openGuide, shelfNote } from './guide.js';
 import { initBrowse, showBrowse, renderProduct, productName, brandName } from './browse.js';
 import { createNav } from './nav.js';
@@ -140,7 +141,36 @@ function cardHTML(p, t, tag = 'button') {
 // 자외선 카드에 넘겨주는 지금 상태 (js/uv.js)
 const uvState = () => ({ products, today: today(), loggedIn: !!session });
 $('uvLocate').onclick = () => useMyPlace(uvState);
-const plan = initPlan({ add: () => startRegister(), login: () => showLogin(), edit: (id) => { const p = products.find((x) => x.id === id); if (p) openEdit(p); } });
+const plan = initPlan({
+  add: () => startRegister(), login: () => showLogin(),
+  edit: (id) => { const p = products.find((x) => x.id === id); if (p) openEdit(p); },
+  rebuy: (id) => { const p = products.find((x) => x.id === id); if (p) openRebuy(p); },
+  find: (id) => products.find((x) => x.id === id), newId: store.newId,
+  run: runApproved, undo: undoApproved,
+});
+// Agent의 제안 중 승인한 것만 실행하고, 다시 불러온 목록으로 결과를 확인해요
+async function runApproved(jobs) {
+  const user = session;
+  const { state, products: fresh } = await execute(jobs, {
+    save: async (item) => {
+      const took = startTimer();
+      await remote.saveProduct(item);
+      sendLog('product_create', { durationMs: took() });
+      products = [...products.filter((p) => p.id !== item.id), item];
+    },
+    trash: moveToTrash, load: remote.loadProducts,
+  });
+  if (session !== user) return state;
+  if (fresh) products = fresh;
+  refreshAfterAgent();
+  return state;
+}
+async function undoApproved({ restore: back, remove }) {
+  await restore(back);
+  if (remove.length) await moveToTrash(remove); // 새로 등록했던 제품
+  refreshAfterAgent();
+}
+function refreshAfterAgent() { runChecks(); showPushUI(); if (current === 'items') renderItems(); }
 function renderItems(highlightId) {
   const real = today();
   const t = real;
