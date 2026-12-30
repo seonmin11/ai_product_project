@@ -12,6 +12,7 @@ import * as remote from './remote.js';
 import { pushSupport, needsInstall, enablePush, syncPush, disablePush, sendTestPush } from './push.js';
 import { trashInfo } from './trash.js';
 import { renderUv, useMyPlace } from './uv.js';
+import { initPlan } from './plan.js';
 import { initGuide, openGuide, shelfNote } from './guide.js';
 import { initBrowse, showBrowse, renderProduct, productName, brandName } from './browse.js';
 import { createNav } from './nav.js';
@@ -139,6 +140,7 @@ function cardHTML(p, t, tag = 'button') {
 // 자외선 카드에 넘겨주는 지금 상태 (js/uv.js)
 const uvState = () => ({ products, today: today(), loggedIn: !!session });
 $('uvLocate').onclick = () => useMyPlace(uvState);
+const plan = initPlan({ add: () => startRegister(), login: () => showLogin(), edit: (id) => { const p = products.find((x) => x.id === id); if (p) openEdit(p); } });
 function renderItems(highlightId) {
   const real = today();
   const t = real;
@@ -153,6 +155,7 @@ function renderItems(highlightId) {
   $('testBanner').textContent = T`테스트 날짜 사용 중: 오늘 = ${t}`;
 
   renderUv(uvState);
+  plan.update(uvState());
 
   $('listTitle').hidden = !list.length;
   if (!list.length) { $('list').innerHTML = EMPTY_LIST; return; }
@@ -1071,6 +1074,7 @@ function showAccountUI() {
 // 로그인 전: 가이드와 예시를 바로 볼 수 있는 첫 화면
 function enterVisitor() {
   session = null; products = []; trash = [];
+  plan.update(uvState());
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   $('toasts').innerHTML = ''; updateAlerts();
   showAccountUI(); showPushUI(); showAdminLink();
