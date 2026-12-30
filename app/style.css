@@ -917,3 +917,38 @@ html[lang=en] .more.need:not([open]) summary small::after{content:"Please check"
 #fields{padding:0}
 #browse .bar{justify-content:flex-start}
 .nowrap{white-space:nowrap}
+
+/* ===== 이번 주 사용 계획 (2026-12-30 선민) ===== */
+.plan,#planForm{display:grid;gap:12px}
+.plan{margin:14px 16px 0;padding:18px 16px 16px;border:1px solid var(--line2);border-radius:22px;background:#fff;word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}
+.plan p,.plan h2,.plan h3,.plan ul{margin:0;padding:0;list-style:none}
+.plan h2{font-size:18px;outline:none}
+.plan h3{margin-top:6px;font-size:16px;font-weight:800}
+html[data-pal=m] .plan input[type=text]{height:50px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff;border:1px solid #b9b9c2;border-radius:14px}
+.plan input::placeholder{color:#6b6c75;opacity:1;font-size:15px}
+html[data-pal=m] .plan input:disabled{background:#f6f7f9;color:#5f6068;-webkit-text-fill-color:#5f6068;opacity:1}
+html[data-pal=m] .plango,html[data-pal=m] .planagain{width:100%;min-height:52px;padding:8px 14px;border:1.5px solid var(--p);border-radius:16px;background:#f7edfd;color:#6d1f96;font-size:16px;font-weight:800}
+html[data-pal=m] .planagain{min-height:48px;border:1px solid #b9b9c2;background:#fff;color:var(--ink);font-weight:700}
+html[data-pal=m] .plango:disabled{border-color:#dcdce2;background:#eeeff2;color:#5f6068}
+.plan .planfine{font-size:13px;color:#5f6068}
+.plannote{font-size:14px}
+.plan .plannote{padding:10px 12px;border-radius:14px;background:#f6f7f9}
+.planhead{display:flex;align-items:center;justify-content:space-between}
+html[data-pal=m] .planx{min-width:44px;min-height:44px;margin:-10px -10px -10px 0;border:0;background:none;color:#5f6068;font-size:15px;font-weight:600}
+.plancond{justify-self:start;padding:4px 12px;border-radius:14px;background:#f7edfd;color:#6d1f96;font-size:14px;font-weight:700}
+.plansteps{display:grid;gap:10px}
+.plansteps li{display:flex;align-items:center;gap:10px;font-size:15px;color:#5f6068}
+.plansteps .now{color:var(--ink);font-weight:700}
+.plansteps i{flex:none;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid #c9c9d1;border-radius:50%;font-size:13px;font-style:normal;font-weight:800;line-height:1}
+.plansteps .ok i{background:#2f7a59;border-color:#2f7a59;color:#fff}
+.plansteps .now i{border:3px solid #eadcf3;border-top-color:var(--p);animation:sp 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.plansteps .now i{animation:none}}
+.planlist li{display:grid;grid-template-columns:58px 1fr;gap:4px 8px;padding:12px 0;border-top:1px solid var(--line2);font-size:15px}
+.planlist li>b{font-size:16px;font-weight:800;color:#2f7a59}
+.planlist .soon>b{color:var(--soon)}
+.planlist .exp>b{color:var(--expired)}
+.planlist strong,.planlist small,.planlist li>span>span{display:block}
+.planlist strong{font-size:16px;font-weight:800}
+.planlist small{font-size:13px;color:#5f6068}
+.planlist.wide li{grid-template-columns:1fr}
+html[data-pal=m] .planlist .link{min-height:44px;margin:-12px 0;padding:0 4px;color:#8a2fb8;font-size:14px;font-weight:700}

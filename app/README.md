@@ -55,12 +55,14 @@ npm test
 | `js/remote.js` | 제품을 Supabase에 저장·조회, 휴지통으로 옮기기·되돌리기·완전히 삭제, 카테고리 기본 PAO 불러오기 |
 | `js/trash.js` | 휴지통 제품이 며칠 뒤 지워지는지 계산 |
 | `js/uv.js` | 홈의 오늘의 자외선 + 내 선크림 안내 |
+| `js/plan.js` | 홈의 "이번 주 사용 계획" 입력칸, 진행 상태, 결과 카드 |
 | `js/logger.js` | 서비스 로그 수집 `sendLog()` (개인정보·입력 원문은 보내지 않음). 배포 방법은 `docs/service-logs.md` |
 | `js/storage.js` | 앱 설정을 기기 안에 저장 |
 | `js/categorize.js`, `js/cosmetic.js` | 제품명으로 카테고리 추측, 화장품인지 확인 |
 | `js/guide-data.js` | 사용기한 가이드 자료와 출처 (종류별 사용기간, 변질 확인법) |
 | `js/guide.js` | 로그인 없이 보는 가이드 화면 (종류별 사용기간 · 변질 확인법 · 등록하는 법) |
 | `api/recognize.js` | AI 인식 서버 (Google Gemini, JSON 형식으로 응답 받음) |
+| `api/plan.js` | "이번 주 사용 계획" Agent. 본인 제품 조회 → `js/expiry.js`로 기한 계산 → Gemini가 조건에 맞는 제품과 이유 작성 → 서버가 재확인. 실행 1회당 도구 최대 3회, 20초. 저장하지 않음 |
 | `api/config.js` | 브라우저에 공개해도 되는 Supabase 설정 전달 |
 | `api/uv.js` | 오늘의 자외선 지수 (`GET /api/uv?lat=37.6&lon=127.0`, 좌표가 없으면 서울). 날씨는 Open-Meteo(CC BY 4.0, 비상업용 무료) |
 | `api/expiry.js` | 사용기한 계산 공개 API (`GET /api/expiry?category=마스카라&opened=2026-12-28`, 선택: `pao`, `expiry`). 계산 규칙은 `js/expiry.js`, 기본 사용기간은 DB `categories` |
