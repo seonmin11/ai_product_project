@@ -924,9 +924,8 @@ html[lang=en] .more.need:not([open]) summary small::after{content:"Please check"
 .plan p,.plan h2,.plan h3,.plan ul{margin:0;padding:0;list-style:none}
 .plan h2{font-size:18px;outline:none}
 .plan h3{margin-top:6px;font-size:16px;font-weight:800}
-html[data-pal=m] .plan input[type=text]{height:50px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff;border:1px solid #b9b9c2;border-radius:14px}
-.plan input::placeholder{color:#6b6c75;opacity:1;font-size:15px}
-html[data-pal=m] .plan input:disabled{background:#f6f7f9;color:#5f6068;-webkit-text-fill-color:#5f6068;opacity:1}
+html[data-pal=m] .plan textarea{display:block;width:100%;min-height:76px;padding:12px 14px;resize:vertical;font-family:inherit;line-height:1.45;font-size:16px;color:var(--ink);background:#fff;border:1px solid #b9b9c2;border-radius:14px}
+.plan textarea::placeholder{color:#6b6c75;opacity:1;font-size:15px}
 html[data-pal=m] .plango,html[data-pal=m] .planagain{width:100%;min-height:52px;padding:8px 14px;border:1.5px solid var(--p);border-radius:16px;background:#f7edfd;color:#6d1f96;font-size:16px;font-weight:800}
 html[data-pal=m] .planagain{min-height:48px;border:1px solid #b9b9c2;background:#fff;color:var(--ink);font-weight:700}
 html[data-pal=m] .plango:disabled{border-color:#dcdce2;background:#eeeff2;color:#5f6068}
@@ -935,7 +934,8 @@ html[data-pal=m] .plango:disabled{border-color:#dcdce2;background:#eeeff2;color:
 .plan .plannote{padding:10px 12px;border-radius:14px;background:#f6f7f9}
 .planhead{display:flex;align-items:center;justify-content:space-between}
 html[data-pal=m] .planx{min-width:44px;min-height:44px;margin:-10px -10px -10px 0;border:0;background:none;color:#5f6068;font-size:15px;font-weight:600}
-.plancond{justify-self:start;padding:4px 12px;border-radius:14px;background:#f7edfd;color:#6d1f96;font-size:14px;font-weight:700}
+.plan .planreq{padding:10px 14px;border-radius:14px;background:#f7edfd;color:#6d1f96;font-size:15px;font-weight:700}
+.plan .planlead{margin-top:-6px;font-size:14px;color:#5f6068}
 .plansteps{display:grid;gap:10px}
 .plansteps li{display:flex;align-items:center;gap:10px;font-size:15px;color:#5f6068}
 .plansteps .now{color:var(--ink);font-weight:700}
@@ -946,9 +946,38 @@ html[data-pal=m] .planx{min-width:44px;min-height:44px;margin:-10px -10px -10px 
 .planlist li{display:grid;grid-template-columns:58px 1fr;gap:4px 8px;padding:12px 0;border-top:1px solid var(--line2);font-size:15px}
 .planlist li>b{font-size:16px;font-weight:800;color:#2f7a59}
 .planlist .soon>b{color:var(--soon)}
-.planlist .exp>b{color:var(--expired)}
 .planlist strong,.planlist small,.planlist li>span>span{display:block}
 .planlist strong{font-size:16px;font-weight:800}
 .planlist small{font-size:13px;color:#5f6068}
 .planlist.wide li{grid-template-columns:1fr}
+.planchips{display:flex;flex-wrap:wrap;gap:8px}
+html[data-pal=m] .planchips button{width:auto;min-height:44px;padding:0 14px;border:1px solid #dcdce2;border-radius:99px;background:#fff;color:var(--ink);font-size:14px;font-weight:600}
+html[data-pal=m] .plango.main:not(:disabled){background:var(--p);color:#1d1d1f}
+.acts{display:grid;gap:10px}
+.act{padding:14px 12px;border:1.5px solid var(--p);border-radius:16px;background:#fff}
+.act.off,.act.plain{border:1px solid #dcdce2}
+.act.off{background:#f8f8fa}
+.act label{display:grid;grid-template-columns:28px 1fr;gap:10px;margin:0;font-size:15px;font-weight:400;color:var(--ink);cursor:pointer}
+html[data-pal=m] .act input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:#8a2fb8}
+.act strong,.act small,.act .do{display:block}
+.act strong{font-size:16px;font-weight:800}
+.act small{font-size:13px;color:#5f6068}
+.act .do{font-size:14px;font-weight:800;color:#6d1f96}
+.act.off strong,.act.off .do{color:#5f6068}
+.act .notyet{color:var(--soon);font-weight:700}
+.act .when{display:grid;gap:8px;margin:10px 0 0 38px}
+.act .when p{font-size:14px;font-weight:700}
+.act .when div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+html[data-pal=m] .act .when button{min-height:44px;padding:4px;border:1px solid #b9b9c2;border-radius:12px;background:#fff;color:var(--ink);font-size:14px;font-weight:600}
+html[data-pal=m] .act .when button[aria-pressed=true]{border-color:#1d1d1f;background:#1d1d1f;color:#fff}
+html[data-pal=m] .act input[type=date]{width:100%;height:48px;font-size:16px}
+html[data-pal=m] .act .link{min-height:44px;padding:0;color:#8a2fb8;font-size:14px;font-weight:700}
+.planresult li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line2)}
+.planresult i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e4e4ea;color:#5f6068;font-size:13px;font-style:normal;font-weight:800;line-height:1}
+.planresult .ok i{background:#2f7a59;color:#fff}
+.planresult .bad i{background:var(--expired);color:#fff}
+.planresult strong,.planresult small{display:block}
+.planresult strong{font-size:16px;font-weight:800}
+.planresult small{font-size:13px;color:#5f6068}
+.plantwo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 html[data-pal=m] .planlist .link{min-height:44px;margin:-12px 0;padding:0 4px;color:#8a2fb8;font-size:14px;font-weight:700}
