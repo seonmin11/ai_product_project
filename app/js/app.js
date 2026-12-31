@@ -805,7 +805,7 @@ $('brandList').onclick = (e) => {
   if (!b) return;
   setBrand(b.dataset.brand);
   draft.needs_check = draft.needs_check.filter((x) => x !== 'brand');
-  $('fName').focus();
+  $('fBrand').focus();
   $('brandList').hidden = true;
   readForm(); refreshEdit();
 };
