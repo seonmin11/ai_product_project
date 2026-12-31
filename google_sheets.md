@@ -11,5 +11,6 @@
 | Day07 | MVP 구현 및 오류개선 | [문서 열기](https://docs.google.com/spreadsheets/d/1QaAutNhNm9vl_V_WyADeDvcBwYiWIZTo/edit?gid=1281437113#gid=1281437113) |
 | Day08 | 로그인 수집 설계 | [문서 열기](https://docs.google.com/spreadsheets/d/1jgx5WqJ0GmHgFFvge9b_4nUDGOQZVJ4f/edit?gid=1278601847#gid=1278601847) |
 | Day09 | API 조사 및 적용 | [문서 열기](https://docs.google.com/spreadsheets/d/1p_SnrbAkNzrQZyW14KMXqcHzDsn-15aA/edit?gid=62585716#gid=62585716) |
-| Day10 | python 기초 | [문서 열기](https://colab.research.google.com/drive/19-2dIkh_MV4kw_B0ObRoK5HGuVaiRDYf?hl=ko) |
-| Day11 | MLops 실습 | [문서 열기](https://colab.research.google.com/drive/1Omp1W-yralfevBIirZ_uybbu1TeTs3fq?hl=ko) |
+| Day10 | [MLops] Python 기초 | [문서 열기](https://colab.research.google.com/drive/19-2dIkh_MV4kw_B0ObRoK5HGuVaiRDYf?hl=ko) |
+| Day11 -1 | [MLops] MLops 실습 | [문서 열기](https://colab.research.google.com/drive/1Omp1W-yralfevBIirZ_uybbu1TeTs3fq?hl=ko) |
+| Day11 -2 | AI Agent 실습 | [문서 열기](https://docs.google.com/spreadsheets/d/1Jgu9yb9-ttJkT1Ob4QWuJpaVXsgURH8eG2zN3wGpCwY/edit?gid=1085055971#gid=1085055971) |
