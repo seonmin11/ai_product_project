@@ -1,5 +1,6 @@
 // 홈 화면의 "오늘의 자외선 + 내 선크림" 안내
 // 서버(api/uv.js)에서 자외선 지수를 받고, 이미 불러온 내 제품에서 선크림을 골라 한 문장으로 보여 줘요.
+import { fullName } from './brands.js';
 import { daysBetween } from './expiry.js';
 import { tr, T } from './i18n.js';
 
@@ -17,7 +18,7 @@ export function pickSunscreen(products, today) {
 export function sunscreenText(products, today) {
   const p = pickSunscreen(products, today);
   if (!p) return tr('등록한 선크림이 없어요. 쓰는 선크림을 등록해 보세요');
-  const name = p.product_name || tr('선크림');
+  const name = fullName(p);
   if (!p.computed_expiry) return T`${name}: 아직 만료일을 계산하지 못했어요`;
   const days = daysBetween(today, p.computed_expiry);
   if (days < 0) return T`${name}: 만료됐어요. 새 선크림을 준비해 주세요`;
@@ -29,7 +30,7 @@ export function sunscreenText(products, today) {
 export function sunscreenShort(products, today) {
   const p = pickSunscreen(products, today);
   if (!p) return '';
-  const name = p.product_name || tr('선크림');
+  const name = fullName(p);
   if (!p.computed_expiry) return name;
   const days = daysBetween(today, p.computed_expiry);
   return `${name} ${days < 0 ? tr('만료') : days ? 'D-' + days : 'D-day'}`;

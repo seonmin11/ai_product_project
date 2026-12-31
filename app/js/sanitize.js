@@ -1,15 +1,21 @@
 // AI 응답을 앱에서 쓰기 전에 검사·정리합니다. (서버와 브라우저가 같이 씀)
 import { CATEGORIES } from './config.js';
 import { isDate } from './expiry.js';
+import { cleanBrand, stripBrand } from './brands.js';
 
-const FIELDS = ['product_name', 'category', 'expiry_date', 'pao_months'];
+const FIELDS = ['brand', 'product_name', 'category', 'expiry_date', 'pao_months'];
 
 export function sanitizeRecognition(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const unc = new Set(Array.isArray(r.uncertain_fields) ? r.uncertain_fields.filter((f) => FIELDS.includes(f)) : []);
-  const out = { is_cosmetic: r.is_cosmetic !== false, product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] };
+  const out = { is_cosmetic: r.is_cosmetic !== false, brand: null, product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] };
 
-  if (typeof r.product_name === 'string' && r.product_name.trim()) out.product_name = r.product_name.trim().slice(0, 60);
+  // 브랜드가 안 보이면 비워 둬요. 선택 입력이라 비어 있다고 '확인 필요'로 표시하지는 않아요
+  const brand = cleanBrand(r.brand);
+  if (brand && !/^(null|none|unknown|없음|모름|알 수 없음)$/i.test(brand)) out.brand = brand;
+  else unc.delete('brand');
+  // AI가 제품명에도 브랜드를 적었으면 빼요
+  if (typeof r.product_name === 'string' && r.product_name.trim()) out.product_name = (out.brand ? stripBrand(r.product_name, out.brand) : r.product_name.trim()).slice(0, 60) || null;
 
   if (CATEGORIES.includes(r.category)) out.category = r.category;
   else unc.add('category');
@@ -34,6 +40,6 @@ export function sanitizeRecognition(raw) {
 
   out.uncertain_fields = [...unc];
   // 화장품이 아니면 읽은 값을 쓰지 않아요 (연고 사진에 이름·사용기한이 채워지던 문제)
-  if (!out.is_cosmetic) Object.assign(out, { product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] });
+  if (!out.is_cosmetic) Object.assign(out, { brand: null, product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] });
   return out;
 }

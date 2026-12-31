@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { ALERT_DAYS_BEFORE } from '../js/config.js';
 import { sendPush } from '../lib/webpush.js';
 import { pushText } from '../js/notify.js';
+import { fullName } from '../js/brands.js';
 
 const kstDate = (base, addDays = 0) => {
   const d = base ? new Date(base + 'T00:00:00Z') : new Date(Date.now() + 9 * 3600e3);
@@ -67,7 +68,7 @@ export default async function handler(req, res) {
   try {
     // 1) 오늘 알림 대상 제품
     const or = `(and(computed_expiry.eq.${d7},notified_d7.is.false),and(computed_expiry.eq.${today},notified_d0.is.false))`;
-    const due = await rest(`products?select=id,user_id,product_name,category_id,computed_expiry&status=eq.active&or=${encodeURIComponent(or)}`);
+    const due = await rest(`products?select=id,user_id,brand,product_name,category_id,computed_expiry&status=eq.active&or=${encodeURIComponent(or)}`);
     if (!due.length) return res.status(200).json({ ok: true, today, due: 0, sent: 0 });
 
     // 2) 그 사용자들의 알림 기기
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
       const list = (subsByUser.get(p.user_id) || []).filter((s) => !gone.has(s.id));
       if (!list.length) continue; // 알림을 켠 기기가 없으면 표시하지 않고 넘어가요 (앱을 열면 앱 안에서 알려 줘요)
       const isToday = p.computed_expiry === today;
-      const name = p.product_name || catName.get(p.category_id) || '화장품';
+      const name = (p.product_name && fullName(p, false)) || catName.get(p.category_id) || '화장품';
       const text = pushText(name, isToday, p.computed_expiry);
       let ok = false;
       for (const s of list) {

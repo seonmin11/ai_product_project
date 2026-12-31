@@ -8,6 +8,7 @@
 import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
 import { computeExpiry, statusOf } from '../js/expiry.js';
 import { ALERT_DAYS_BEFORE } from '../js/config.js';
+import { fullName } from '../js/brands.js';
 
 export const LIMITS = { aiCalls: 4, totalMs: 25000, dbMs: 5000, requestChars: 200, picks: 3, aiProducts: 100 };
 
@@ -46,7 +47,7 @@ async function getMyProducts({ auth, url, key, signal }) {
     throw Object.assign(new PlanError('load'), { transient: r.status >= 500 || r.status === 429 });
   };
   const [rows, cats] = await Promise.all([
-    get(`products?select=id,product_name,category_id,expiry_date,pao_months,opened_date,manual_expiry,needs_check&status=eq.active&user_id=eq.${userId}&order=created_at`),
+    get(`products?select=id,brand,product_name,category_id,expiry_date,pao_months,opened_date,manual_expiry,needs_check&status=eq.active&user_id=eq.${userId}&order=created_at`),
     get('categories?select=id,name,default_pao_months'),
   ]);
   const names = new Map(cats.map((c) => [c.id, c.name]));
@@ -57,11 +58,11 @@ async function getMyProducts({ auth, url, key, signal }) {
 }
 
 // 만료일을 계산해 만료일이 가까운 순서로 나눠요 (앱의 계산 규칙 그대로)
-export function rankByExpiry({ products, defaults, today }) {
+export function rankByExpiry({ products, defaults, today, lang }) {
   const usable = [], expired = [], missing = [];
   let failed = 0;
   for (const p of products) {
-    const item = { id: p.id, name: p.product_name || null, category: p.category };
+    const item = { id: p.id, name: p.product_name ? fullName(p, lang === 'en') : null, category: p.category };
     try {
       const r = computeExpiry(p, defaults);
       if (r.state === 'ok') {
@@ -209,14 +210,14 @@ export async function runAgent({ auth, url, key, request, lang, onStep = () => {
       if (!e.transient || stop.aborted) throw e;
       got = await getMyProducts(input); // 일시적인 오류일 때만 한 번 더
     }
-    const ranked = rankByExpiry({ ...got, today: kstToday() });
+    const ranked = rankByExpiry({ ...got, today: kstToday(), lang });
     const tag = (status) => (p) => ({ ...p, status });
     const items = [...ranked.expired.map(tag('expired')), ...ranked.usable.map(tag('usable')), ...ranked.missing.map(tag('no_date'))].slice(0, LIMITS.aiProducts);
     mine = { count: got.products.length, ranked, items };
     onStep({ step: 'propose', count: mine.count });
     return mine;
   }
-  const forAI = ({ items }) => ({ products: items.map((p, i) => ({ no: i + 1, name: (p.name || '').slice(0, 60), category: p.category, status: p.status, ...(p.status === 'no_date' ? {} : { days_left: p.days }) })) });
+  const forAI = ({ items }) => ({ products: items.map((p, i) => ({ no: i + 1, name: (p.name || '').slice(0, 100), category: p.category, status: p.status, ...(p.status === 'no_date' ? {} : { days_left: p.days }) })) });
 
   // 도구 하나 실행. { done } 이면 끝, { reply } 이면 AI에게 돌려줄 결과예요
   async function run(name, args) {

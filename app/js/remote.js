@@ -9,7 +9,7 @@ import { tr, T } from './i18n.js';
 // 로그에는 오류 분류만 남기고, 화면에 보여 줄 문구는 그대로 돌려줘요
 const fail = (source, msg, error) => { logApiError(source, error); return new Error(tr(msg) + error.message); };
 
-const COLS = 'id, product_name, category_id, expiry_date, expiry_precision, pao_months, pao_source, opened_date, manual_expiry, computed_expiry, basis, needs_check, notified_d7, notified_d0, created_at, obf_barcode';
+const COLS = 'id, brand, product_name, category_id, expiry_date, expiry_precision, pao_months, pao_source, opened_date, manual_expiry, computed_expiry, basis, needs_check, notified_d7, notified_d0, created_at, obf_barcode';
 
 // ---- 카테고리 이름 ↔ ID, 카테고리 기본 PAO ----
 // 기본 PAO의 기준값은 DB categories.default_pao_months 한 곳이에요. 불러오면 expiry.js에 넘겨요.
@@ -38,6 +38,7 @@ export function basisCode(item) {
 export function toRow(item, catId) {
   return {
     id: item.id,
+    brand: item.brand || null,
     product_name: item.product_name || null,
     category_id: catId,
     expiry_date: item.expiry_date || null,
@@ -60,6 +61,7 @@ export function toRow(item, catId) {
 export function fromRow(row, catName) {
   const p = {
     id: row.id,
+    brand: row.brand || null,
     product_name: row.product_name,
     category: catName || '기타',
     expiry_date: row.expiry_date,
@@ -89,10 +91,10 @@ export async function loadProducts() {
   return data.map((r) => fromRow(r, catById.get(r.category_id)));
 }
 
-// 둘러보기에서 고른 제품의 사진 주소. 사진은 없어도 되는 정보라 실패하면 빈 목록을 돌려줘요
+// 둘러보기에서 고른 제품의 사진 주소와 브랜드의 한글·영어 이름. 사진은 없어도 되는 정보라 실패하면 빈 목록을 돌려줘요
 export async function loadPhotos(codes) {
   try {
-    const { data, error } = await supabase.from('obf_products').select('barcode, image_url').in('barcode', codes);
+    const { data, error } = await supabase.from('obf_products').select('barcode, image_url, brand_ko, brand_en').in('barcode', codes);
     return error ? [] : data;
   } catch { return []; }
 }
