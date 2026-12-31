@@ -9,7 +9,7 @@
 | Day05 - 2 | 프로젝트 교차 검증 | [시트 열기](https://docs.google.com/spreadsheets/d/10dXJ0b4XWekTqQ83sppnhCqEbu5jrPDuwSMap2IGG5w/edit?gid=1187812550#gid=1187812550) |
 | Day06 | AI API 연동·검증 | [문서 열기](https://docs.google.com/document/d/1wDpMhz4NdBZqVutekHWrPHjR0deC05fBj2cyALJUlho/edit) |
 | Day07 | MVP 구현 및 오류개선 | [문서 열기](https://docs.google.com/spreadsheets/d/1QaAutNhNm9vl_V_WyADeDvcBwYiWIZTo/edit?gid=1281437113#gid=1281437113) |
-| Day08 | 로그인 수집 설 | [문서 열기](https://docs.google.com/spreadsheets/d/1jgx5WqJ0GmHgFFvge9b_4nUDGOQZVJ4f/edit?gid=1278601847#gid=1278601847) |
-| Day09 | API 조사 및 적 | [문서 열기](https://docs.google.com/spreadsheets/d/1p_SnrbAkNzrQZyW14KMXqcHzDsn-15aA/edit?gid=62585716#gid=62585716) |
+| Day08 | 로그인 수집 설계 | [문서 열기](https://docs.google.com/spreadsheets/d/1jgx5WqJ0GmHgFFvge9b_4nUDGOQZVJ4f/edit?gid=1278601847#gid=1278601847) |
+| Day09 | API 조사 및 적용 | [문서 열기](https://docs.google.com/spreadsheets/d/1p_SnrbAkNzrQZyW14KMXqcHzDsn-15aA/edit?gid=62585716#gid=62585716) |
 | Day10 | python 기초 | [문서 열기](https://colab.research.google.com/drive/19-2dIkh_MV4kw_B0ObRoK5HGuVaiRDYf?hl=ko) |
 | Day11 | MLops 실습 | [문서 열기](https://colab.research.google.com/drive/1Omp1W-yralfevBIirZ_uybbu1TeTs3fq?hl=ko) |
