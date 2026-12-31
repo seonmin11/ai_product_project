@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko" data-pal="m" data-c="x">
+<html lang="ko" data-pal="m" data-c="lav">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>화장품 기한 알리미</title>
 <meta name="claude:search" content="화장품 용기 사진으로 사용기한과 개봉 후 사용기간(PAO)을 읽어 만료일을 계산하고 D-day로 보여 주는 모바일 웹앱 프로토타입입니다. 제품을 추가하고, 확인·수정 화면에서 개봉일을 넣으면 남은 기간 순으로 색깔 카드가 정렬됩니다. 화장품 유통기한 관리, PAO 트래커, 뷰티 제품 만료 알림 앱과 비슷합니다.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f1f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="기한 알리미">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=2">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lavender.css">
 </head>
 <body>
 <div id="boot" class="boot" role="status" aria-live="polite">
@@ -40,41 +41,36 @@
   </div>
 </section>
 <div id="app" hidden>
-  <!-- 하단 메뉴 '정보': 화장품, 언제까지 써도 될까요? (로그인 전후 같은 화면). id는 서비스 로그의 화면 이름이라 그대로 둬요 -->
+  <!-- 둘러보기 > 화장품 정보 (로그인 전후 같은 화면). id는 서비스 로그의 화면 이름이라 그대로 둬요 -->
   <section id="home" class="screen tabscreen">
     <header class="top">
       <div class="bar">
-        <h1>화장품 정보</h1>
-        <button id="langLink" class="link langlink" type="button" data-keep></button>
-        <button class="link js-login" type="button" hidden>로그인</button>
+        <h1>둘러보기</h1>
       </div>
+      <div class="seg" role="group" aria-label="둘러보기 종류"><button type="button" data-go="browse" aria-pressed="false">제품 찾기</button><button type="button" data-go="home" aria-pressed="true">화장품 정보</button></div>
     </header>
     <p class="intro">화장품을 등록하면 만료 7일 전과 당일에 알려 드려요</p>
     <h2 class="sect">화장품, 언제까지 써도 될까요?</h2>
     <main id="starter" class="list"></main>
-    <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
   </section>
 
-  <!-- 하단 메뉴 '홈': 등록한 제품 목록 -->
+  <!-- 하단 메뉴 '홈': 이번 달 만료 예정, 요약, 가까운 제품, Agent -->
   <section id="items" class="screen tabscreen" hidden>
     <header class="top">
+      <p id="today" class="todayline"></p>
       <div class="bar">
-        <h1>내 화장품</h1>
+        <h1>오늘의 화장대</h1>
+        <button id="langLink" class="link langlink" type="button" data-keep></button>
         <button class="link js-login" type="button" hidden>로그인</button>
       </div>
-      <div id="dateRow" class="daterow">
-        <div id="week" class="week" aria-hidden="true"></div>
-        <button type="button" class="trashbtn" data-go="trash" aria-label="휴지통"><i class="fi t-trash" aria-hidden="true"></i></button>
-      </div>
-      <div id="summary" class="summary"></div>
       <p id="testBanner" class="testbanner" hidden></p>
-      <p id="guestBanner" class="guestbanner" hidden>로그인 없이 쓰는 중이에요. 등록한 제품은 이 기기에서만 보이고 30일 후 자동 삭제돼요. <button id="guestLogin" class="link" type="button">Google로 시작하기</button></p>
-      <p id="pushBanner" class="guestbanner" hidden><span id="pushBannerText">만료 7일 전과 당일 오전 8시에 알림을 받아 보세요.</span> <button id="pushBannerBtn" class="link" type="button">알림 켜기</button></p>
     </header>
     <div id="alerts" class="alerts" hidden>
       <button id="alertBtn" class="alertbtn i-bell" aria-expanded="false"><span class="chip"><i class="fi fi-rr-bell ic" aria-hidden="true"></i></span><span class="dot"></span><span id="alertTxt"></span><span id="alertArrow">펼치기</span></button>
       <div id="toasts" class="toasts" aria-live="polite" hidden></div>
     </div>
+    <section id="month" class="month" hidden></section>
+    <div id="summary" class="sumcards" role="group" aria-label="내 화장품 요약"></div>
     <!-- 오늘의 자외선 + 내 선크림 (js/uv.js) -->
     <details id="uvCard" class="uvcard" hidden>
       <summary id="uvNow"></summary>
@@ -84,15 +80,36 @@
     </details>
     <!-- 화장대 관리 Agent (js/plan.js) -->
     <section id="plan" class="plan" aria-label="화장대 관리 Agent" hidden></section>
-    <h2 id="listTitle" class="sect">만료일이 가까운 순서</h2>
-    <main id="list" class="list"></main>
-    <div class="dock"><button type="button" class="primary big addbtn js-add"><span class="chip"><i class="fi fi-rr-plus ic" aria-hidden="true"></i></span>제품 등록하기</button></div>
+    <div id="nearHead" class="nearhead"><h2 id="listTitle" class="sect">만료일이 가까운 제품</h2><button type="button" class="link" data-tab="mine">전체 보기</button></div>
+    <main id="list" class="near"></main>
+    <div class="homenotes">
+      <p id="pushBanner" class="guestbanner" hidden><span id="pushBannerText">만료 7일 전과 당일 오전 8시에 알림을 받아 보세요.</span> <button id="pushBannerBtn" class="link" type="button">알림 켜기</button></p>
+      <p id="guestBanner" class="guestbanner" hidden>로그인 없이 쓰는 중이에요. 등록한 제품은 이 기기에서만 보이고 30일 후 자동 삭제돼요. <button id="guestLogin" class="link" type="button">Google로 시작하기</button></p>
+    </div>
+  </section>
+
+  <!-- 하단 메뉴 '내 화장품': 전체 목록, 검색, 필터 -->
+  <section id="mine" class="screen tabscreen" hidden>
+    <header class="top">
+      <div class="bar">
+        <h1>내 화장품</h1>
+        <button type="button" class="trashbtn" data-go="trash" aria-label="휴지통"><i class="fi t-trash" aria-hidden="true"></i></button>
+      </div>
+      <div id="mTools">
+        <form id="mForm" role="search"><input id="mSearch" type="search" aria-label="내 화장품 검색" placeholder="제품명이나 종류로 찾기" maxlength="60" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></form>
+        <div id="mStatus" class="seg" role="group" aria-label="상태"></div>
+        <div id="mCats" class="bcats" role="group" aria-label="카테고리"></div>
+      </div>
+    </header>
+    <p id="mInfo" class="binfo" role="status"></p>
+    <main id="mList" class="list"></main>
   </section>
 
   <!-- 하단 메뉴 '둘러보기': 제품 구경·검색 (로그인 없이 볼 수 있어요) -->
   <section id="browse" class="screen tabscreen" hidden>
     <header class="top">
       <div class="bar"><button id="bBack" class="back ghost" type="button" data-go="back" aria-label="뒤로" hidden><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h1>둘러보기</h1></div>
+      <div id="bSeg" class="seg" role="group" aria-label="둘러보기 종류"><button type="button" data-go="browse" aria-pressed="true">제품 찾기</button><button type="button" data-go="home" aria-pressed="false">화장품 정보</button></div>
       <form id="bForm" role="search"><input id="bSearch" type="search" aria-label="제품 검색" placeholder="내가 쓰는 제품이 있나 찾아보세요" maxlength="60" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></form>
       <div id="bCats" class="bcats" role="group" aria-label="종류"></div>
     </header>
@@ -129,7 +146,7 @@
     </main>
   </section>
 
-  <!-- 휴지통: 홈의 날짜 옆 아이콘으로 열어요 -->
+  <!-- 휴지통: 내 화장품의 오른쪽 위 아이콘으로 열어요 -->
   <section id="trash" class="screen tabscreen" hidden>
     <header class="top">
       <div class="bar"><button class="back ghost" type="button" data-go="back" aria-label="뒤로"><i class="fi fi-rr-angle-small-left ic" aria-hidden="true"></i></button><h1>휴지통</h1><button id="btnEmptyTrash" class="secondary" type="button" hidden>비우기</button></div>
@@ -192,7 +209,7 @@
         <section class="gway">
           <div class="gwayhead"><span class="gwayic"><i class="fi fi-rr-camera ic" aria-hidden="true"></i></span><div><h3>사진으로 등록 <em>추천</em></h3><p>제품이 앞에 있을 때 좋아요</p></div></div>
           <ol>
-            <li><div><b>‘제품 등록하기’를 눌러요</b><small>홈과 정보 화면 아래에 있어요.</small></div></li>
+            <li><div><b>아래 가운데 보라색 버튼을 눌러요</b><small>홈, 내 화장품, 둘러보기, 설정에서 모두 보여요.</small></div></li>
             <li><div><b>사진을 찍거나 앨범에서 골라요</b><small>최대 3장까지 올릴 수 있어요.</small></div></li>
             <li><div><b>‘인식하기’를 눌러요</b><small>AI가 제품명과 사용기한을 읽어요.</small></div></li>
             <li><div><b>내용을 확인하고 저장해요</b><small>잘못 읽은 곳이 있으면 고쳐 주세요.</small></div></li>
@@ -209,7 +226,7 @@
         <section class="gway">
           <div class="gwayhead"><span class="gwayic"><i class="fi fi-rr-pencil ic" aria-hidden="true"></i></span><div><h3>직접 입력하기</h3><p>사진이나 검색으로 안 될 때 써요</p></div></div>
           <ol>
-            <li><div><b>‘제품 등록하기’를 눌러요</b><small>‘사진 없이 직접 입력하기’를 골라요.</small></div></li>
+            <li><div><b>아래 가운데 보라색 버튼을 눌러요</b><small>‘사진 없이 직접 입력하기’를 골라요.</small></div></li>
             <li><div><b>제품명과 카테고리를 입력해요</b><small>용기에 적힌 사용기한도 함께 적어 주세요.</small></div></li>
             <li><div><b>저장을 눌러요</b><small>목록에서 언제든 고칠 수 있어요.</small></div></li>
           </ol>
@@ -239,7 +256,7 @@
     <main>
       <div class="pad samplehead">
         <p class="tip">제품을 등록하면 이렇게 보여요. 예시라서 저장되지 않아요.</p>
-        <div id="sampleSummary" class="summary"></div>
+        <div id="sampleSummary" class="sumcards"></div>
         <div class="samplealert"><small>만료 7일 전과 당일에 이런 알림이 와요</small><img src="images/alert-example.png" width="1170" height="255" alt="휴대폰 알림 예시: ○○ 수분 세럼 사용기한이 7일 남았어요. 12월 31일까지 쓸 수 있어요. 새 제품을 미리 준비해 보세요"><p class="enalert" lang="en" data-keep><b>○○ Hydrating Serum: 7 days left</b>Use it by December 31. Time to plan a replacement.</p></div>
       </div>
       <div id="sampleList" class="list"></div>
@@ -381,10 +398,11 @@
 
   <!-- 하단 메뉴 바 -->
   <nav id="tabbar" class="tabbar" aria-label="화면 이동">
-    <button type="button" data-tab="items"><i class="fi t-home" aria-hidden="true"></i>홈</button>
-    <button type="button" data-tab="browse"><svg class="t-browse" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.8 15.800L21 21"/></svg>둘러보기</button>
-    <button type="button" data-tab="home"><i class="fi t-info" aria-hidden="true"></i>정보</button>
-    <button type="button" data-tab="settings"><i class="fi t-set" aria-hidden="true"></i>설정</button>
+    <button type="button" data-tab="items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.200 12 4l8 7.200V19a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19z"/><path class="cut" d="M12 15v3"/></svg><span>홈</span></button>
+    <button type="button" data-tab="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.500" width="10" height="4.500" rx="1.500"/><rect x="4.500" y="8" width="15" height="12.500" rx="3.500"/><path class="cut" d="M9 14h6"/></svg><span>내 화장품</span></button>
+    <button type="button" class="scan js-add" aria-label="제품 등록하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500V6.500A2.500 2.500 0 0 1 6.500 4H8.500M15.500 4h2A2.500 2.500 0 0 1 20 6.500v2M20 15.500v2a2.500 2.500 0 0 1-2.500 2.500h-2M8.500 20h-2A2.500 2.500 0 0 1 4 17.500v-2"/><path d="M12 8.500v7M8.500 12h7"/></svg></button>
+    <button type="button" data-tab="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 20.500 20.500"/></svg><span>둘러보기</span></button>
+    <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.500h9M18.500 7.500H20M4 16.500h1.500M11 16.500h9"/><circle cx="15.750" cy="7.500" r="2.750"/><circle cx="8.250" cy="16.500" r="2.750"/></svg><span>설정</span></button>
   </nav>
   <div id="snack" class="snack" role="status" aria-live="polite" hidden><span id="snackMsg"></span><button id="snackUndo" type="button">되돌리기</button></div>
 

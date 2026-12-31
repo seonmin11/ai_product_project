@@ -89,6 +89,14 @@ export async function loadProducts() {
   return data.map((r) => fromRow(r, catById.get(r.category_id)));
 }
 
+// 둘러보기에서 고른 제품의 사진 주소. 사진은 없어도 되는 정보라 실패하면 빈 목록을 돌려줘요
+export async function loadPhotos(codes) {
+  try {
+    const { data, error } = await supabase.from('obf_products').select('barcode, image_url').in('barcode', codes);
+    return error ? [] : data;
+  } catch { return []; }
+}
+
 // keepNotified: 만료일이 그대로인 수정이면 푸시 기록(notified_*)은 DB 값을 그대로 둬요.
 //               서버가 방금 남긴 기록을 옛 값으로 덮어쓰면 같은 푸시가 두 번 갈 수 있어요
 export async function saveProducts(items, { keepNotified = false } = {}) {
