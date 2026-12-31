@@ -188,7 +188,7 @@ export const EN = {
 
   // ---- 확인·수정 ----
   '내용 확인': 'Check details', '제품 수정': 'Edit product', '인식 결과 확인': 'Check the result', '직접 입력': 'Enter details',
-  '<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b><br>{0}{1}': '<b>Please compare the name and category with the package.</b><br>{0}{1}',
+  '<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b>{0}': '<b>Please compare the name and category with the package.</b>{0}',
   '데모 결과라서 실제 사진과 다를 수 있어요.': 'This is a demo result and may not match your photo.',
   '제품명': 'Product name', '예: 수분 크림': 'e.g. Hydrating cream', '<option value="">선택해 주세요</option>': '<option value="">Please choose</option>',
   '사용기한 (용기에 적힌 날짜)': 'Expiry date (printed on package)', '개봉 후 사용기간 (PAO, 개월)': 'Period after opening (PAO, months)', '개봉 후 사용기간': 'Period after opening', '예: 12': 'e.g. 12',
@@ -401,7 +401,12 @@ export const EN = {
   '전체 보기': 'See all',
   '내 화장품 요약': 'Summary of my cosmetics',
   '내 화장품 검색': 'Search my cosmetics',
-  '제품명이나 종류로 찾기': 'Search by name or type',
+  '브랜드, 제품명, 종류로 찾기': 'Search by brand, name or type',
+  '브랜드': 'Brand',
+  '예: 라운드랩': 'e.g. ROUND LAB',
+  '브랜드 추천': 'Brand suggestions',
+  '같은 브랜드는 한 가지 이름으로 저장해요: {0}': 'We keep one name per brand: {0}',
+  '선택': 'Optional',
   '상태': 'Status',
   '둘러보기 종류': 'What to browse',
   '제품 찾기': 'Find products',

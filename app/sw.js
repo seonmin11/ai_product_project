@@ -1,10 +1,10 @@
 // 오프라인 실행과 알림 클릭 처리
-const CACHE = 'pao-v92';
+const CACHE = 'pao-v94';
 const SHELL = ['./', 'index.html', 'style.css', 'lavender.css', 'manifest.webmanifest', 'icons/icon.svg?v=2', 'icons/icon-192.png?v=2', 'images/alert-example.png', 'fonts/pretendard/pretendard.css',
   // 앱 화면에 쓰는 글자가 든 글꼴 조각. 나머지 조각은 필요할 때 받아요
   'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.72.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.78.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.79.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.80.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.81.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.83.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.85.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.86.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.87.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.88.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.89.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.90.woff2', 'fonts/pretendard/woff2-dynamic-subset/PretendardVariable.subset.91.woff2',
   'fonts/uicons-rr-subset.woff2', 'fonts/uicons-sr-subset.woff2',
-  'js/app.js', 'js/logger.js', 'js/nav.js', 'js/config.js', 'js/expiry.js', 'js/sanitize.js', 'js/storage.js', 'js/recognize.js', 'js/notify.js', 'js/categorize.js', 'js/cosmetic.js', 'js/supabase.js', 'js/remote.js', 'js/push.js', 'js/guide.js', 'js/browse.js', 'js/i18n.js', 'js/en.js', 'js/guide-data.js', 'js/trash.js', 'js/uv.js', 'js/plan.js', 'js/agent.js', 'js/art.js', 'js/shelf.js'];
+  'js/app.js', 'js/logger.js', 'js/nav.js', 'js/config.js', 'js/expiry.js', 'js/sanitize.js', 'js/storage.js', 'js/recognize.js', 'js/notify.js', 'js/categorize.js', 'js/cosmetic.js', 'js/supabase.js', 'js/remote.js', 'js/push.js', 'js/guide.js', 'js/browse.js', 'js/i18n.js', 'js/en.js', 'js/guide-data.js', 'js/trash.js', 'js/uv.js', 'js/plan.js', 'js/agent.js', 'js/art.js', 'js/shelf.js', 'js/brands.js'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

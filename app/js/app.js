@@ -13,9 +13,10 @@ import { renderUv, useMyPlace } from './uv.js';
 import { initPlan } from './plan.js';
 import { execute } from './agent.js';
 import { initGuide, openGuide, shelfNote } from './guide.js';
-import { initBrowse, showBrowse, renderProduct, productName, brandName } from './browse.js';
+import { initBrowse, showBrowse, renderProduct, productName } from './browse.js';
 import { createNav } from './nav.js';
 import { photoHTML, setPhotos, missingPhotos } from './art.js';
+import { canonicalBrand, brandLabel, catalogBrand, learnBrands, suggestBrands, nameOnly, nameParts, fullName } from './brands.js';
 import { byExpiry, thisMonth, nextUp, counts, filterProducts } from './shelf.js';
 import { tr, T, trBasis, isEn, lang, setLang, shareLang, translatePage, monthName, longDate } from './i18n.js';
 import { sendLog, logPageView, setLogPage, setLogToken, startTimer } from './logger.js';
@@ -132,16 +133,16 @@ const leftText = (p, s) => p.computed_expiry ? (s.days > 0 ? 'D-' + s.days : s.d
 const openedText = (p) => p.opened_date ? dot(p.opened_date) : (p.needs_check || []).includes('opened_date') ? tr('확인 필요') : tr('아직 안 열었어요');
 // 내 화장품 카드: 사진, 제품명, 개봉일, 만료일, 상태 색 (선민 2026-12-30). 예시 화면에서는 누를 수 없는 div라 종류를 카드에 적어요
 function cardHTML(p, t, tag = 'button') {
-  const s = statusOf(p.computed_expiry, t);
+  const s = statusOf(p.computed_expiry, t), { brand, name } = nameParts(p);
   return `<${tag} class="item s-${s.status}" data-id="${esc(p.id)}">${photoHTML(p)}
-      <span class="itxt">${tag === 'div' ? `<span class="icat">${esc(tr(p.category))}</span>` : ''}<span class="name">${esc(p.product_name || tr(p.category))}</span>
+      <span class="itxt">${tag === 'div' ? `<span class="icat">${esc(tr(p.category))}</span>` : ''}${brand ? `<span class="ibrand">${esc(brand)}</span>` : ''}<span class="name">${esc(name)}</span>
       <span class="idates"><span><i>${tr('개봉일')}</i> ${openedText(p)}</span><span><i>${tr('만료일')}</i> <b>${p.computed_expiry ? dot(p.computed_expiry) : tr('계산 대기')}</b></span></span></span>
       <span class="state">${esc(leftText(p, s))}</span></${tag}>`;
 }
 // 홈의 한 줄: 그림 없이 이름과 남은 날짜만 보여 줘서 한 화면에 많이 보이게 해요 (선민 2026-12-30)
 function rowHTML(p, t) {
   const s = statusOf(p.computed_expiry, t);
-  return `<button type="button" class="row s-${s.status}" data-id="${esc(p.id)}"><span><b>${esc(p.product_name || tr(p.category))}</b><small>${esc(tr(p.category))}${p.computed_expiry ? ` · ${T`${dot(p.computed_expiry)}까지`}` : ''}</small></span><em>${esc(leftText(p, s))}</em></button>`;
+  return `<button type="button" class="row s-${s.status}" data-id="${esc(p.id)}"><span><b>${esc(fullName(p))}</b><small>${esc(tr(p.category))}${p.computed_expiry ? ` · ${T`${dot(p.computed_expiry)}까지`}` : ''}</small></span><em>${esc(leftText(p, s))}</em></button>`;
 }
 // 사진을 못 불러오면 사진만 치워서 밑의 그림이 보이게 해요
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG' && e.target.closest?.('.shot')) e.target.remove(); }, true);
@@ -213,10 +214,10 @@ function renderItems() {
 function monthHTML(t, m) {
   const list = thisMonth(products, t), next = nextUp(products, t);
   const head = `<h2>${T`${isEn ? monthName(m) : m}월 만료 예정`}</h2>`;
-  if (!list.length) return `${head}<p class="mnone">${tr('이번 달에 만료되는 제품이 없어요')}</p>${next ? `<p class="mnext">${T`다음은 ${longDate(next.computed_expiry)}, ${esc(next.product_name || tr(next.category))}`}</p>` : ''}`;
+  if (!list.length) return `${head}<p class="mnone">${tr('이번 달에 만료되는 제품이 없어요')}</p>${next ? `<p class="mnext">${T`다음은 ${longDate(next.computed_expiry)}, ${esc(fullName(next))}`}</p>` : ''}`;
   return `<div class="mhead">${head}<b>${T`${list.length}개`}</b></div><div class="mrows">${list.slice(0, 3).map((p) => {
     const s = statusOf(p.computed_expiry, t);
-    return `<button type="button" class="mrow" data-id="${esc(p.id)}"><span><b>${esc(p.product_name || tr(p.category))}</b><small>${T`${shortDay(p.computed_expiry)}까지`}</small></span><em>${leftText(p, s)}</em></button>`;
+    return `<button type="button" class="mrow" data-id="${esc(p.id)}"><span><b>${esc(fullName(p))}</b><small>${T`${shortDay(p.computed_expiry)}까지`}</small></span><em>${leftText(p, s)}</em></button>`;
   }).join('')}</div>${list.length > 3 ? `<button type="button" class="link" data-status="soon">${T`${list.length - 3}개 더 보기`}</button>` : ''}`;
 }
 
@@ -260,7 +261,7 @@ async function loadPhotos() {
   const codes = missingPhotos(products);
   if (!codes.length) return;
   const rows = await remote.loadPhotos(codes);
-  if (rows.length) { setPhotos(rows); refreshLists(); }
+  if (rows.length) { setPhotos(rows); learnBrands(rows); refreshLists(); }
 }
 function highlight(id) {
   const el = document.querySelector(`#mList [data-id="${CSS.escape(id)}"]`);
@@ -498,6 +499,20 @@ function fillDefaultPao() {
   setPaoNote(defaultNote(), 'est');
   readForm(); refreshEdit();
 }
+// ---- 브랜드 (선택 입력) ----
+const myBrands = () => products.map((p) => p.brand).filter(Boolean);
+let shownBrand = { text: '', brand: '' }; // 칸에 넣어 준 글자와 실제로 저장할 이름. 영어 화면에서는 둘이 달라요
+function setBrand(brand) {
+  shownBrand = { text: brandLabel(brand), brand: brand || '' };
+  $('fBrand').value = shownBrand.text;
+  $('brandNote').hidden = true; $('brandList').hidden = true;
+}
+function showBrands() {
+  const text = $('fBrand').value;
+  const list = suggestBrands(text, myBrands()).filter((b) => brandLabel(b) !== text.trim());
+  $('brandList').innerHTML = list.map((b) => `<button type="button" data-brand="${esc(b)}">${esc(brandLabel(b))}</button>`).join('');
+  $('brandList').hidden = !list.length;
+}
 let catalogName = ''; // 둘러보기에서 고른 제품의 이름
 let photoNotCosmetic = null; // 사진에서 화장품 아님으로 나온 때의 제품명
 const nameVerdict = new Map(); // 이름별 AI 판단 결과 (같은 이름은 다시 안 물어봄)
@@ -539,11 +554,11 @@ function openEdit(existing, recognized) {
   mismatchOk = ''; catalogName = ''; replacing = null; fromPhoto = !existing && !!recognized;
   $('catHead').hidden = true;
   editingId = existing?.id ?? null;
-  if (existing) draft = { ...existing, needs_check: [...(existing.needs_check || [])] };
+  if (existing) draft = { ...existing, product_name: nameOnly(existing), needs_check: [...(existing.needs_check || [])] };
   else {
     const r = recognized || {};
     draft = {
-      product_name: r.product_name ?? '', category: r.category ?? '', expiry_date: r.expiry_date ?? '',
+      brand: canonicalBrand(r.brand, myBrands()), product_name: r.product_name ?? '', category: r.category ?? '', expiry_date: r.expiry_date ?? '',
       expiry_precision: r.expiry_precision ?? null, pao_months: r.pao_months ?? '',
       opened_date: null, manual_expiry: '', needs_check: [...(r.uncertain_fields || [])],
     };
@@ -572,7 +587,7 @@ function openEdit(existing, recognized) {
   $('aiNote').hidden = !recognized;
   // 사진으로 등록할 때는 AI가 확신하더라도 항상 용기와 비교하라는 안내를 보여요 (선민 2026-12-22)
   $('aiNote').innerHTML = T`<b>제품명과 카테고리를 용기에 적힌 것과 꼭 비교해 주세요.</b>${useDemo() ? `<br>${tr('데모 결과라서 실제 사진과 다를 수 있어요.')}` : `<small class="aidisc">${AI_DISCLAIMER}</small>`}`;
-  $('fName').value = draft.product_name || '';
+  setBrand(draft.brand); $('fName').value = draft.product_name || '';
   $('fCat').value = draft.category || '';
   $('fExp').value = draft.expiry_date || '';
   $('fPao').value = draft.pao_months ?? '';
@@ -593,7 +608,10 @@ function openEdit(existing, recognized) {
 function openCatalog(p) {
   openEdit(null, null);
   catAuto = false;
-  catalogName = productName(p).slice(0, 60).trim();
+  const brand = catalogBrand(p, myBrands());
+  learnBrands([p]); setBrand(brand);
+  const name = nameOnly({ product_name: productName(p), brand });
+  catalogName = name.slice(0, 60).trim();
   draft.obf_barcode = p.barcode;
   $('fName').value = catalogName; $('fCat').value = p.category;
   if (p.pao_months) {
@@ -603,7 +621,7 @@ function openCatalog(p) {
   } else fillDefaultPao();
   mismatchOk = mismatchKey(catalogName, p.category);
   $('editTitle').textContent = tr('이 제품이 맞나요?');
-  $('catHead').innerHTML = `${p.image_url ? `<img src="${esc(p.image_url)}" alt="" referrerpolicy="no-referrer">` : ''}<span><small>${esc(brandName(p))}</small><b>${esc(productName(p))}</b></span>`;
+  $('catHead').innerHTML = `${p.image_url ? `<img src="${esc(p.image_url)}" alt="" referrerpolicy="no-referrer">` : ''}<span><small>${esc(brandLabel(brand))}</small><b>${esc(name)}</b></span>`;
   $('catHead').hidden = false;
   readForm(); markClean();
 }
@@ -631,10 +649,10 @@ function openRebuy(p) {
   openEdit(null, null);
   replacing = p.id; catAuto = false;
   draft.obf_barcode = p.obf_barcode || null;
-  if (draft.obf_barcode) catalogName = p.product_name || '';
-  $('fName').value = p.product_name || ''; $('fCat').value = p.category;
+  if (draft.obf_barcode) catalogName = nameOnly(p);
+  setBrand(p.brand); $('fName').value = nameOnly(p); $('fCat').value = p.category;
   if (p.pao_months != null && p.pao_source !== 'default') { $('fPao').value = p.pao_months; paoManual = true; draft.pao_source = p.pao_source; }
-  mismatchOk = mismatchKey(p.product_name, p.category);
+  mismatchOk = mismatchKey(nameOnly(p), p.category);
   $('editTitle').textContent = tr('새 제품 등록');
   readForm(); fillDefaultPao(); markClean();
 }
@@ -643,7 +661,7 @@ function openRebuy(p) {
 let replacing = null;   // '새로 샀어요'로 바꾸는 이전 제품 id
 let fromPhoto = false;  // 사진 인식 결과를 확인하는 중인지
 let cleanForm = '';     // 화면을 열었을 때의 내용
-const formKey = () => ['fName', 'fCat', 'fExp', 'fPao', 'fOpen', 'fManual'].map((id) => $(id).value).join('|') + $('fUnopened').checked;
+const formKey = () => ['fBrand', 'fName', 'fCat', 'fExp', 'fPao', 'fOpen', 'fManual'].map((id) => $(id).value).join('|') + $('fUnopened').checked;
 const isDirty = () => formKey() !== cleanForm;
 function markClean() { cleanForm = formKey(); refreshEdit(); }
 // 사라질 내용이 있으면 안내를 띄우고 true를 돌려줘요. 화면의 뒤로 버튼과 휴대폰의 뒤로 가기가 함께 써요
@@ -670,7 +688,7 @@ function showActions() {
   $('btnSave').hidden = expired && !isDirty();
   $('btnDelete').hidden = !editingId || expired;
   if (!expired) return;
-  $('expName').textContent = saved.product_name || tr(saved.category);
+  $('expName').textContent = fullName(saved);
   $('expWhen').textContent = T`만료일 ${saved.computed_expiry}` + ` · ${T`${-st.days}일 지났어요`}`;
 }
 $('fieldsToggle').onclick = () => { fieldsOpen = !fieldsOpen; showActions(); };
@@ -703,6 +721,7 @@ $('openPick').onclick = () => { pickDate = !pickDate; refreshEdit(); if (pickDat
 const openUnknown = () => !draft.opened_date && !$('fUnopened').checked;
 
 function readForm() {
+  draft.brand = $('fBrand').value === shownBrand.text ? shownBrand.brand : canonicalBrand($('fBrand').value, myBrands());
   draft.product_name = $('fName').value.trim();
   draft.category = $('fCat').value;
   draft.expiry_date = $('fExp').value;
@@ -739,7 +758,7 @@ function refreshEdit() {
   } else c.innerHTML = `<b>${r.state === 'pending' ? tr('계산 대기') : tr('입력이 필요해요')}</b> ${r.state === 'pending' ? useTag('pending') : ''}<br><span class="basis">${esc(trBasis(r.basis))}</span>`;
 }
 
-const fieldOf = { fName: 'product_name', fCat: 'category', fExp: 'expiry_date', fPao: 'pao_months', fOpen: 'opened_date', fManual: 'manual_expiry' };
+const fieldOf = { fBrand: 'brand', fName: 'product_name', fCat: 'category', fExp: 'expiry_date', fPao: 'pao_months', fOpen: 'opened_date', fManual: 'manual_expiry' };
 $('form').addEventListener('input', (e) => {
   const f = fieldOf[e.target.id];
   if (e.target.id === 'fOpen' && e.target.value) $('fUnopened').checked = false;
@@ -765,6 +784,32 @@ $('form').addEventListener('input', (e) => {
 $('form').addEventListener('change', () => { readForm(); refreshEdit(); });
 $('fCat').addEventListener('change', () => $('fCat').blur());
 $('fName').addEventListener('blur', async () => { await refreshCosWarn(); fillDefaultPao(); });
+
+// ---- 브랜드 추천: 같은 브랜드가 여러 표기로 저장되지 않게 해요 ----
+const brandField = $('fBrand').closest('.field');
+$('fBrand').addEventListener('focus', showBrands);
+$('fBrand').addEventListener('input', () => { $('brandNote').hidden = true; showBrands(); });
+$('fBrand').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('brandList').hidden = true; });
+// 직접 적은 이름이 아는 브랜드의 다른 표기면 한 가지 표기로 바꾸고 알려 줘요 (예: ETUDE → 에뛰드)
+$('fBrand').addEventListener('change', () => {
+  const typed = $('fBrand').value.trim();
+  readForm();
+  const label = brandLabel(draft.brand);
+  setBrand(draft.brand);
+  if (typed && label !== typed) { $('brandNote').textContent = T`같은 브랜드는 한 가지 이름으로 저장해요: ${label}`; $('brandNote').hidden = false; }
+  refreshEdit();
+});
+$('brandList').addEventListener('pointerdown', (e) => e.preventDefault()); // 누르는 동안 입력 칸의 초점이 사라져 목록이 먼저 닫히지 않게
+$('brandList').onclick = (e) => {
+  const b = e.target.closest('[data-brand]');
+  if (!b) return;
+  setBrand(b.dataset.brand);
+  draft.needs_check = draft.needs_check.filter((x) => x !== 'brand');
+  $('fBrand').focus();
+  $('brandList').hidden = true;
+  readForm(); refreshEdit();
+};
+brandField.addEventListener('focusout', (e) => { if (!brandField.contains(e.relatedTarget)) $('brandList').hidden = true; });
 
 // 제품명과 카테고리가 달라 보여도 사용자가 "이대로 등록"을 고른 조합 (이름이나 카테고리를 바꾸면 다시 안내)
 let mismatchOk = '';
@@ -803,7 +848,7 @@ $('form').addEventListener('submit', async (e) => {
   // 제품명과 카테고리가 안 맞아 보이면 한 번 안내하고, 사용자가 원하면 그대로 저장 (이름만으로 한 추측은 틀릴 수 있음)
   const saved = editingId ? products.find((p) => p.id === editingId) : null;
   const key = mismatchKey(draft.product_name, draft.category);
-  const confirmed = key === mismatchOk || (saved && key === mismatchKey(saved.product_name, saved.category));
+  const confirmed = key === mismatchOk || (saved && key === mismatchKey(nameOnly(saved), saved.category));
   const g = guessCategory(draft.product_name);
   if (!confirmed && g && g !== '기타' && g !== draft.category) return formError(T`제품명을 보면 '${tr(g)}' 같은데 '${tr(draft.category)}'를 골랐어요. 카테고리를 확인해 주세요.`, g);
   if (draft.pao_months !== '' && !(Number.isInteger(draft.pao_months) && draft.pao_months >= 0 && draft.pao_months <= 60)) return formError(tr('PAO는 0~60 사이의 개월 수로 입력해 주세요. (0 = 개봉 당일 만료)'));
@@ -828,7 +873,9 @@ $('form').addEventListener('submit', async (e) => {
   const prev = editingId ? products.find((p) => p.id === editingId) : null;
   const item = {
     id: prev?.id ?? store.newId(),
-    product_name: draft.product_name || null,
+    brand: draft.brand || null,
+    // 화면에서는 제품명에 남은 브랜드를 빼고 보여 줘요. 브랜드와 제품명을 고치지 않았으면 DB의 원래 제품명을 그대로 둬요
+    product_name: prev && draft.product_name === nameOnly(prev) && (draft.brand || null) === (prev.brand || null) ? prev.product_name : draft.product_name || null,
     category: draft.category,
     expiry_date: draft.expiry_date || null,
     expiry_precision: draft.expiry_date ? (draft.expiry_precision || 'day') : null,
@@ -873,7 +920,7 @@ let doneTimer = 0, doneId = null;
 function hideDone() { clearTimeout(doneTimer); if ($('done').open) $('done').close(); }
 function showDone(item) {
   doneId = item.id;
-  $('doneName').textContent = item.product_name || tr(item.category);
+  $('doneName').textContent = fullName(item);
   $('doneDate').textContent = item.computed_expiry ? T`만료일 ${item.computed_expiry}` : tr('개봉 전 · 계산 대기');
   $('done').showModal();
   countDone(DONE_SECONDS);
@@ -947,7 +994,7 @@ function renderTrash() {
   $('btnEmptyTrash').hidden = !trash.length;
   $('btnEmptyTrash').textContent = EMPTY_TRASH;
   $('trashList').innerHTML = trash.map((p) => `<div class="tcard" data-id="${esc(p.id)}">
-      <span class="name">${esc(p.product_name || tr(p.category))}</span>
+      <span class="name">${esc(fullName(p))}</span>
       <span class="meta">${esc(tr(p.category))} · ${esc(trashInfo(p.discarded_at).text)}</span>
       <span class="tacts"><button type="button" class="secondary" data-act="restore"><i class="fi fi-rr-undo" aria-hidden="true"></i>${tr('되돌리기')}</button><button type="button" class="secondary" data-act="purge">${PURGE}</button></span></div>`).join('')
     || `<p class="blank">${tr('휴지통이 비어 있어요')}</p>`;

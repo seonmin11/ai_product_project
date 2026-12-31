@@ -2,6 +2,7 @@
 import { ALERT_DAYS_BEFORE } from './config.js';
 import { daysBetween } from './expiry.js';
 import { tr, T } from './i18n.js';
+import { fullName } from './brands.js';
 
 export const notifySupported = () => typeof window !== 'undefined' && 'Notification' in window;
 export const permission = () => (notifySupported() ? Notification.permission : 'unsupported');
@@ -22,7 +23,7 @@ export function isDueDay(p, today) {
 export function dueAlert(p, today) {
   if (!p.computed_expiry) return null;
   const d = daysBetween(today, p.computed_expiry);
-  const name = p.product_name || tr(p.category);
+  const name = fullName(p);
   if (d === 0 && !p.notified_d0) return { key: 'notified_d0', msg: T`${name} 오늘 사용기한이 끝나요. 교체해 주세요` };
   if (d === ALERT_DAYS_BEFORE && !p.notified_d7) return { key: 'notified_d7', msg: T`${name} 사용기한이 ${d}일 남았어요` };
   return null;

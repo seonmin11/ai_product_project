@@ -9,15 +9,16 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['is_cosmetic', 'product_name', 'category', 'expiry_date', 'expiry_precision', 'pao_months', 'uncertain_fields'],
+  required: ['is_cosmetic', 'brand', 'product_name', 'category', 'expiry_date', 'expiry_precision', 'pao_months', 'uncertain_fields'],
   properties: {
     is_cosmetic: { type: 'boolean' },
-    product_name: { type: ['string', 'null'] },
+    brand: { type: ['string', 'null'], description: '용기에 보이는 브랜드 이름만. 안 보이면 null' },
+    product_name: { type: ['string', 'null'], description: '브랜드를 뺀 제품명' },
     category: { type: 'string', enum: CATEGORIES },
     expiry_date: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
     expiry_precision: { type: ['string', 'null'], enum: ['day', 'month', null] },
     pao_months: { type: ['integer', 'null'] },
-    uncertain_fields: { type: 'array', items: { type: 'string', enum: ['product_name', 'category', 'expiry_date', 'pao_months'] } },
+    uncertain_fields: { type: 'array', items: { type: 'string', enum: ['brand', 'product_name', 'category', 'expiry_date', 'pao_months'] } },
   },
 };
 
@@ -25,7 +26,8 @@ const SYSTEM = `당신은 화장품 용기 사진에서 표시 정보를 읽는 
 
 읽을 항목
 - is_cosmetic: 화장품이면 true. 스킨케어·메이크업·선케어·클렌징뿐 아니라 샴푸·린스 같은 두발용 제품, 바디워시·바디로션·비누·핸드크림 같은 인체 세정·바디 제품, 향수, 네일, 면도용 제품, 데오드란트도 모두 화장품(true)입니다. 치약·가글 같은 구강용품, 연고·안약·파스·상처치료제·무좀약·여드름 치료제 같은 의약품과 의약외품(포장에 "일반의약품", "전문의약품", "의약외품", 효능·효과, 용법·용량이 적혀 있음), 인조 속눈썹, 마사지기·미용 기기·면도기·브러시·퍼프 같은 도구, 섬유 탈취제·디퓨저, 전자제품, 음식, 영양제는 false. "기능성화장품"이라고 적힌 제품과 제약회사·병원·약국 브랜드의 화장품(더마·시카 크림 등)은 true. 용기는 화장품 같은데 종류를 모르겠으면 true.
-- product_name: 용기에 보이는 제품명. 띄어쓰기·대소문자·기호까지 용기에 적힌 그대로 옮겨 적으세요 (예: "la et"을 "laet"으로 붙이거나 철자를 고치지 마세요). 브랜드 이름이 따로 보이면 "브랜드 제품명" 순서로 적습니다. 안 보이면 null.
+- brand: 용기에 글자나 로고로 보이는 브랜드 이름. 용기에 적힌 표기 그대로 적습니다. 브랜드가 안 보이면 반드시 null입니다. 제품명, 용기 모양, 색으로 브랜드를 추측하지 마세요. 제조사·책임판매업자 이름은 브랜드가 아닙니다.
+- product_name: 용기에 보이는 제품명에서 브랜드를 뺀 나머지. 띄어쓰기·대소문자·기호까지 용기에 적힌 그대로 옮겨 적으세요 (예: "la et"을 "laet"으로 붙이거나 철자를 고치지 마세요). 브랜드 이름은 brand에만 적고 product_name에는 넣지 마세요 (예: "ETUDE 컬 픽스 마스카라" → brand "ETUDE", product_name "컬 픽스 마스카라"). 안 보이면 null.
 - category: 다음 중 하나 — ${CATEGORIES.join(', ')}.
   샴푸·린스·바디워시·바디로션·비누·핸드크림·향수·네일·쉐이빙 폼·데오드란트→기타. 얼굴용 폼 클렌저→클렌저.
   정하는 순서: (1) 제품명·용기 글자에 있는 종류 단어(예: "볼륨 마스카라"→마스카라, "수분 크림"→로션·크림, "선쿠션"·"SPF 선스틱"→선크림, "틴트"→립, "앰플"→에센스·세럼, "클렌징 폼"→클렌저, "오일투폼"·"크림 투 오일"·"젤 to 폼"처럼 형태가 바뀌는 이름→클렌저)
@@ -39,7 +41,7 @@ const SYSTEM = `당신은 화장품 용기 사진에서 표시 정보를 읽는 
 반드시 지킬 규칙
 1. 제조번호(로트 번호, 예: "L2304A", "B123", "LOT 23A01")와 제조일자("MFG", "제조일", "제조연월일")는 사용기한이 아닙니다. expiry_date나 pao_months에 절대 넣지 마세요.
 2. 흐리거나 잘려서 확실하지 않은 값은 null로 두거나, 읽은 값을 넣되 uncertain_fields에 그 항목 이름을 넣으세요.
-3. 화장품이 아니면 is_cosmetic을 false로 두고, 나머지 값은 모두 null(category는 "기타"), uncertain_fields는 빈 배열로 두세요. 화장품이 아닌 물건의 이름·날짜는 읽지 마세요. 화장품인데 표시 글자만 안 보이면 모든 값을 null(category는 "기타")로 두고 uncertain_fields에 모든 항목을 넣으세요.
+3. 화장품이 아니면 is_cosmetic을 false로 두고, 나머지 값은 모두 null(category는 "기타"), uncertain_fields는 빈 배열로 두세요. 화장품이 아닌 물건의 이름·날짜는 읽지 마세요. 화장품인데 표시 글자만 안 보이면 모든 값을 null(category는 "기타")로 두고 uncertain_fields에 brand를 뺀 모든 항목을 넣으세요. brand가 null이면 uncertain_fields에 "brand"를 넣지 않습니다.
 4. 사진이 여러 장이면 같은 제품을 다른 면에서 찍은 것입니다. 모든 사진을 보고 항목마다 값을 찾아 결과 하나로 합치세요. 한 사진에만 보이는 값도 쓰고, 그 값이 다른 사진에 안 보인다는 이유로 uncertain_fields에 넣지 마세요.
 5. 사진끼리 값이 서로 다르면 더 또렷한 쪽을 쓰고 uncertain_fields에 그 항목을 넣으세요. 서로 다른 제품으로 보이면 첫 번째 사진의 제품만 읽고 uncertain_fields에 모든 항목을 넣으세요.`;
 

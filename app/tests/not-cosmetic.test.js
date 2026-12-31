@@ -15,5 +15,5 @@ test('제약회사 브랜드 화장품·약산성 등은 화장품', () => {
 });
 test('AI가 화장품 아님이라고 하면 읽은 이름·날짜를 버려요', () => {
   const r = sanitizeRecognition({ is_cosmetic: false, product_name: '마데카솔 케어 연고', category: '기타', expiry_date: '2028-01-01', expiry_precision: 'month', pao_months: null, uncertain_fields: ['expiry_date'] });
-  assert.deepEqual(r, { is_cosmetic: false, product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] });
+  assert.deepEqual(r, { is_cosmetic: false, brand: null, product_name: null, category: '기타', expiry_date: null, expiry_precision: null, pao_months: null, uncertain_fields: [] });
 });

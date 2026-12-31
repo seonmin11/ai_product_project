@@ -4,6 +4,7 @@ import { supabase } from './supabase.js';
 import { logApiError } from './logger.js';
 import { localToday } from './expiry.js';
 import { sameProduct } from './agent.js';
+import { fullName } from './brands.js';
 import { tr, T, trBasis, isEn, lang, monthName } from './i18n.js';
 
 const TIMEOUT_MS = 29000; // 서버 제한(25초)보다 조금 길게
@@ -97,7 +98,7 @@ function stepsHTML(now, count) {
 // act: { id, action, expiry, days, on, when: null | 'today' | 'unopened' | 'date', date, newId, p: 지금 제품 }
 const openedOf = (a) => (a.when === 'today' ? localToday() : a.when === 'date' ? a.date : null);
 const ready = (a) => a.action === 'discard' || a.when === 'today' || a.when === 'unopened' || (a.when === 'date' && !!a.date);
-const titleOf = (a) => esc(a.p.product_name || tr(a.p.category));
+const titleOf = (a) => esc(fullName(a.p));
 const dateLine = (a) => a.days == null ? tr('만료일을 계산할 수 없는 제품이에요')
   : a.days < 0 ? T`${shortDate(a.expiry)}에 만료, ${-a.days}일 지났어요`
   : `<span class="notyet">${T`아직 만료되지 않았어요. ${shortDate(a.expiry)}까지`}</span>`;
@@ -275,7 +276,7 @@ export function initPlan(act) {
   return {
     update({ products, today, loggedIn }) {
       box.hidden = !loggedIn;
-      const next = loggedIn ? JSON.stringify([today, ...products.map((p) => [p.id, p.product_name, p.category, p.computed_expiry, p.basis_state]).sort()]) : null;
+      const next = loggedIn ? JSON.stringify([today, ...products.map((p) => [p.id, p.brand, p.product_name, p.category, p.computed_expiry, p.basis_state]).sort()]) : null;
       if (!loggedIn) reset();
       else if (!acting && sig !== null && next !== sig && (shown || running)) reset();
       sig = next;

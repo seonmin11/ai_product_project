@@ -7,7 +7,7 @@ export function sameProduct(p, opened, id) {
   const own = p.pao_months != null && p.pao_source !== 'default';
   const pao = own ? p.pao_months : getDefaultPao(p.category);
   const item = {
-    id, product_name: p.product_name, category: p.category, obf_barcode: p.obf_barcode || null,
+    id, brand: p.brand || null, product_name: p.product_name, category: p.category, obf_barcode: p.obf_barcode || null,
     expiry_date: null, expiry_precision: null, manual_expiry: null, opened_date: opened,
     pao_months: pao, pao_source: pao == null ? null : own ? p.pao_source || 'manual' : 'default',
     needs_check: [], notified_d7: false, notified_d0: false, created_at: new Date().toISOString(),
