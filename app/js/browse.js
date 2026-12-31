@@ -3,6 +3,7 @@
 import { CATEGORIES, BROWSE_FIRST, BROWSE_PAGE, COUNTRY_MIN } from './config.js';
 import { tr, T, isEn, lang } from './i18n.js';
 import { logApiError } from './logger.js';
+import { artHTML } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,7 +47,7 @@ export const countryList = (rows) => rows.filter((r) => r.n >= COUNTRY_MIN).sort
 const thumb = (url) => String(url).replace(/\.400\.jpg$/, '.200.jpg');
 const photo = (p, small) => (p.image_url
   ? `<img src="${esc(small ? thumb(p.image_url) : p.image_url)}" alt="${esc(productName(p))}" ${small ? 'loading="lazy"' : ''} decoding="async" referrerpolicy="no-referrer">` : '')
-  + `<span class="nophoto">${tr('사진 없음')}</span>`;
+  + `<span class="nophoto">${artHTML(p.category)}<small>${tr('사진 없음')}</small></span>`;
 
 let opts = {};
 let q = '', cat = '', country = '', items = [], total = 0, run = 0, timer = 0, loaded = false;

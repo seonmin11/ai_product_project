@@ -1,0 +1,325 @@
+/* 라벤더 + 아이보리 디자인 (2026-12-30 선민). style.css 다음에 불러와서 색과 모양을 덮어써요 */
+html[data-pal=m][data-c=lav]{--bg:#f2f1f6;--card:#fff;--ivory:#fff;--sand:#f0eef5;--ink:#17151c;--muted:#65626e;--line:#e2e0e8;--line2:#e2e0e8;--soft:#fff;--lav:#d9cdf6;--lav2:#ece7fa;--p:#7a5bd6;--p-strong:#6846c7;--btn:#7a5bd6;--soon:#a8480b;--soon-bg:#ffeddc;--expired:#b0294a;--exp-bg:#fbe6ea;--ok:#2f6b52;--ok-bg:#e6f2eb;--orange:#f2a65e;--red:#b0294a;--sky:#6846c7;--tabbar:calc(72px + env(safe-area-inset-bottom));--shadow:none;background:var(--bg)}
+html[data-pal=m][data-c=lav] body{background:var(--bg);color:var(--ink)}
+html[data-pal=m][data-c=lav] .boot,html[data-pal=m][data-c=lav] .login{background:var(--bg)}
+html[data-pal=m][data-c=lav] .chip,html[data-pal=m][data-c=lav] .fi{color:var(--p-strong)!important}
+html[data-pal=m][data-c=lav] .link{color:var(--p-strong);font-weight:700;text-underline-offset:3px}
+html[data-pal=m][data-c=lav] :focus-visible{outline:3px solid #a893e6;outline-offset:2px}
+html[data-pal=m][data-c=lav] h1,html[data-pal=m][data-c=lav] h2,html[data-pal=m][data-c=lav] h3{color:var(--ink)}
+/* 위쪽 */
+html[data-pal=m][data-c=lav] .top{background:none;padding:calc(22px + env(safe-area-inset-top)) 20px 6px}
+html[data-pal=m][data-c=lav] .top h1{font-size:28px;letter-spacing:-.6px}
+html[data-pal=m][data-c=lav] .todayline{margin:0;font-size:15px;color:var(--muted);font-weight:600}
+html[data-pal=m][data-c=lav] .sub{background:var(--bg)}
+html[data-pal=m][data-c=lav] .back.ghost{background:var(--ivory);border:0!important;border-radius:16px;box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .sect{margin:0;font-size:20px}
+/* 버튼·상자 */
+html[data-pal=m][data-c=lav] .primary{background:var(--p)!important;color:#fff!important;border-radius:20px;font-size:17px;font-weight:800}
+html[data-pal=m][data-c=lav] .primary:active{background:var(--p-strong)!important;opacity:1}
+html[data-pal=m][data-c=lav] .primary:disabled{opacity:.5}
+html[data-pal=m][data-c=lav] .secondary{background:var(--lav2)!important;border:0!important;color:#17151c;border-radius:20px}
+html[data-pal=m][data-c=lav] .danger{border-radius:20px;border-color:#edc3cd;color:var(--expired)}
+html[data-pal=m][data-c=lav] .tip,html[data-pal=m][data-c=lav] .badge,html[data-pal=m][data-c=lav] .warn,html[data-pal=m][data-c=lav] .rowbtn,html[data-pal=m][data-c=lav] .alertbtn,html[data-pal=m][data-c=lav] .calc,html[data-pal=m][data-c=lav] .tile.i-cam,html[data-pal=m][data-c=lav] .tile.i-img{background:var(--ivory)!important;border:0!important;box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .tip,html[data-pal=m][data-c=lav] .badge,html[data-pal=m][data-c=lav] .warn{background:var(--soft)!important;box-shadow:none;border-radius:18px}
+html[data-pal=m][data-c=lav] .badge.checknote{background:var(--lav2)!important;border:0!important;border-radius:18px}
+html[data-pal=m][data-c=lav] .badge.checknote b{color:var(--p-strong)}
+html[data-pal=m][data-c=lav] .warn .link{color:var(--p-strong)}
+html[data-pal=m][data-c=lav] .rowbtn{border-radius:24px;padding:14px 18px}
+html[data-pal=m][data-c=lav] .rowbtn::after{color:var(--p)}
+html[data-pal=m][data-c=lav] .rowbtn .fi,html[data-pal=m][data-c=lav] .tile .fi{color:var(--p-strong)!important}
+html[data-pal=m][data-c=lav] .rowbtn .t-browse,html[data-pal=m][data-c=lav] .gwayic .t-browse{stroke:var(--p-strong)}
+html[data-pal=m][data-c=lav] .rowbtn .chip,html[data-pal=m][data-c=lav] .tile .chip{background:var(--lav2)!important;border-radius:16px}
+html[data-pal=m][data-c=lav] .tile{border-radius:28px;min-height:140px}
+html[data-pal=m][data-c=lav] .calc{border-radius:24px;background:var(--lav2)!important;box-shadow:none}
+html[data-pal=m][data-c=lav] .spin{border-color:var(--lav2);border-top-color:var(--p)}
+html[data-pal=m][data-c=lav] input[type=text],html[data-pal=m][data-c=lav] input[type=date],html[data-pal=m][data-c=lav] input[type=number],html[data-pal=m][data-c=lav] input[type=search],html[data-pal=m][data-c=lav] select{background:var(--ivory)!important;border:1px solid #cfccd8!important;border-radius:18px;color:var(--ink)}
+html[data-pal=m][data-c=lav] input[type=search]{height:52px;padding:0 18px}
+html[data-pal=m][data-c=lav] input::placeholder{color:#746b87;opacity:1}
+html[data-pal=m][data-c=lav] input:focus,html[data-pal=m][data-c=lav] select:focus{border-color:var(--p)!important;box-shadow:0 0 0 3px #7a5bd626!important}
+html[data-pal=m][data-c=lav] .check input{accent-color:var(--p)}
+html[data-pal=m][data-c=lav] .more,html[data-pal=m][data-c=lav] .foldbtn,html[data-pal=m][data-c=lav] .cathead,html[data-pal=m][data-c=lav] .settest,html[data-pal=m][data-c=lav] .gbox,html[data-pal=m][data-c=lav] .gway,html[data-pal=m][data-c=lav] .prow,html[data-pal=m][data-c=lav] .leavelist,html[data-pal=m][data-c=lav] .tcard,html[data-pal=m][data-c=lav] .bask,html[data-pal=m][data-c=lav] .loginnote{background:var(--ivory);border:0;border-radius:24px;box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .guestbanner{margin:0;padding:12px 16px;background:var(--soft);border:0;border-radius:20px}
+html[data-pal=m][data-c=lav] .gchip,html[data-pal=m][data-c=lav] .gago button{background:var(--ivory);border:0;box-shadow:inset 0 0 0 1px #dcd9e4;color:var(--ink)}
+html[data-pal=m][data-c=lav] .gchip[aria-pressed=true],html[data-pal=m][data-c=lav] .form .gago button[aria-pressed=true]{background:var(--p);color:#fff;box-shadow:none;font-weight:700}
+html[data-pal=m][data-c=lav] .infobtn span{border-color:var(--muted);color:var(--muted)}
+html[data-pal=m][data-c=lav] .infobtn[aria-expanded=true] span{background:var(--p);border-color:var(--p);color:#fff}
+html[data-pal=m][data-c=lav] .lab em,html[data-pal=m][data-c=lav] .infotext,html[data-pal=m][data-c=lav] .binfo,html[data-pal=m][data-c=lav] .pmeta,html[data-pal=m][data-c=lav] .trashnote,html[data-pal=m][data-c=lav] .tcard .meta,html[data-pal=m][data-c=lav] .bask p,html[data-pal=m][data-c=lav] .leave h3+p,html[data-pal=m][data-c=lav] .leavelist small,html[data-pal=m][data-c=lav] .gwayhead p,html[data-pal=m][data-c=lav] .gway ol small,html[data-pal=m][data-c=lav] .gfaq small,html[data-pal=m][data-c=lav] .gphoto p{color:var(--muted)}
+html[data-pal=m][data-c=lav] .langs button[aria-pressed=true]{background:var(--p)!important;color:#fff;box-shadow:none}
+/* 상태 색: 여유 = 초록, 임박 = 살구, 만료 = 장미, 개봉 전 = 라벤더 회색 */
+html[data-pal=m][data-c=lav] .state{flex:none;border-radius:99px;padding:5px 11px;font-size:14px;font-weight:800;line-height:1.3;white-space:nowrap;background:#ece8f2;color:#5a526c}
+html[data-pal=m][data-c=lav] .s-ok .state,html[data-pal=m][data-c=lav] .use.ok{background:var(--ok-bg);color:var(--ok);border:0}
+html[data-pal=m][data-c=lav] .s-soon .state,html[data-pal=m][data-c=lav] .use.soon{background:var(--soon-bg);color:var(--soon);border:0}
+html[data-pal=m][data-c=lav] .s-expired .state,html[data-pal=m][data-c=lav] .use.no{background:var(--exp-bg);color:var(--expired);border:0}
+/* 구분 버튼 (둘러보기 종류, 상태) */
+html[data-pal=m][data-c=lav] .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:14px 0 0;padding:4px;background:var(--lav2);border-radius:20px}
+html[data-pal=m][data-c=lav] .seg button{min-height:44px;padding:0 6px;border:0;border-radius:16px;background:none;color:#65626e;font-size:15px;font-weight:700}
+html[data-pal=m][data-c=lav] .seg button[aria-pressed=true]{background:var(--ivory);color:var(--p-strong);font-weight:800;box-shadow:0 2px 8px #5a43a01f}
+/* 제품 사진 칸 */
+html[data-pal=m][data-c=lav] .shot{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--lav2);border-radius:20px}
+html[data-pal=m][data-c=lav] .shot .art{width:72%;height:72%}
+html[data-pal=m][data-c=lav] .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--ivory)}
+html[data-pal=m][data-c=lav] .art .a{fill:#9c85e0}
+html[data-pal=m][data-c=lav] .art .b{fill:#fff}
+html[data-pal=m][data-c=lav] .art .c{fill:#d3c7f3}
+/* 홈: 이번 달 만료 예정 */
+html[data-pal=m][data-c=lav] .month{margin:16px 20px 0;padding:20px;border-radius:32px;background:var(--lav)}
+html[data-pal=m][data-c=lav] .month h2{font-size:18px}
+html[data-pal=m][data-c=lav] .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+html[data-pal=m][data-c=lav] .mhead>b{font-size:30px;font-weight:800;line-height:1;color:#17151c}
+html[data-pal=m][data-c=lav] .mrows{display:grid;gap:8px;margin-top:14px}
+html[data-pal=m][data-c=lav] .mrow{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;width:100%;padding:8px 14px 8px 8px;border:0;border-radius:22px;background:var(--ivory);color:var(--ink);text-align:left}
+html[data-pal=m][data-c=lav] .mrow .shot{width:52px;height:52px;border-radius:16px}
+html[data-pal=m][data-c=lav] .mrow b,html[data-pal=m][data-c=lav] .mrow small{display:block;overflow-wrap:anywhere;word-break:keep-all}
+html[data-pal=m][data-c=lav] .mrow b{font-size:16px;font-weight:800;line-height:1.35}
+html[data-pal=m][data-c=lav] .mrow small{font-size:14px;color:var(--muted)}
+html[data-pal=m][data-c=lav] .mrow em{font-style:normal;font-weight:800;font-size:17px;color:var(--soon);white-space:nowrap}
+html[data-pal=m][data-c=lav] .month>.link{display:block;margin:4px auto -10px;color:#17151c}
+html[data-pal=m][data-c=lav] .month p{margin:0}
+html[data-pal=m][data-c=lav] .mnone{margin-top:10px!important;font-size:17px;font-weight:700}
+html[data-pal=m][data-c=lav] .mnext{margin-top:2px!important;font-size:15px;color:#4d4170;word-break:keep-all}
+/* 요약 카드 세 장 */
+html[data-pal=m][data-c=lav] .sumcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 20px 0}
+html[data-pal=m][data-c=lav] .sumcard{display:grid;gap:4px;align-content:space-between;min-height:92px;padding:14px;border:0;border-radius:24px;background:var(--ivory);box-shadow:var(--shadow);text-align:left;color:var(--ink)}
+html[data-pal=m][data-c=lav] .sumcard::before{display:none!important}
+html[data-pal=m][data-c=lav] .sumcard span{font-size:14px;line-height:1.3;font-weight:700;color:var(--muted)}
+html[data-pal=m][data-c=lav] .sumcard b{font-size:30px;line-height:1;font-weight:800;color:var(--ink)}
+html[data-pal=m][data-c=lav] .sumcard.p-soon.on{background:var(--soon-bg)}
+html[data-pal=m][data-c=lav] .sumcard.p-soon.on b,html[data-pal=m][data-c=lav] .sumcard.p-soon.on span{color:var(--soon)}
+html[data-pal=m][data-c=lav] .sumcard.p-exp.on{background:var(--exp-bg)}
+html[data-pal=m][data-c=lav] .sumcard.p-exp.on b,html[data-pal=m][data-c=lav] .sumcard.p-exp.on span{color:var(--expired)}
+html[data-pal=m][data-c=lav] .samplehead .sumcards{margin:14px 0 0;padding:0;background:none!important;border:0!important}
+/* 홈: 가까운 제품 카드 */
+html[data-pal=m][data-c=lav] .nearhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 20px 4px}
+html[data-pal=m][data-c=lav] .near{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 20px}
+html[data-pal=m][data-c=lav] .near.none{display:block}
+/* Agent, 자외선, 안내 */
+html[data-pal=m][data-c=lav] .plan{margin:22px 20px 0;padding:20px;border:0;border-radius:32px;box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .plan textarea{background:var(--bg);border:1px solid #cfccd8;border-radius:20px;color:var(--ink)}
+html[data-pal=m][data-c=lav] .plan .planlead,html[data-pal=m][data-c=lav] .plan .planfine,html[data-pal=m][data-c=lav] .act small,html[data-pal=m][data-c=lav] .planlist small,html[data-pal=m][data-c=lav] .planresult small,html[data-pal=m][data-c=lav] .planx{color:var(--muted)}
+html[data-pal=m][data-c=lav] .plango,html[data-pal=m][data-c=lav] .plango.main:not(:disabled){border:0;border-radius:20px;background:var(--p);color:#fff}
+html[data-pal=m][data-c=lav] .plango:disabled{background:#e9e4f2;color:var(--muted)}
+html[data-pal=m][data-c=lav] .planagain{border:0;border-radius:20px;background:var(--lav2);color:#17151c}
+html[data-pal=m][data-c=lav] .planchips button{border:0;background:var(--lav2);color:#17151c}
+html[data-pal=m][data-c=lav] .plan .plannote{background:var(--soft);border-radius:18px}
+html[data-pal=m][data-c=lav] .plan .planreq{background:var(--lav2);color:#17151c;border-radius:18px}
+html[data-pal=m][data-c=lav] .act{border-color:#b9a7ea;border-radius:22px}
+html[data-pal=m][data-c=lav] .act .do,html[data-pal=m][data-c=lav] .act .link,html[data-pal=m][data-c=lav] .planlist .link{color:var(--p-strong)}
+html[data-pal=m][data-c=lav] .act input[type=checkbox]{accent-color:var(--p)}
+html[data-pal=m][data-c=lav] .act .when button{border-color:#cfccd8}
+html[data-pal=m][data-c=lav] .act .when button[aria-pressed=true]{background:var(--p);border-color:var(--p)}
+html[data-pal=m][data-c=lav] .uvcard{margin:12px 20px 0;padding:4px 18px;border:0;border-radius:24px;background:var(--ivory);box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .homenotes{display:grid;gap:10px;margin:12px 20px 0}
+html[data-pal=m][data-c=lav] .alerts{margin:14px 20px 0}
+html[data-pal=m][data-c=lav] .alertbtn{border-radius:22px}
+html[data-pal=m][data-c=lav] .toast{border:0;border-radius:20px;box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .testbanner{background:var(--soon-bg);border:0;color:var(--ink)}
+html[data-pal=m][data-c=lav] #items{padding-bottom:calc(var(--tabbar) + 92px)}
+/* 내 화장품 */
+html[data-pal=m][data-c=lav] #mForm{margin:12px 0 0}
+html[data-pal=m][data-c=lav] #mInfo{margin:12px 24px 0}
+html[data-pal=m][data-c=lav] .list{padding:12px 20px calc(var(--tabbar) + 92px);gap:12px}
+html[data-pal=m][data-c=lav] #list.none{padding:4px 20px 0}
+html[data-pal=m][data-c=lav] .item{display:grid;position:relative;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start;width:100%;padding:12px 14px 12px 12px;border:0;border-radius:28px;background:var(--ivory);box-shadow:var(--shadow);text-align:left;color:var(--ink)}
+html[data-pal=m][data-c=lav] .item .shot{width:84px;height:100px}
+html[data-pal=m][data-c=lav] .itxt{display:grid;gap:2px;padding-top:4px}
+html[data-pal=m][data-c=lav] .icat{font-size:13px;color:var(--muted);font-weight:600}
+html[data-pal=m][data-c=lav] .item .name{font-size:17px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;word-break:keep-all}
+html[data-pal=m][data-c=lav] .idates{display:grid;white-space:nowrap;margin-top:4px;font-size:14px;line-height:1.5}
+html[data-pal=m][data-c=lav] .idates i{display:inline-block;min-width:42px;font-style:normal;color:var(--muted)}
+html[data-pal=m][data-c=lav] .idates b{font-weight:800}
+html[data-pal=m][data-c=lav] .item.s-soon{background:#fff7ee}
+html[data-pal=m][data-c=lav] .item.s-soon .shot{background:var(--soon-bg)}
+html[data-pal=m][data-c=lav] .item.s-soon .idates b{color:var(--soon)}
+html[data-pal=m][data-c=lav] .item.s-expired{background:#fdf1f3}
+html[data-pal=m][data-c=lav] .item.s-expired .shot{background:var(--exp-bg)}
+html[data-pal=m][data-c=lav] .item.s-expired .idates b{color:var(--expired)}
+html[data-pal=m][data-c=lav] .item .state{position:absolute;top:14px;right:14px}
+html[data-pal=m][data-c=lav] .icat{padding-right:76px}
+html[data-pal=m][data-c=lav] #sampleList .item{cursor:default}
+html[data-pal=m][data-c=lav] #sampleList{padding-bottom:110px}
+html[data-pal=m][data-c=lav] .blank{color:var(--muted)}
+html[data-pal=m][data-c=lav] .trashbtn .fi{color:var(--ink)!important}
+/* 등록 버튼: 오른쪽 아래 둥근 버튼 */
+html[data-pal=m][data-c=lav] .tabscreen .dock{z-index:4;left:auto;right:max(16px,calc(50vw - 244px));bottom:calc(var(--tabbar) + 6px);margin:0;padding:0;background:none}
+html[data-pal=m][data-c=lav] .tabscreen .addbtn{width:auto;min-height:56px;padding:8px 22px 8px 14px;gap:4px;border-radius:99px;box-shadow:0 10px 24px #5a43a04d;font-size:16px}
+html[data-pal=m][data-c=lav] .addbtn .chip{background:none!important}
+html[data-pal=m][data-c=lav] .addbtn .fi{color:#fff!important}
+html[data-pal=m][data-c=lav] .dock{background:var(--bg)}
+/* 하단 메뉴: 떠 있는 둥근 바, 고른 메뉴는 라벤더 알약 */
+html[data-pal=m][data-c=lav] .tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:496px;height:68px;padding:6px;gap:2px;border:0;border-radius:28px;background:var(--ivory);box-shadow:0 8px 30px #4a368a2e}
+html[data-pal=m][data-c=lav] .tabbar button{gap:2px;border-radius:22px;font-size:13px;font-weight:600;color:var(--muted)}
+html[data-pal=m][data-c=lav] .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html[data-pal=m][data-c=lav] .tabbar [aria-current]{background:var(--lav2);color:var(--p-strong);font-weight:800}
+html[data-pal=m][data-c=lav] .tabbar [aria-current] svg{fill:#d3c7f3}
+html[data-pal=m][data-c=lav] .snack{border-radius:22px;background:#2f2747}
+html[data-pal=m][data-c=lav] .snack button{color:#d9cdf6}
+html[data-pal=m][data-c=lav] .snack.updock{bottom:calc(var(--tabbar) + 74px)}
+/* 둘러보기 */
+html[data-pal=m][data-c=lav] .bmain{padding:8px 20px calc(var(--tabbar) + 24px)}
+html[data-pal=m][data-c=lav] .pcard{border:0;border-radius:28px;box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .pcard:active{background:var(--soft)}
+html[data-pal=m][data-c=lav] .pphoto,html[data-pal=m][data-c=lav] .pbig,html[data-pal=m][data-c=lav] .cathead img{background:var(--lav2);border-radius:22px}
+html[data-pal=m][data-c=lav] .nophoto{color:#65626e}
+html[data-pal=m][data-c=lav] .pmine{background:var(--p)}
+html[data-pal=m][data-c=lav] #bCountry{border-radius:99px;border-color:#dcd9e4!important}
+html[data-pal=m][data-c=lav] .intro{margin:14px 24px 14px}
+html[data-pal=m][data-c=lav] #home .sect{margin:0 24px}
+/* 가이드 */
+html[data-pal=m][data-c=lav] .gtabs{border-bottom-color:var(--line2)}
+html[data-pal=m][data-c=lav] .gway ol li:before,html[data-pal=m][data-c=lav] .gwayhead em{background:var(--lav2);color:var(--p-strong)}
+html[data-pal=m][data-c=lav] .gwayic{background:var(--lav2)}
+html[data-pal=m][data-c=lav] .gphoto{background:var(--soft);box-shadow:none}
+html[data-pal=m][data-c=lav] .guide .verdict{background:var(--exp-bg);border:0;border-radius:20px}
+html[data-pal=m][data-c=lav] .verdict b{color:var(--expired)}
+html[data-pal=m][data-c=lav] .guide .gbig{color:var(--p-strong)}
+/* 설정 */
+html[data-pal=m][data-c=lav] .setp{gap:14px;padding:12px 20px calc(var(--tabbar) + 28px)}
+html[data-pal=m][data-c=lav] .setp section{padding:18px;border-radius:28px;background:var(--ivory);box-shadow:var(--shadow)}
+html[data-pal=m][data-c=lav] .setp .settest{box-shadow:none;padding:0}
+/* 입력 화면, 로그인, 알림 창 */
+html[data-pal=m][data-c=lav] .expbox{border:0;border-radius:28px;background:var(--exp-bg)}
+html[data-pal=m][data-c=lav] .expbox .secondary{background:var(--ivory)!important}
+html[data-pal=m][data-c=lav] .exptitle,html[data-pal=m][data-c=lav] .expwhen{color:var(--ink)}
+html[data-pal=m][data-c=lav] .done{border-radius:32px;color:var(--ink)}
+html[data-pal=m][data-c=lav] .donedate,html[data-pal=m][data-c=lav] .donenote{color:var(--muted)}
+html[data-pal=m][data-c=lav] .loginbox .jar .j-lid{fill:#9c85e0}
+html[data-pal=m][data-c=lav] .loginbox .jar .j-body{fill:var(--lav2);stroke:#d3c7f3}
+html[data-pal=m][data-c=lav] .loginbox .jar .j-txt{fill:var(--p-strong)}
+html[data-pal=m][data-c=lav] .leavebtns .danger:disabled{color:var(--muted);border-color:var(--line2);background:var(--soft)}
+html[data-pal=m][data-c=lav] .nophoto{display:grid;justify-items:center;gap:4px}
+html[data-pal=m][data-c=lav] .nophoto .art{width:84px;height:84px}
+html[data-pal=m][data-c=lav] .pbig .nophoto .art{width:140px;height:140px}
+html[data-pal=m][data-c=lav] .nophoto small{font-size:13px}
+html[data-pal=m][data-c=lav] .samplealert img{mix-blend-mode:multiply}
+/* ===== 참고 이미지 3장에 맞춘 모양 (선민 2026-12-30) ===== */
+html[data-pal=m][data-c=lav] .top h1{font-size:26px}
+html[data-pal=m][data-c=lav] #mine .bar,html[data-pal=m][data-c=lav] #browse .bar,html[data-pal=m][data-c=lav] #home .bar,html[data-pal=m][data-c=lav] #settings .bar{position:relative;justify-content:center}
+html[data-pal=m][data-c=lav] #mine h1,html[data-pal=m][data-c=lav] #browse h1,html[data-pal=m][data-c=lav] #home h1,html[data-pal=m][data-c=lav] #settings h1{font-size:19px;letter-spacing:-.3px}
+html[data-pal=m][data-c=lav] #mine .trashbtn{position:absolute;right:-6px;top:0}
+html[data-pal=m][data-c=lav] #bBack{position:absolute;left:0;top:0}
+/* 나눔 버튼: 테두리 있는 상자, 고른 쪽은 연보라 + 밑줄 */
+html[data-pal=m][data-c=lav] .seg{gap:0;padding:0;overflow:hidden;background:var(--ivory);border:1px solid #dcd9e4;border-radius:16px}
+html[data-pal=m][data-c=lav] .seg button{min-height:48px;border-radius:0;color:var(--muted);font-weight:600;border-bottom:3px solid transparent}
+html[data-pal=m][data-c=lav] .seg button+button{border-left:1px solid #e2e0e8}
+html[data-pal=m][data-c=lav] .seg button[aria-pressed=true]{background:var(--lav2);border-bottom-color:var(--p);box-shadow:none}
+html[data-pal=m][data-c=lav] input[type=search]{padding-left:46px;border-radius:16px;background:var(--ivory) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2365626e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 20 20'/%3E%3C/svg%3E") 14px 50%/22px no-repeat!important}
+html[data-pal=m][data-c=lav] .shot,html[data-pal=m][data-c=lav] .pphoto,html[data-pal=m][data-c=lav] .pbig,html[data-pal=m][data-c=lav] .cathead img{background:var(--sand)}
+/* 홈 (첫 번째 이미지): 보라 제목, 개수, 사진이 위를 꽉 채운 카드 */
+html[data-pal=m][data-c=lav] .nearhead .sect,html[data-pal=m][data-c=lav] .group h2{color:#17151c}
+html[data-pal=m][data-c=lav] .nearhead .sect{font-size:19px}
+html[data-pal=m][data-c=lav] .month,html[data-pal=m][data-c=lav] .sumcard,html[data-pal=m][data-c=lav] .plan{border-radius:24px}
+html[data-pal=m][data-c=lav] .mrow{border-radius:18px}
+html[data-pal=m][data-c=lav] .month .shot{border-radius:12px}
+/* 내 화장품 (두 번째 이미지): 종류별 제목, 네모 사진, 오른쪽 화살표 */
+html[data-pal=m][data-c=lav] #mInfo{display:none}
+html[data-pal=m][data-c=lav] #mList{gap:0;padding-top:4px}
+html[data-pal=m][data-c=lav] .group{display:grid;gap:10px;padding:18px 0 20px}
+html[data-pal=m][data-c=lav] .group+.group{border-top:1px solid #dcd9e4}
+html[data-pal=m][data-c=lav] .group h2{display:flex;align-items:center;justify-content:space-between;margin:0 4px;font-size:16px}
+html[data-pal=m][data-c=lav] .group h2 em{display:grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--lav2);color:#17151c;font-size:13px;font-style:normal}
+html[data-pal=m][data-c=lav] .item{grid-template-columns:88px minmax(0,1fr);align-items:center;border-radius:20px;padding:12px}
+html[data-pal=m][data-c=lav] .item .shot{width:88px;height:88px;border-radius:16px}
+html[data-pal=m][data-c=lav] .itxt{padding:0}
+html[data-pal=m][data-c=lav] button.item .name{padding-right:22px}
+html[data-pal=m][data-c=lav] button.item::after{content:"";position:absolute;top:22px;right:18px;width:9px;height:9px;border:solid var(--p);border-width:2.2px 2.2px 0 0;transform:rotate(45deg)}
+html[data-pal=m][data-c=lav] button.item .state{top:auto;bottom:12px;right:12px}
+html[data-pal=m][data-c=lav] .item.s-soon,html[data-pal=m][data-c=lav] .item.s-expired{background:var(--ivory)}
+html[data-pal=m][data-c=lav] .pcard{border-radius:20px;padding:0 0 14px;overflow:hidden}
+html[data-pal=m][data-c=lav] .pphoto{height:140px;border-radius:0}
+html[data-pal=m][data-c=lav] .pcard .pmeta,html[data-pal=m][data-c=lav] .pcard .pname{padding:0 14px}
+/* 하단 메뉴 (세 번째 이미지): 화면 끝에 붙은 흰 바, 가운데 솟은 동그란 등록 버튼, 고른 메뉴는 채운 아이콘 */
+html[data-pal=m][data-c=lav] .tabbar{left:0;right:0;bottom:0;max-width:520px;height:var(--tabbar);padding:0 4px env(safe-area-inset-bottom);gap:0;grid-template-columns:1fr 1fr 84px 1fr 1fr;border-radius:0;background:#fff;box-shadow:0 -4px 20px #17151c12}
+html[data-pal=m][data-c=lav] .tabbar button{border-radius:0;gap:4px}
+html[data-pal=m][data-c=lav] .tabbar [aria-current]{background:none;color:var(--p)}
+html[data-pal=m][data-c=lav] .tabbar [aria-current] svg{fill:currentColor}
+html[data-pal=m][data-c=lav] .tabbar [aria-current] .cut{stroke:#fff}
+html[data-pal=m][data-c=lav] .tabbar .scan{align-self:start;justify-self:center;width:74px;height:74px;margin-top:-26px;border:6px solid #fff;border-radius:50%;background:var(--p);color:#fff;box-shadow:none}
+html[data-pal=m][data-c=lav] .tabbar .scan:active{background:var(--p-strong)}
+html[data-pal=m][data-c=lav] .tabbar .scan svg{width:30px;height:30px}
+html[data-pal=m][data-c=lav] .snack{bottom:calc(var(--tabbar) + 38px)}
+html[data-pal=m][data-c=lav] #items{padding-bottom:calc(var(--tabbar) + 44px)}
+html[data-pal=m][data-c=lav] .list{padding-bottom:calc(var(--tabbar) + 44px)}
+html[data-pal=m][data-c=lav] .bmain,html[data-pal=m][data-c=lav] .setp{padding-bottom:calc(var(--tabbar) + 48px)}
+html[data-pal=m][data-c=lav] #home .list{padding-bottom:calc(var(--tabbar) + 48px)}
+html[data-pal=m][data-c=lav] .emptyadd{margin:0 0 14px}
+html[data-pal=m][data-c=lav] #mList .emptyadd,html[data-pal=m][data-c=lav] #mList .starter{margin-bottom:14px}
+html[data-pal=m][data-c=lav] .blank{margin:22px 8px 16px}
+html[data-pal=m][data-c=lav] .gcards{display:grid;gap:10px}
+html[data-pal=m][data-c=lav] .near{display:block}
+html[data-pal=m][data-c=lav] .near .gcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html[data-pal=m][data-c=lav] .near .group{padding:10px 0 12px}
+html[data-pal=m][data-c=lav] .near .group+.group{border-top:0}
+html[data-pal=m][data-c=lav] .nearhead .sect{color:var(--ink)}
+/* ===== 두 번째 이미지 구성: 연회색 바탕, 흰 카드, 검은 글자. 라벤더는 버튼·고른 메뉴·화살표·그림에만 (선민 2026-12-30) ===== */
+html[data-pal=m][data-c=lav] .secondary,html[data-pal=m][data-c=lav] .planagain,html[data-pal=m][data-c=lav] .planchips button{background:#eae8f0!important;color:var(--ink)}
+html[data-pal=m][data-c=lav] .expbox .secondary{background:#fff!important}
+html[data-pal=m][data-c=lav] .calc,html[data-pal=m][data-c=lav] .badge.checknote,html[data-pal=m][data-c=lav] .plan .planreq{background:#fff!important;color:var(--ink)}
+html[data-pal=m][data-c=lav] .plan .plannote,html[data-pal=m][data-c=lav] .plan .planreq,html[data-pal=m][data-c=lav] .setp .secondary,html[data-pal=m][data-c=lav] .gphoto{background:var(--bg)!important}
+html[data-pal=m][data-c=lav] .setp .langs button[aria-pressed=true]{background:var(--p)!important}
+html[data-pal=m][data-c=lav] .guestbanner,html[data-pal=m][data-c=lav] .tip,html[data-pal=m][data-c=lav] .badge,html[data-pal=m][data-c=lav] .warn{background:#fff!important}
+html[data-pal=m][data-c=lav] input[type=search]{height:48px;border:0!important;border-radius:14px}
+html[data-pal=m][data-c=lav] .plan textarea{background:var(--bg);border-color:#cfccd8}
+html[data-pal=m][data-c=lav] .seg{border:0;border-radius:14px}
+html[data-pal=m][data-c=lav] .seg button[aria-pressed=true]{background:#fff;color:var(--p-strong)}
+html[data-pal=m][data-c=lav] .seg button+button{border-left:0}
+/* 홈 위쪽 */
+html[data-pal=m][data-c=lav] .month{background:#fff;border-radius:20px;padding:18px 16px 10px}
+html[data-pal=m][data-c=lav] .mhead{padding:0 4px}
+html[data-pal=m][data-c=lav] .month h2,html[data-pal=m][data-c=lav] .nearhead .sect{font-size:18px}
+html[data-pal=m][data-c=lav] .mhead>b{font-size:24px;color:var(--p-strong)}
+html[data-pal=m][data-c=lav] .mrows{gap:0;margin-top:6px}
+html[data-pal=m][data-c=lav] .mrow{padding:10px 4px;border-radius:0;background:none}
+html[data-pal=m][data-c=lav] .mrow+.mrow{border-top:1px solid var(--line)}
+html[data-pal=m][data-c=lav] .month>.link{color:var(--p-strong);margin-bottom:0}
+html[data-pal=m][data-c=lav] .mnext{color:var(--muted)}
+html[data-pal=m][data-c=lav] .sumcard{min-height:84px;border-radius:20px;background:#fff!important}
+html[data-pal=m][data-c=lav] .sumcard span,html[data-pal=m][data-c=lav] .sumcard.on span{color:var(--muted)!important}
+html[data-pal=m][data-c=lav] .sumcard b{font-size:28px}
+/* 가로 카드: 홈과 내 화장품이 같은 모양 */
+html[data-pal=m][data-c=lav] .near .gcards{grid-template-columns:minmax(0,1fr);gap:10px}
+html[data-pal=m][data-c=lav] .near .group{padding:14px 0 18px}
+html[data-pal=m][data-c=lav] .near .group+.group{border-top:1px solid #dcd9e4}
+html[data-pal=m][data-c=lav] .group h2{font-size:14px;font-weight:700}
+html[data-pal=m][data-c=lav] .item{border-radius:16px}
+html[data-pal=m][data-c=lav] .item .shot,html[data-pal=m][data-c=lav] .item.s-soon .shot,html[data-pal=m][data-c=lav] .item.s-expired .shot{border-radius:14px;background:var(--sand)}
+html[data-pal=m][data-c=lav] .plan,html[data-pal=m][data-c=lav] .uvcard,html[data-pal=m][data-c=lav] .rowbtn,html[data-pal=m][data-c=lav] .setp section,html[data-pal=m][data-c=lav] .tile,html[data-pal=m][data-c=lav] .pcard,html[data-pal=m][data-c=lav] .tcard,html[data-pal=m][data-c=lav] .gbox,html[data-pal=m][data-c=lav] .gway,html[data-pal=m][data-c=lav] .more,html[data-pal=m][data-c=lav] .foldbtn,html[data-pal=m][data-c=lav] .cathead,html[data-pal=m][data-c=lav] .prow,html[data-pal=m][data-c=lav] .leavelist,html[data-pal=m][data-c=lav] .bask,html[data-pal=m][data-c=lav] .loginnote{border-radius:18px}
+html[data-pal=m][data-c=lav] .primary,html[data-pal=m][data-c=lav] .secondary,html[data-pal=m][data-c=lav] .danger,html[data-pal=m][data-c=lav] .plango,html[data-pal=m][data-c=lav] .planagain{border-radius:16px}
+html[data-pal=m][data-c=lav] .back.ghost{background:none!important}
+html[data-pal=m][data-c=lav] .tabbar{border-top:1px solid var(--line);box-shadow:none}
+html[data-pal=m][data-c=lav] .pphoto,html[data-pal=m][data-c=lav] .pbig{background:#fff}
+html[data-pal=m][data-c=lav] .nophoto .art .b{fill:#e9e6f1}
+/* ===== 한눈에 더 많이: 홈은 글자 줄, 내 화장품은 작은 그림 (선민 2026-12-30) ===== */
+html[data-pal=m][data-c=lav] .mrow{grid-template-columns:minmax(0,1fr) auto}
+html[data-pal=m][data-c=lav] .rows{overflow:hidden;padding:2px 16px;border-radius:20px;background:#fff}
+html[data-pal=m][data-c=lav] .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 4px;border:0;background:none;color:var(--ink);text-align:left}
+html[data-pal=m][data-c=lav] .row+.row{border-top:1px solid var(--line)}
+html[data-pal=m][data-c=lav] .row b,html[data-pal=m][data-c=lav] .row small{display:block;overflow-wrap:anywhere;word-break:keep-all}
+html[data-pal=m][data-c=lav] .row b{font-size:16px;font-weight:700;line-height:1.35}
+html[data-pal=m][data-c=lav] .row small{font-size:13px;color:var(--muted)}
+html[data-pal=m][data-c=lav] .row em{font-style:normal;font-size:16px;font-weight:800;white-space:nowrap;color:var(--ok)}
+html[data-pal=m][data-c=lav] .row.s-soon em{color:var(--soon)}
+html[data-pal=m][data-c=lav] .row.s-expired em{color:var(--expired)}
+html[data-pal=m][data-c=lav] .row.s-pending em{font-size:14px;color:var(--muted)}
+html[data-pal=m][data-c=lav] .group{gap:8px;padding:12px 0 14px}
+html[data-pal=m][data-c=lav] .gcards{gap:8px}
+html[data-pal=m][data-c=lav] .item{grid-template-columns:52px minmax(0,1fr);gap:12px;padding:10px 12px}
+html[data-pal=m][data-c=lav] .item .shot{width:52px;height:52px;border-radius:12px}
+html[data-pal=m][data-c=lav] .item .name{font-size:16px;padding-right:76px}
+html[data-pal=m][data-c=lav] button.item .name{padding-right:96px}
+html[data-pal=m][data-c=lav] .idates{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:2px;font-size:13px}
+html[data-pal=m][data-c=lav] .idates i{min-width:0}
+html[data-pal=m][data-c=lav] .item .state{top:9px;right:12px;padding:3px 9px;font-size:13px}
+html[data-pal=m][data-c=lav] button.item .state{top:9px;right:30px;bottom:auto}
+html[data-pal=m][data-c=lav] button.item::after{top:18px;right:14px;width:8px;height:8px}
+/* ===== 자외선·Agent를 요약 카드 아래로 (선민 2026-12-30) ===== */
+html[data-pal=m][data-c=lav] .plan{margin-top:12px}
+html[data-pal=m][data-c=lav] .plan{gap:10px;padding:16px}
+html[data-pal=m][data-c=lav] #planForm{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+html[data-pal=m][data-c=lav] #planForm textarea{min-height:62px;height:62px;padding:8px 12px;resize:none;border-radius:16px}
+html[data-pal=m][data-c=lav] #planForm .plango{grid-column:2;grid-row:1;width:auto;min-height:62px;padding:0 16px}
+html[data-pal=m][data-c=lav] #planForm .planchips,html[data-pal=m][data-c=lav] #planForm .planfine{grid-column:1/-1}
+html[data-pal=m][data-c=lav] #planForm .planchips{flex-wrap:nowrap;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+html[data-pal=m][data-c=lav] #planForm .planchips button{flex:none;padding:0 12px;white-space:nowrap}
+html[data-pal=m][data-c=lav] #planForm textarea,html[data-pal=m][data-c=lav] #planForm .plango{height:auto}
+html[data-pal=m][data-c=lav] #planForm textarea{field-sizing:content;max-height:130px}
+html[lang=en][data-pal=m][data-c=lav] .tabbar button{font-size:12px;letter-spacing:-.2px;white-space:nowrap}
